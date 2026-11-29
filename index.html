@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.66</span>
+  <span class="ver">v10.67</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -18547,7 +18547,7 @@ function pntFoaieEvenimente(wb, H, S, luni){
   const EVN = { W: "Weekend lucrat", S: "Sarbatoare legala lucrata", CO: "Concediu de odihna", CM: "Concediu medical", N: "Absent nemotivat", I: "Invoire" };
   const ev = r => EVN[r.cod] || ((r.cod === "P" || r.cod === "D") && pntOre(r) > prag ? "Diurna" : "");
   const ws = wb.addWorksheet("Evenimente " + S.luna, { views: [{ state: "frozen", ySplit: 3 }] });
-  const cols = [["Data", 14], ["Ziua", 15], ["Eveniment", 30], ["Start", 10], ["Stop", 10], ["Ore lucrate", 12], ["Observatii", 50]], nc = cols.length, ult = String.fromCharCode(64 + nc);
+  const cols = [["Data", 14], ["Ziua", 15], ["Eveniment", 30], ["Start", 10], ["Stop", 10], ["Observatii", 55]], nc = cols.length, ult = String.fromCharCode(64 + nc);
   ws.columns = cols.map(c => ({ width: c[1] * 1.3 }));
   const cel = (q, v, f) => { q.value = v === "" || v == null ? null : v; q.font = { name: FN, size: FS, ...(f || {}) }; q.border = B; q.alignment = { vertical: "middle", horizontal: typeof v === "number" ? "right" : "left", wrapText: true }; return q; };
   const rand = (r, t, f, fond, h) => { ws.mergeCells("A" + r + ":" + ult + r); const q = cel(ws.getCell("A" + r), t, f); if(fond) q.fill = fill(fond); ws.getRow(r).height = h || RH; return q; };
@@ -18566,8 +18566,8 @@ function pntFoaieEvenimente(wb, H, S, luni){
     const T = { dep: 0, W: 0, S: 0, CO: 0, CM: 0, NI: 0 };
     L.forEach(q => { const e = ev(q), m = pntOre(q), lucr = ["P", "D", "W", "S"].includes(q.cod), tc = (PNT_TXT[q.cod] || (e === "Diurna" ? PNT_TXT.DEP : "#333333")).slice(1);
       if(e === "Diurna") T.dep++; else if(q.cod === "N" || q.cod === "I") T.NI++; else T[q.cod]++;
-      const v = [fmtD(q.zi), PNT_ZI[dtz(q.zi).getDay()], e, lucr ? q.ora_start || "" : "", lucr ? q.ora_stop || "" : "", lucr ? pntOreT(m) : "", faraDiac(q.observatii || "")];
-      const R = ws.getRow(r); v.forEach((x, i) => { const k = cel(R.getCell(i + 1), x, i === 2 ? { bold: true, color: { argb: "FF" + tc } } : {}); if(i >= 3 && i <= 5) k.alignment = { horizontal: "center", vertical: "middle" }; }); R.height = RH; r++; });
+      const v = [fmtD(q.zi), PNT_ZI[dtz(q.zi).getDay()], e, lucr ? q.ora_start || "" : "", lucr ? q.ora_stop || "" : "", faraDiac(q.observatii || "")];
+      const R = ws.getRow(r); v.forEach((x, i) => { const k = cel(R.getCell(i + 1), x, i === 2 ? { bold: true, color: { argb: "FF" + tc } } : {}); if(i >= 3 && i <= 4) k.alignment = { horizontal: "center", vertical: "middle" }; }); R.height = RH; r++; });
     if(L.length){ const t = [T.dep && T.dep + (T.dep === 1 ? " diurna" : " diurne"), T.W && T.W + " W", T.S && T.S + " S", T.CO && T.CO + " CO", T.CM && T.CM + " CM", T.NI && T.NI + " absente / invoiri"].filter(Boolean).join(" · ");
       rand(r, "Total evenimente: " + t, { bold: true }, "DDEEE2"); r++; }
     r++; });
