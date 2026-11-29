@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.70</span>
+  <span class="ver">v10.71</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -15024,6 +15024,7 @@ function rrToateRutele(){ RR_SID = null; rrAfiseaza(); }
 // Pe ruta respectivă, pentru fiecare zi din rută diferită de ziua în care s-a mers: „⏩ Luni → W49” = vizitele acelor puncte contează la săptămâna
 // următoare (visit_logs.in_avans); data și orele rămân cele reale. Se poate anula. Avansul în aceeași săptămână (luni: Luni+Marți) nu are nevoie de nimic.
 const RR_ZI_N = ["DUMINICA", "LUNI", "MARTI", "MIERCURI", "JOI", "VINERI", "SAMBATA"];
+const RR_ZI_S = { LUNI: "Lun", MARTI: "Mar", MIERCURI: "Mie", JOI: "Joi", VINERI: "Vin", SAMBATA: "Sâm", DUMINICA: "Dum" };   // v10.71: ziua efectivă, prescurtat
 function rrZiPunct(){ const m = {}; RR.cl.forEach(c => { const z = rrNorm(c.ziua); [c.client_key, rrKey(c)].filter(Boolean).forEach(k => m[k] = z); }); return m; }
 function rrAvansZile(){   // ruta -> zilele (punctelor) marcate în avans
   const zp = rrZiPunct(), o = {}; RR.vis.forEach(v => { if(!v.in_avans) return; const z = zp[v.client_key || v.client_id]; if(z && !(o[v.session_id] ||= []).includes(z)) o[v.session_id].push(z); }); return o;
@@ -15200,7 +15201,7 @@ function rrAfiseaza(){
         "Zi": esc(c.ziua || ""), "Traseu": esc(c.masina || ""), "Produse": esc(produse(c)),
         "Accesorii": `<span style="font-size:12px">${esc(c.accesorii || "")}</span>`,
         "Frecv.": esc(c.frecventa || ""), "Telefon": esc(c.telefon || ""),
-        "Data": v ? fmtD(v.s.session_date) + (v.in_avans ? ` <span style="color:var(--amb);cursor:help" title="Făcut în avans (${fmtD(v.s.session_date)}) — contează la săptămâna următoare">⏩</span>` : "") : '<span style="color:var(--red)">nevizitat</span>',
+        "Data": v ? `<span style="white-space:nowrap">${fmtD(v.s.session_date)}` + ((zR => zR !== rrNorm(c.ziua) && c.ziua ? ` <span style="color:var(--amb);font-weight:600;cursor:help" title="Făcut ${zR.toLowerCase()}, nu ${String(c.ziua).toLowerCase()} (ziua punctului)">(${RR_ZI_S[zR]})</span>` : "")(RR_ZI_N[new Date(v.s.session_date + "T12:00:00").getDay()])) + "</span>" + (v.in_avans ? ` <span style="color:var(--amb);cursor:help" title="Făcut în avans (${fmtD(v.s.session_date)}) — contează la săptămâna următoare">⏩</span>` : "") : '<span style="color:var(--red)">nevizitat</span>',
         "Sosire": v ? hm(v.arrive_time) : "", "Plecare": v ? hm(v.leave_time) : "", "Durată": v ? dur : "",
         "COD": `<b>${v ? esc(rrCod(v)) : ""}</b>`, "Obs.": v ? esc(OBS[v.obs] || v.obs || "") : "",
         "Șofer": esc(sofer), "Mașina": v ? esc([v.s.vehicle_brand, v.s.vehicle_plate].filter(Boolean).join(" ")) : "",
