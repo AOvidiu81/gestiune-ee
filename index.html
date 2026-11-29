@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.64</span>
+  <span class="ver">v10.65</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -18500,6 +18500,7 @@ async function xlsTabel(o){
   r++; (o.note || []).forEach(t => { ws.mergeCells("A" + r + ":" + ult + r); const q = ws.getCell("A" + r); q.value = faraDiac(t); q.font = { name: FN, size: 12, italic: true, color: { argb: "FF555555" } }; q.alignment = { wrapText: true, vertical: "middle" }; ws.getRow(r).height = Math.max(RH, Math.ceil(t.length / 200) * 18); r++; });
   ws.pageSetup = { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "4:4", margins: { left: 0.3, right: 0.3, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
   ws.headerFooter = { oddFooter: "&L" + faraDiac(o.titlu) + "&RPagina &P din &N" };
+  if(o.extra) await o.extra(wb, { fill, B, FN, FS, RH });   // v10.65: foi în plus în același fișier
   const buf = await wb.xlsx.writeBuffer(); expDescarca(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), faraDiac(o.fisier));
 }
 // v9.13 / v10.60 / v10.62: raportul de sfârșit de an — CO rămas pe fiecare angajat activ: calculat pe BRUT (art. 150), afișat NET (× raportul net / brut din fișă)
@@ -18532,7 +18533,42 @@ async function pntSumarExcel(){
     cols: [{ h: "Angajat", w: 28, b: 1 }, { h: "Zile prezente", w: 9, al: "center" }, { h: "Ore realizate", w: 10, al: "center" }, { h: "Ore normate", w: 10, al: "center" }, { h: "Depasiri", w: 8, al: "center" }, { h: "W", w: 5, al: "center" }, { h: "S", w: 5, al: "center" }, { h: "CO", w: 5, al: "center" }, { h: "CM", w: 5, al: "center" },
       { h: "Km", w: 9, fmt: "#,##0" }, { h: "Total de plata", w: 13, fmt: L0, b: 1, bg: "EAF6EE" }, { h: "Virament 1 salariu", w: 13, fmt: L0 }, { h: "Virament 2 diurne / sporuri", w: 14, fmt: L0 }, { h: "Rest numerar", w: 12, fmt: L0, b: 1 }, { h: "Pontaj", w: 16, al: "center" }],
     rows: S.rows, total: S.total,
-    note: ["Total de plata = salariu de baza + sporuri (marire, weekend, sarbatori, depasiri, transport, alte diurne) - popriri; Rest numerar = total - virament 1 - virament 2.", "Calcul estimativ, pentru uz intern; nu include impozite, contributii sau alte retineri legale."] });
+    note: ["Total de plata = salariu de baza + sporuri (marire, weekend, sarbatori, depasiri, transport, alte diurne) - popriri; Rest numerar = total - virament 1 - virament 2.", "Calcul estimativ, pentru uz intern; nu include impozite, contributii sau alte retineri legale."],
+    extra: (wb, H) => pntFoaieEvenimente(wb, H, S, luni) });
+}
+// v10.65 (cerut de Ovidiu, 29.11): a doua foaie în Sumar — evenimentele lunii pe fiecare angajat, unul sub altul:
+// depășiri de program, weekend lucrat, sărbători legale lucrate, CO, CM, absențe / învoiri — cu ora de început / sfârșit și orele zilei
+const PNT_ORDINE = ["ANITOIU ANA-MARIA", "ANITOIU OVIDIU", "ALECU", "ROSU", "STANCA", "CATRINA"];
+function pntFoaieEvenimente(wb, H, S, luni){
+  const { fill, B, FN, FS, RH } = H, oz = (+(ANG.set || {}).ore_zi || 8) * 60, prag = pntPrag();
+  const poz = n => { const u = faraDiac(n || "").toUpperCase(), i = PNT_ORDINE.findIndex(p => u.startsWith(p)); return i < 0 ? 99 : i; };
+  const ang = (S.ev || []).slice().sort((a, b) => poz(a.nume) - poz(b.nume) || a.nume.localeCompare(b.nume));
+  const EVN = { W: "Weekend lucrat", S: "Sarbatoare legala lucrata", CO: "Concediu de odihna", CM: "Concediu medical", N: "Absent nemotivat", I: "Invoire" };
+  const ev = r => EVN[r.cod] || ((r.cod === "P" || r.cod === "D") && pntOre(r) > prag ? "Depasire program" : "");
+  const ws = wb.addWorksheet("Evenimente " + S.luna, { views: [{ state: "frozen", ySplit: 3 }] });
+  const cols = [["Data", 14], ["Ziua", 15], ["Eveniment", 30], ["Start", 10], ["Stop", 10], ["Ore lucrate", 12], ["Peste program", 14], ["Masina", 14], ["Km", 10], ["Observatii", 40]], nc = cols.length, ult = String.fromCharCode(64 + nc);
+  ws.columns = cols.map(c => ({ width: c[1] * 1.3 }));
+  const cel = (q, v, f) => { q.value = v === "" || v == null ? null : v; q.font = { name: FN, size: FS, ...(f || {}) }; q.border = B; q.alignment = { vertical: "middle", horizontal: typeof v === "number" ? "right" : "left", wrapText: true }; return q; };
+  ws.mergeCells("A1:" + ult + "1"); cel(ws.getCell("A1"), faraDiac("Evenimente pontaj - " + luni[+S.luna.slice(5) - 1] + " " + S.luna.slice(0, 4) + " - Depozit " + (depPrincipal() || "")), { bold: true, color: { argb: "FF1F5A33" } }).border = {}; ws.getRow(1).height = RH;
+  ws.mergeCells("A2:" + ult + "2"); cel(ws.getCell("A2"), "Depasiri de program (peste " + pntOreT(prag) + " h), weekend lucrat, sarbatori legale lucrate, concedii si absente - pe fiecare angajat", { italic: true, size: 14, color: { argb: "FF555555" } }).border = {}; ws.getRow(2).height = 24;
+  const hr = ws.getRow(3); cols.forEach((c, i) => { const q = cel(hr.getCell(i + 1), c[0], { bold: true, color: { argb: "FF1F3B2A" } }); q.fill = fill("E6F3EA"); q.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; }); hr.height = 40;
+  let r = 4;
+  ang.forEach(a => {
+    const L = a.rows.filter(q => ev(q)).sort((x, y) => x.zi < y.zi ? -1 : 1);
+    ws.mergeCells("A" + r + ":" + ult + r); const h = cel(ws.getCell("A" + r), faraDiac(a.nume), { bold: true, color: { argb: "FFFFFFFF" } }); h.fill = fill("4B5563"); ws.getRow(r).height = RH; r++;
+    if(!L.length){ ws.mergeCells("A" + r + ":" + ult + r); cel(ws.getCell("A" + r), "Niciun eveniment in luna aceasta", { italic: true, color: { argb: "FF777777" } }); ws.getRow(r).height = RH; r++; }
+    const T = { dep: 0, W: 0, S: 0, CO: 0, CM: 0, NI: 0, peste: 0 };
+    L.forEach(q => { const e = ev(q), m = pntOre(q), lucr = ["P", "D", "W", "S"].includes(q.cod), peste = lucr && m ? (q.cod === "W" || q.cod === "S" ? m : Math.max(0, m - oz)) : 0, fond = PNT_FOND[q.cod] || (e === "Depasire program" ? PNT_FOND.DEP : "");
+      if(e === "Depasire program") T.dep++; else if(q.cod === "N" || q.cod === "I") T.NI++; else T[q.cod]++; T.peste += peste;
+      const v = [fmtD(q.zi), PNT_ZI[dtz(q.zi).getDay()], e, lucr ? q.ora_start || "" : "", lucr ? q.ora_stop || "" : "", lucr ? pntOreT(m) : "", peste ? "+" + pntOreT(peste) : "", lucr ? q.masina || "" : "", lucr && q.km != null && q.km !== "" ? +q.km : "", faraDiac(q.observatii || "")];
+      const R = ws.getRow(r); v.forEach((x, i) => { const c = cel(R.getCell(i + 1), x, i === 2 || i === 6 ? { bold: true, color: { argb: "FF" + ((PNT_TXT[q.cod] || (e === "Depasire program" ? PNT_TXT.DEP : "#333333")).slice(1)) } } : {}); if(fond) c.fill = fill(fond.slice(1)); if(i === 8) c.numFmt = "#,##0"; if(i >= 3 && i <= 6) c.alignment = { horizontal: "center", vertical: "middle" }; }); R.height = RH; r++; });
+    if(L.length){ const t = [T.dep && T.dep + " depasiri", T.W && T.W + " W", T.S && T.S + " S", T.CO && T.CO + " CO", T.CM && T.CM + " CM", T.NI && T.NI + " absente / invoiri"].filter(Boolean).join(" · ");
+      ws.mergeCells("A" + r + ":F" + r); cel(ws.getCell("A" + r), "Total: " + t, { bold: true }).fill = fill("DDEEE2"); const q = cel(ws.getCell("G" + r), T.peste ? "+" + pntOreT(T.peste) : "", { bold: true }); q.fill = fill("DDEEE2"); q.alignment = { horizontal: "center", vertical: "middle" };
+      ws.mergeCells("H" + r + ":" + ult + r); ws.getCell("H" + r).fill = fill("DDEEE2"); ws.getCell("H" + r).border = B; ws.getRow(r).height = RH; r++; }
+    r++; });
+  ws.mergeCells("A" + r + ":" + ult + r); cel(ws.getCell("A" + r), "Peste program: la depasiri = orele zilei peste " + pntOreT(oz) + " h; la weekend (W) si sarbatoare (S) = toate orele lucrate in ziua respectiva.", { italic: true, size: 12, color: { argb: "FF555555" } }).border = {}; ws.getRow(r).height = RH;
+  ws.pageSetup = { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "3:3", margins: { left: 0.3, right: 0.3, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
+  ws.headerFooter = { oddFooter: "&LEvenimente pontaj " + S.luna + "&RPagina &P din &N" };
 }
 async function angFisa(x){
   const nou = !x; x = x || { activ: true, apare_la_soferi: true }; const pv = ANG.priv[x.id] || {};
@@ -18897,7 +18933,7 @@ async function pntSumar(){
     X.push([x.nume, c.prez, pntOreT(c.oreMin), pntOreT(c.normMin), c.dep || "", c.W || "", c.S || "", c.CO || "", c.CM || "", c.km || "", c.total, vir1 || "", vir2 || "", Math.round((c.total - vir) * 100) / 100, !rows.length ? "gol" : c.lipsa ? "lipsesc " + c.lipsa + " zile" : "OK"]);   // v10.60
     return `<tr style="cursor:pointer" onclick="angTab('${x.id}')"><td><b>${esc(x.nume)}</b></td>${d(c.prez)}${d(pntOreT(c.oreMin))}${d(pntOreT(c.normMin))}${d(c.dep || "")}${d(c.W || "")}${d(c.S || "")}${d(c.CO || "")}${d(c.CM || "")}${d(c.km ? c.km.toLocaleString("ro-RO") : "")}${d(pntLei(c.total))}${d(vir1 ? pntLei(vir1) : "")}${d(vir2 ? pntLei(vir2) : "")}${d(pntLei(c.total - vir))}
       <td style="font-weight:600;color:${!rows.length ? "var(--mut)" : c.lipsa ? "#C0392B" : "#2E8B3C"}">${!rows.length ? "gol" : c.lipsa ? "lipsesc " + c.lipsa + " zile" : "OK"}</td></tr>`; }).join("");
-  PNT.sumarX = { luna, rows: X, total: ["TOTAL", T.prez, pntOreT(T.ore), "", "", "", "", "", "", T.km, Math.round(T.tot * 100) / 100, T.vir1, T.vir2, Math.round((T.tot - T.vir) * 100) / 100, ""] };   // v10.60
+  PNT.sumarX = { luna, ev: act.map(x => ({ nume: x.nume, rows: R[x.id].filter(pntPlin) })), rows: X, total: ["TOTAL", T.prez, pntOreT(T.ore), "", "", "", "", "", "", T.km, Math.round(T.tot * 100) / 100, T.vir1, T.vir2, Math.round((T.tot - T.vir) * 100) / 100, ""] };   // v10.60
   el.innerHTML = `<div class="row noprint" style="align-items:flex-end;margin-bottom:8px"><div style="flex:1"><h3 style="margin:0;color:var(--g)">Sumar pontaj și plată — toți angajații</h3></div><div style="flex:0;min-width:170px"><label>Luna</label><input type="month" value="${luna}" onchange="if(this.value){PNT.luna=this.value;pntSumar()}"></div><div style="flex:0"><button class="btn sec" onclick="pntSumarExcel()" title="Sumarul lunii alese în Excel, cu formatare (antet, chenare, lei, total)">📊 Export Excel</button></div></div>
     <div class="tw"><table><thead><tr><th>Angajat</th><th style="text-align:right">Zile prezente</th><th style="text-align:right">Ore realizate</th><th style="text-align:right">Ore normate</th><th style="text-align:right">Depășiri</th><th style="text-align:right">W</th><th style="text-align:right">S</th><th style="text-align:right">CO</th><th style="text-align:right">CM</th><th style="text-align:right">Km</th><th style="text-align:right">Total de plată</th><th style="text-align:right">Virament 1 salariu</th><th style="text-align:right">Virament 2 diurne / sporuri</th><th style="text-align:right">Rest numerar</th><th>Pontaj</th></tr></thead><tbody>${rnd}
       <tr style="font-weight:700"><td>TOTAL</td>${d(T.prez)}${d(pntOreT(T.ore))}<td colspan="6"></td>${d(T.km.toLocaleString("ro-RO"))}${d(pntLei(T.tot))}${d(pntLei(T.vir1))}${d(pntLei(T.vir2))}${d(pntLei(T.tot - T.vir))}<td></td></tr></tbody></table></div>
