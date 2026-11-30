@@ -1116,7 +1116,7 @@ let dayStart = {}; // {brand, plate, kmStart, driver1, driver2, startTime}
 let lastRouteRows = [];
 
 // --- Șofer EE: aplicatia ruleaza in fila „Rută” (../sofer/), care trimite datele zilei ---
-const EE_RUTA_VERSION = 'v58'; // aceeasi cu VERSIUNE din sw.js; Șofer EE o arata langa rotita
+const EE_RUTA_VERSION = 'v59'; // aceeasi cu VERSIUNE din sw.js; Șofer EE o arata langa rotita
 const SOFER_MODE = new URLSearchParams(location.search).get('sofer') === '1';
 let multiZile = null;   // mai multe zile bifate (ruta complementara), altfel null
 let multiTrasee = null; // mai multe trasee bifate, altfel null
@@ -3733,7 +3733,12 @@ function finishBtnHtml(rows){
 
 function isVisitDone(r){
   const v = visitLog[visitKey(r)];
-  return !!(v && (v.leave || v.obs));
+  if(v && (v.leave || v.obs)) return true;
+  // v59 (cerut de Ovidiu, 30.11): ruta comună pe două mașini — punctul terminat de colegul de pe altă mașină trece și la mine
+  // jos, la „Deja vizitați”, iar sus rămâne doar ce e de făcut. Dacă am început eu vizita („Am ajuns” / „Și eu”), rămâne a mea.
+  if(v && (v.arrive || v.obs)) return false;
+  const c = vizColeg[visitKey(r)];
+  return !!(c && (c.leave || c.obs));
 }
 
 function isVisitInProgress(r){
@@ -4060,7 +4065,7 @@ async function eeVizColegi(){
   });
 }
 async function eeVizColegiRender(){ try{ const inainte = JSON.stringify(vizColeg); await eeVizColegi(); if(JSON.stringify(vizColeg) !== inainte) render(); }catch(e){ console.warn('vizite colegi:', e); } }
-setInterval(() => { if(document.visibilityState === 'visible') eeVizColegiRender(); }, 60000);
+setInterval(() => { if(document.visibilityState === 'visible') eeVizColegiRender(); }, 30000);   // v59: la 30 s (era 60 s)
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') eeVizColegiRender(); });
 
 async function eeVizitePeToataZiua(){
