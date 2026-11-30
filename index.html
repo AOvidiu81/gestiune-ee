@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.73</span>
+  <span class="ver">v10.74</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -19044,14 +19044,14 @@ function pntPrint(){
   const n = Math.max(S1.length, S2.length), stat = Array.from({ length: n }, (_, i) => { const a = S1[i], b = S2[i];
     return `<tr><td class="r" colspan="3">${a ? a[0] : ""}</td><td class="l">${a ? a[1] : ""}</td><td></td><td class="r"${b && b[2] ? ` style="font-weight:700${b[2] === 2 ? ";color:#C0392B" : ""}"` : ""} colspan="3">${b ? b[0] : ""}</td><td class="l"${b && b[2] ? ` style="font-weight:700${b[2] === 2 ? ";color:#C0392B" : ""}"` : ""} colspan="2">${b ? b[1] : ""}</td></tr>`; }).join("");
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>PONTAJ - ${E(x.nume)} - ${PNT.luna}</title><style>
-    @page{size:A4 portrait;margin:4mm 6mm 19mm 6mm}
+    @page{size:A4 portrait;margin:0}html,body{margin:0}
     *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:"Times New Roman",serif;color:#000}
-    #pg{width:198mm;margin:0 auto;transform-origin:top center}
-    table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{padding:0 3px;height:7.2mm;font-size:12.5pt;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden}
+    #pg{width:210mm;padding:4mm 6mm 0 6mm;margin:0 auto}
+    table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{padding:0 3px;height:var(--rh,7.2mm);font-size:10.5pt;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden}
     .l{text-align:left}.r{text-align:right}.obs{font-size:9pt;text-overflow:clip}
     .tab td,.tab th{border:1px solid #000}.tab th{background:#E6F3EA;font-weight:700;white-space:normal;line-height:1.05}
-    h1{font-size:15pt;text-align:center;margin:0 0 1mm}.cap td{height:6.5mm;overflow:visible;font-size:10pt}.cap td.l{padding-left:6px}.cap td.r{padding-right:4px}.stat td{overflow:visible}.b{font-weight:700}
-    .stat td{height:6.4mm;font-size:12.5pt}.stat .t{font-weight:700;text-align:center;font-size:13pt}
+    h1{font-size:14pt;text-align:center;margin:0 0 1mm}.cap td{height:6.5mm;overflow:visible;font-size:10pt}.cap td.l{padding-left:6px}.cap td.r{padding-right:4px}.stat td{overflow:visible}.b{font-weight:700}
+    .stat td{height:var(--sh,6.4mm);font-size:10.5pt}.stat .t{font-weight:700;text-align:center;font-size:11pt}
   </style></head><body><div id="pg">
     <h1>PONTAJ LUNAR - ${luni[+PNT.luna.slice(5) - 1]} ${PNT.luna.slice(0, 4)}</h1>
     <table class="cap"><colgroup>${[8, 22, 22, 8, 22, 22, 22, 22, 22, 8].map(w => `<col style="width:${w / 1.78}%">`).join("")}</colgroup>
@@ -19066,9 +19066,12 @@ function pntPrint(){
   const f = document.createElement("iframe"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"; document.body.appendChild(f);
   const w = f.contentWindow; w.document.open(); w.document.write(html); w.document.close();
   setTimeout(() => { try{
-    // încape pe o pagină: A4 = 297 mm − margini 23 mm = 274 mm; dacă e mai înalt, se micșorează
-    const pg = w.document.getElementById("pg"), mm = w.document.createElement("div"); mm.style.height = "274mm"; w.document.body.appendChild(mm); const H = mm.offsetHeight; mm.remove();
-    const k = Math.min(1, H / pg.scrollHeight); if(k < 1) pg.style.zoom = k;
+    // v10.74: încape pe o pagină A4 (297 mm − sus 4 mm − jos 19 mm), ca în Excel: lățimea rămâne toată, se micșorează doar înălțimea rândurilor;
+    // marginile sunt în pagină (@page margin 0), deci browserul nu mai pune antet / subsol (adresa, nr. paginii)
+    const d = w.document, pg = d.getElementById("pg"), mm = d.createElement("div"); mm.style.height = "272mm"; d.body.appendChild(mm); const H = mm.offsetHeight; mm.remove();
+    let rh = 7.2, sh = 6.4;
+    for(let i = 0; i < 6 && pg.scrollHeight > H; i++){ const k = H / pg.scrollHeight; rh = Math.max(4.6, rh * k); sh = Math.max(4.6, sh * k); pg.style.setProperty("--rh", rh.toFixed(2) + "mm"); pg.style.setProperty("--sh", sh.toFixed(2) + "mm"); }
+    if(pg.scrollHeight > H) pg.style.zoom = H / pg.scrollHeight;
     w.focus(); w.print(); }catch(e){ toast("Nu s-a putut tipări: " + e.message, true); } setTimeout(() => f.remove(), 3000); }, 250);
 }
 
