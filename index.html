@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.72</span>
+  <span class="ver">v10.73</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -18917,6 +18917,7 @@ function pntDeseneaza(){
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="pntAuto()" title="Citește din nou rutele, începutul zilei și prezența la depozit și actualizează zilele automate. Zilele scrise de mână nu se schimbă.">⟳ Reîmprospătează din rute</button></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn" onclick="pntSalveaza()">Salvează pontajul</button></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="pntExcel()">Export Excel</button></div>
+      <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="pntPrint()" title="Tipărește pontajul lunii pe o singură pagină A4 portret, cu aceeași formă ca Excel-ul">🖨 Print</button></div>
       <div><p class="muted" style="margin:0">Se actualizează <b>singur</b> din rute la fiecare deschidere${PNT.nAuto ? ` (acum: <b>${PNT.nAuto}</b> ${PNT.nAuto === 1 ? "zi" : "zile"})` : ""}. ⚙ = automat (ora reală alături; pornirea rotunjită în jos, sosirea în sus) · ✎ = corectat de mână, nu se mai schimbă singur · ★ = sărbătoare legală. Corecturile tale se păstrează la <b>Salvează pontajul</b>.</p></div></div>
     <div class="kal-leg noprint" style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;font-size:12px">${[["CO / CM", PNT_FOND.CO], ["W — weekend lucrat", PNT_FOND.W], ["S — sărbătoare lucrată", PNT_FOND.S], ["depășire program", PNT_FOND.DEP]].map(([t, c]) => `<span><i style="display:inline-block;width:14px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;background:${c};border:1px solid rgba(0,0,0,.15)"></i>${t}</span>`).join("")}</div>
     <datalist id="pnt-dl">${(ANG.mas || []).map(m => `<option value="${esc(m.nr)}">`).join("")}</datalist>
@@ -18989,18 +18990,19 @@ async function pntExcel(){
   // v8.61: aranjamentul lui Ovidiu (PONTAJ - CATRINA … .xlsx, 13.11): coloana A îngustă, tabelul B–K, celule unite; Times New Roman 14; culorile din pontajul model
   const c = pntCalc(PNT.rows, PNT.luna, ANG.priv[x.id], ANG.set, PNT.cor), wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("PONTAJ"), vir = (+PNT.vir || 0) + (+PNT.vir2 || 0), sb = pntSarb(PNT.luna);
   const luni = ["IANUARIE", "FEBRUARIE", "MARTIE", "APRILIE", "MAI", "IUNIE", "IULIE", "AUGUST", "SEPTEMBRIE", "OCTOMBRIE", "NOIEMBRIE", "DECEMBRIE"];
-  const FN = "Times New Roman", F = (o) => Object.assign({ name: FN, size: 14 }, o || {}), B = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+  // v10.73 (cerut de Ovidiu, 30.11, după reglajul lui în Excel): font 18, rânduri de 30, coloane B–K = 8 / 22 / 22 / 8 / 22 / 22 / 22 / 22 / 22 / 8, TOTAL în coloana H
+  const FN = "Times New Roman", F = (o) => Object.assign({ name: FN, size: 18 }, o || {}), B = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
   const fill = hex => ({ type: "pattern", pattern: "solid", fgColor: { argb: "FF" + hex.replace("#", "") } }), arg = hex => ({ argb: "FF" + hex.replace("#", "") });
-  ws.columns = [4.1, 6.4, 12.4, 15.1, 9.6, 19.4, 12.7, 14.1, 12.7, 13.3, 27.3].map(w => ({ width: Math.round(w * 1.3 * 10) / 10 }));
+  ws.columns = [5, 8, 22, 22, 8, 22, 22, 22, 22, 22, 8].map(w => ({ width: w }));
   const pune = (adr, val, o) => { const q = ws.getCell(adr); q.value = val; q.font = F(o && o.font); if(o && o.al) q.alignment = o.al; if(o && o.fill) q.fill = o.fill; if(o && o.border) q.border = o.border; return q; };
   const uneste = (r, val, o) => { ws.mergeCells(r); return pune(r.split(":")[0], val, o); };
   const DR = { horizontal: "right", vertical: "middle" }, ST = { horizontal: "left", vertical: "middle" }, CE = { horizontal: "center", vertical: "middle" };
-  uneste("B1:K1", "PONTAJ LUNAR - " + luni[+PNT.luna.slice(5) - 1] + " " + PNT.luna.slice(0, 4), { font: { bold: true, size: 16 }, al: CE }); ws.getRow(1).height = 24;
+  uneste("B1:K1", "PONTAJ LUNAR - " + luni[+PNT.luna.slice(5) - 1] + " " + PNT.luna.slice(0, 4), { font: { bold: true, size: 20 }, al: CE });
   uneste("B2:C2", "Angajat", { al: DR }); uneste("D2:E2", faraDiac(x.nume || ""), { font: { bold: true }, al: ST }); pune("F2", "Functie", { al: DR }); uneste("G2:H2", faraDiac(x.functie || ""), { al: ST });
-  uneste("B3:C3", "Nr. contract", { al: DR }); uneste("D3:E3", x.nr_contract || "", { al: ST }); pune("F3", "Data angajarii", { al: DR }); uneste("G3:H3", fmtD(x.data_angajare), { al: ST });
-  pune("J3", "Vechime", { al: DR }); pune("K3", afVechime(x.data_angajare), { al: ST });
+  uneste("B3:C3", "Nr. contract", { al: DR }); uneste("D3:E3", x.nr_contract || "", { font: { bold: true }, al: ST }); pune("F3", "Data angajarii", { al: DR }); pune("G3", fmtD(x.data_angajare), { font: { bold: true }, al: ST });
+  pune("I3", "Vechime", { al: DR }); uneste("J3:K3", afVechime(x.data_angajare), { font: { bold: true }, al: ST });
   const cap = ["Nr", "Data", "Ziua", "Cod", "Masina", "Ora pornire", "Ora sosire", "Ore lucrate", "KM parcursi", "Observatii"], L = "BCDEFGHIJK";
-  cap.forEach((t, i) => pune(L[i] + "5", t, { font: { bold: true }, al: { horizontal: "center", vertical: "middle", wrapText: true }, fill: fill("#E6F3EA"), border: B })); ws.getRow(5).height = 38;
+  cap.forEach((t, i) => pune(L[i] + "5", t, { font: { bold: true }, al: { horizontal: "center", vertical: "middle", wrapText: true }, fill: fill("#E6F3EA"), border: B })); ws.getRow(5).height = 48;
   let rr = 6;
   PNT.rows.forEach((r, i) => { const w = dtz(r.zi).getDay(), we = w === 0 || w === 6, s = sb.has(r.zi), f = pntFond(r), tc = PNT_TXT[r.cod] || (pntDep(r) ? PNT_TXT.DEP : "");
     const v = [i + 1, fmtD(r.zi), PNT_ZI[w], r.cod || "", r.masina || "", r.ora_start || "", r.ora_stop || "", pntOreT(pntOre(r)), r.km == null ? "" : r.km, faraDiac(r.observatii || "")];
@@ -19009,7 +19011,7 @@ async function pntExcel(){
       if(j === 2 && (we || s)) o.font = { bold: true, color: arg("#C00000") };
       if((j === 3 || j === 7) && tc) o.font = { bold: true, color: arg(tc) };
       pune(col + rr, val, o); }); rr++; });
-  pune("B" + rr, "TOTAL", { font: { bold: true }, al: CE }); pune("I" + rr, pntOreT(c.oreMin), { font: { bold: true }, al: CE }); pune("J" + rr, c.km, { font: { bold: true }, al: CE });
+  pune("H" + rr, "TOTAL", { font: { bold: true }, al: CE }); pune("I" + rr, pntOreT(c.oreMin), { font: { bold: true }, al: CE }); pune("J" + rr, c.km, { font: { bold: true }, al: CE });
   rr += 2;
   uneste("B" + rr + ":E" + rr, "STATISTICA ZILE", { font: { bold: true }, al: CE }); uneste("G" + rr + ":J" + rr, "CALCUL PLATA (ESTIMATIV)", { font: { bold: true }, al: CE }); rr++;
   const S1 = [["Zile in luna", c.zile], ["Zile lucratoare (Luni-Vineri)", c.lucr], ["Zile prezente (P+D)", c.prez], ["Zile libere (L)", c.L], ["Concediu odihna (CO)", c.CO], ["Concediu medical (CM)", c.CM], ["Zile weekend (W)", c.W], ["Zile cu depasire (diurne)", c.dep], ["Sarbatoare legala (S)", c.S], ["Absent nemotivat (N)", c.N], ["Absent motivat (I)", c.I], ["Ore normate", pntOreT(c.normMin)]];
@@ -19018,11 +19020,56 @@ async function pntExcel(){
     if(S1[i]){ uneste("B" + rr + ":D" + rr, S1[i][0], { al: DR }); pune("E" + rr, S1[i][1], { al: CE }); }
     if(S2[i]){ uneste("G" + rr + ":I" + rr, S2[i][0], { al: DR, font: S2[i][2] ? { bold: true } : {} }); const q = pune("J" + rr, S2[i][1], { al: ST, font: S2[i][2] ? { bold: true } : {} }); q.numFmt = "#,##0.00"; }
     rr++; }
-  rr++; uneste("A" + rr + ":K" + rr, "Nota: calcul estimativ, pentru uz intern; nu include impozite, contributii sau alte retineri legale.", { font: { italic: true, size: 11 }, al: CE });
+  rr++; uneste("A" + rr + ":K" + rr, "Nota: calcul estimativ, pentru uz intern; nu include impozite, contributii sau alte retineri legale.", { font: { italic: true, size: 12 }, al: CE });
   rr += 2; uneste("A" + rr + ":D" + rr, "Semnatura angajat:", { al: CE }); pune("H" + rr, "Data:", { al: CE });
   rr += 2; uneste("A" + rr + ":D" + rr, "Semnatura sef direct:", { al: CE });
-  ws.pageSetup = { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
+  for(let i = 1; i <= rr; i++) if(i !== 5) ws.getRow(i).height = 30;
+  // margini ca la el: sus 0,4 cm, jos 1,9 cm (în inci), pe o singură pagină A4 portret, centrat orizontal
+  ws.pageSetup = { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9, horizontalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.16, bottom: 0.75, header: 0.1, footer: 0.3 } };
   const buf = await wb.xlsx.writeBuffer(); expDescarca(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "PONTAJ - " + x.nume + " - " + PNT.luna + ".xlsx");
+}
+
+// v10.73 (cerut de Ovidiu, 30.11): 🖨 Print direct — aceeași formă ca Excel-ul pontajului, pe o singură pagină A4 portret (se micșorează singur să încapă).
+function pntPrint(){
+  const x = ANG.L.find(a => a.id === PNT.sid); if(!x) return;
+  const c = pntCalc(PNT.rows, PNT.luna, ANG.priv[x.id], ANG.set, PNT.cor), sb = pntSarb(PNT.luna), pop = Math.abs(+PNT.pop || 0), vir = (+PNT.vir || 0) + (+PNT.vir2 || 0);
+  const luni = ["IANUARIE", "FEBRUARIE", "MARTIE", "APRILIE", "MAI", "IUNIE", "IULIE", "AUGUST", "SEPTEMBRIE", "OCTOMBRIE", "NOIEMBRIE", "DECEMBRIE"];
+  const E = t => esc(faraDiac(String(t == null ? "" : t))), L2 = v => (Math.round((+v || 0) * 100) / 100).toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const zile = PNT.rows.map((r, i) => { const w = dtz(r.zi).getDay(), we = w === 0 || w === 6, s = sb.has(r.zi), f = pntFond(r), tc = PNT_TXT[r.cod] || (pntDep(r) ? PNT_TXT.DEP : "");
+    const bg = f || (we || s ? "#F0F0F0" : ""), st = tc ? ` style="color:${tc};font-weight:700"` : "";
+    return `<tr${bg ? ` style="background:${bg}"` : ""}><td>${i + 1}</td><td class="l">${fmtD(r.zi)}</td><td class="l"${we || s ? ' style="color:#C00000;font-weight:700"' : ""}>${PNT_ZI[w]}</td><td${st}>${E(r.cod)}</td><td>${E(r.masina)}</td><td>${E(r.ora_start)}</td><td>${E(r.ora_stop)}</td><td${st}>${pntOreT(pntOre(r))}</td><td>${r.km == null ? "" : r.km}</td><td class="l obs">${E(r.observatii)}</td></tr>`; }).join("");
+  const S1 = [["Zile in luna", c.zile], ["Zile lucratoare (Luni-Vineri)", c.lucr], ["Zile prezente (P+D)", c.prez], ["Zile libere (L)", c.L], ["Concediu odihna (CO)", c.CO], ["Concediu medical (CM)", c.CM], ["Zile weekend (W)", c.W], ["Zile cu depasire (diurne)", c.dep], ["Sarbatoare legala (S)", c.S], ["Absent nemotivat (N)", c.N], ["Absent motivat (I)", c.I], ["Ore normate", pntOreT(c.normMin)]];
+  const S2 = [["Salariu de baza", L2(c.baza)], ["Marire salariu", L2(c.marire)], ["Spor weekend" + (c.kW != null ? " (corectat)" : ""), L2(c.sW)], ["Spor sarbatoare legala" + (c.kS != null ? " (corectat)" : ""), L2(c.sS)], ["Depasire program", L2(c.sD)], ["Transport" + (c.kTr != null ? " (corectat)" : ""), L2(c.transport)], ["Alte diurne", L2(c.alte)], ["Total sporuri", L2(c.sporuri)],
+    ...(pop ? [["Popriri", "-" + L2(pop), 2]] : []), ["Total de plata (estimativ)", L2(c.total - pop), 1], ["Virament 1 - salariu", L2(+PNT.vir || 0)], ["Virament 2 - diurne / sporuri", L2(+PNT.vir2 || 0)], ["Rest de plata numerar", L2(c.total - pop - vir), 1]];
+  const n = Math.max(S1.length, S2.length), stat = Array.from({ length: n }, (_, i) => { const a = S1[i], b = S2[i];
+    return `<tr><td class="r" colspan="3">${a ? a[0] : ""}</td><td class="l">${a ? a[1] : ""}</td><td></td><td class="r"${b && b[2] ? ` style="font-weight:700${b[2] === 2 ? ";color:#C0392B" : ""}"` : ""} colspan="3">${b ? b[0] : ""}</td><td class="l"${b && b[2] ? ` style="font-weight:700${b[2] === 2 ? ";color:#C0392B" : ""}"` : ""} colspan="2">${b ? b[1] : ""}</td></tr>`; }).join("");
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>PONTAJ - ${E(x.nume)} - ${PNT.luna}</title><style>
+    @page{size:A4 portrait;margin:4mm 6mm 19mm 6mm}
+    *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:"Times New Roman",serif;color:#000}
+    #pg{width:198mm;margin:0 auto;transform-origin:top center}
+    table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{padding:0 3px;height:7.2mm;font-size:12.5pt;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden}
+    .l{text-align:left}.r{text-align:right}.obs{font-size:9pt;text-overflow:clip}
+    .tab td,.tab th{border:1px solid #000}.tab th{background:#E6F3EA;font-weight:700;white-space:normal;line-height:1.05}
+    h1{font-size:15pt;text-align:center;margin:0 0 1mm}.cap td{height:6.5mm;overflow:visible;font-size:10pt}.cap td.l{padding-left:6px}.cap td.r{padding-right:4px}.stat td{overflow:visible}.b{font-weight:700}
+    .stat td{height:6.4mm;font-size:12.5pt}.stat .t{font-weight:700;text-align:center;font-size:13pt}
+  </style></head><body><div id="pg">
+    <h1>PONTAJ LUNAR - ${luni[+PNT.luna.slice(5) - 1]} ${PNT.luna.slice(0, 4)}</h1>
+    <table class="cap"><colgroup>${[8, 22, 22, 8, 22, 22, 22, 22, 22, 8].map(w => `<col style="width:${w / 1.78}%">`).join("")}</colgroup>
+      <tr><td class="r" colspan="2">Angajat</td><td class="l b" colspan="2">${E(x.nume)}</td><td class="r">Functie</td><td class="l" colspan="2">${E(x.functie)}</td><td colspan="3"></td></tr>
+      <tr><td class="r" colspan="2">Nr. contract</td><td class="l b" colspan="2">${E(x.nr_contract)}</td><td class="r">Data angajarii</td><td class="l b">${fmtD(x.data_angajare)}</td><td></td><td class="r">Vechime</td><td class="l b" colspan="2">${E(afVechime(x.data_angajare))}</td></tr></table>
+    <table class="tab" style="margin-top:1.5mm"><colgroup>${[8, 22, 22, 8, 22, 22, 22, 22, 22, 8].map(w => `<col style="width:${w / 1.78}%">`).join("")}</colgroup>
+      <tr><th>Nr</th><th>Data</th><th>Ziua</th><th>Cod</th><th>Masina</th><th>Ora pornire</th><th>Ora sosire</th><th>Ore lucrate</th><th>KM parcursi</th><th>Obser</th></tr>${zile}
+      <tr><td style="border:0"></td><td style="border:0"></td><td style="border:0"></td><td style="border:0"></td><td style="border:0"></td><td style="border:0"></td><td class="b" style="border:0">TOTAL</td><td class="b" style="border:0">${pntOreT(c.oreMin)}</td><td class="b" style="border:0">${c.km}</td><td style="border:0"></td></tr></table>
+    <table class="stat" style="margin-top:2mm"><colgroup>${[8, 22, 22, 8, 22, 22, 22, 22, 22, 8].map(w => `<col style="width:${w / 1.78}%">`).join("")}</colgroup>
+      <tr><td class="t" colspan="4">STATISTICA ZILE</td><td></td><td class="t" colspan="5">CALCUL PLATA (ESTIMATIV)</td></tr>${stat}</table>
+  </div></body></html>`;
+  const f = document.createElement("iframe"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"; document.body.appendChild(f);
+  const w = f.contentWindow; w.document.open(); w.document.write(html); w.document.close();
+  setTimeout(() => { try{
+    // încape pe o pagină: A4 = 297 mm − margini 23 mm = 274 mm; dacă e mai înalt, se micșorează
+    const pg = w.document.getElementById("pg"), mm = w.document.createElement("div"); mm.style.height = "274mm"; w.document.body.appendChild(mm); const H = mm.offsetHeight; mm.remove();
+    const k = Math.min(1, H / pg.scrollHeight); if(k < 1) pg.style.zoom = k;
+    w.focus(); w.print(); }catch(e){ toast("Nu s-a putut tipări: " + e.message, true); } setTimeout(() => f.remove(), 3000); }, 250);
 }
 
 // ---------- CERERI GENERATE DIN BIROU (v8.60 — cerut de Ovidiu, 13.11) ----------
