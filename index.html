@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.77</span>
+  <span class="ver">v10.78</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -19478,7 +19478,11 @@ function fltRevStare(v){ if(!v || v.ult_km == null || v.ramas_km == null) return
 function fltRevHtml(m){
   const v = (FLT.revV || {})[m.id] || {}, L = (FLT.revL || []).filter(x => x.masina_id === m.id), st = fltRevStare(v), kmf = n => n == null ? "—" : (+n).toLocaleString("ro-RO");
   const sursa = v.km_actual == null ? "nu am km (fără rute / alimentări)" : (v.km_ruta != null && +v.km_ruta >= (+v.km_alim || 0) ? "din rapoartele de rută" : "din alimentări");
-  return `<div class="card" id="fl-rev"><h3 style="margin:0 0 8px;color:var(--g)">🔧 Revizii</h3>
+  // v10.78 (cerut de Ovidiu, 01.12): restrâns ca rândul mașinii — se vede doar rândul principal, clic = se deschide
+  return `<div class="card"><details class="an-det" id="fl-rev"${FLT.revDeschis ? " open" : ""} ontoggle="FLT.revDeschis=this.open"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="an-sag" style="display:inline-block;width:20px;font-size:14px;color:var(--g)">▸</span>
+      <span style="font-size:18px;font-weight:700;color:var(--g)">🔧 Revizii</span>
+      <span style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px"><span><span class="muted">Ultima</span> <b>${v.ult_data ? fmtD(v.ult_data) + " · " + kmf(v.ult_km) + " km" : "—"}</b></span><span><span class="muted">Km actuali</span> <b>${kmf(v.km_actual)}</b></span><span><span class="muted">Următoarea la</span> <b>${v.urm_km != null ? kmf(v.urm_km) + " km" : "—"}</b></span><b style="${st ? "color:" + st.c : ""}">${st ? esc(st.t) : "fără revizie trecută"}</b></span>
+      <span class="muted noprint" style="margin-left:auto;font-size:12px">clic = arată / ascunde reviziile</span></summary><div style="margin-top:12px">
     <div class="kpi"><div>Ultima revizie<b>${v.ult_data ? fmtD(v.ult_data) + " · " + kmf(v.ult_km) + " km" : "—"}</b></div><div title="${esc(sursa)}">Km actuali<b>${kmf(v.km_actual)}</b></div>
       <div>Următoarea revizie la<b>${v.urm_km != null ? kmf(v.urm_km) + " km" : "—"}</b></div><div${st && st.c !== "#2E8B3C" ? ' class="kpi-amb"' : ""}>Stare<b style="${st ? "color:" + st.c : ""}">${st ? esc(st.t) : "fără revizie trecută"}</b></div></div>
     <div class="row noprint" style="align-items:flex-end;gap:8px;margin-top:10px">
@@ -19490,7 +19494,7 @@ function fltRevHtml(m){
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="fltRevInterval(${m.id})">Salvează intervalul</button></div></div>
     ${L.length ? `<div class="tw" style="margin-top:10px"><table><thead><tr><th>Data</th><th style="text-align:right">Km</th><th style="text-align:right">Următoarea la</th><th>Observații</th><th class="noprint"></th></tr></thead><tbody>${L.map(x => `<tr><td>${fmtD(x.data)}</td><td style="text-align:right">${kmf(x.km)}</td><td style="text-align:right">${kmf(+x.km + (+v.interval_km || 15000))}</td><td>${esc(x.observatii || "")}</td>
       <td class="noprint"><button class="btn sm danger" title="Șterge revizia" onclick="fltRevSterge(${x.id})">✕</button></td></tr>`).join("")}</tbody></table></div>` : ""}
-    <p class="muted" style="margin:8px 0 0">Următoarea revizie = km ultimei revizii + intervalul (${kmf(v.interval_km || 15000)} km). Km actuali se iau singuri din rapoartele de rută și din alimentări. În <b>De urmărit</b> apare cu ${kmf(FLT_REV_PRAG)} km înainte (portocaliu) și când a trecut (roșu); dispare după ce treci revizia nouă.</p></div>`;
+    <p class="muted" style="margin:8px 0 0">Următoarea revizie = km ultimei revizii + intervalul (${kmf(v.interval_km || 15000)} km). Km actuali se iau singuri din rapoartele de rută și din alimentări. În <b>De urmărit</b> apare cu ${kmf(FLT_REV_PRAG)} km înainte (portocaliu) și când a trecut (roșu); dispare după ce treci revizia nouă.</p></div></details></div>`;
 }
 async function fltRevAdauga(mid){
   const data = $("rv-data").value, km = afNum($("rv-km").value), obs = $("rv-obs").value.trim();
@@ -19500,7 +19504,7 @@ async function fltRevAdauga(mid){
   if(v.km_actual != null && km > +v.km_actual + 2000 && !confirm("Km la revizie (" + km.toLocaleString("ro-RO") + ") sunt mult peste km actuali (" + (+v.km_actual).toLocaleString("ro-RO") + ").\n\nSalvez totuși?")) return;
   const { error } = await db.from("revizii").insert({ masina_id: mid, data, km, observatii: obs || null });
   if(error){ toast("Revizia nu s-a salvat: " + error.message, true); return; }
-  toast("Revizie trecută: " + fmtD(data) + " · " + km.toLocaleString("ro-RO") + " km"); FLT.tab = mid; fltIncarca();
+  toast("Revizie trecută: " + fmtD(data) + " · " + km.toLocaleString("ro-RO") + " km"); FLT.revDeschis = true; FLT.tab = mid; fltIncarca();
 }
 async function fltRevInterval(mid){
   const n = afNum($("rv-int").value); if(!n || n < 1000){ toast("Intervalul trebuie să fie de cel puțin 1.000 km", true); return; }
@@ -19525,8 +19529,11 @@ function fltRepHtml(m){
   const sum = R => R.reduce((t, x) => t + (+x.valoare || 0), 0), ani = [...new Set([today().slice(0, 4), ...L.map(x => String(x.data).slice(0, 4))])].sort().reverse();
   const E = FLT.repEdit ? L.find(x => x.id === FLT.repEdit) : null, ev = c => E && E[c] != null ? esc(E[c]) : "";
   const optT = REP_TIP.map(([k, t]) => `<option value="${k}"${(E ? E.tip : "REPARATIE") === k ? " selected" : ""}>${t}</option>`).join("");
-  return `<div class="card" id="fl-rep"><div class="row" style="align-items:center;margin:0 0 8px"><h3 style="margin:0;color:var(--g);flex:1">🧾 Reparații și facturi${E ? ` <span style="font-size:13px;font-weight:600;color:#D97706">— corectezi factura din ${fmtD(E.data)}</span>` : ""}</h3>
-      <div style="flex:0;min-width:110px"><select onchange="FLT.repAn=this.value;fltDeseneaza()">${ani.map(a => `<option${a === an ? " selected" : ""}>${a}</option>`).join("")}</select></div></div>
+  return `<div class="card"><details class="an-det" id="fl-rep"${FLT.repDeschis || E ? " open" : ""} ontoggle="FLT.repDeschis=this.open"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="an-sag" style="display:inline-block;width:20px;font-size:14px;color:var(--g)">▸</span>
+      <span style="font-size:18px;font-weight:700;color:var(--g)">🧾 Reparații și facturi</span>
+      <span style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px"><span><span class="muted">Total ${an}</span> <b>${repLei(sum(LA))}</b></span><span><span class="muted">Facturi ${an}</span> <b>${LA.length}</b></span>${L[0] ? `<span><span class="muted">Ultima</span> <b>${fmtD(L[0].data)} · ${esc(repTipN(L[0].tip))} · ${repLei(L[0].valoare)}</b></span>` : ""}${E ? ` <b style="color:#D97706">— corectezi factura din ${fmtD(E.data)}</b>` : ""}</span>
+      <span class="muted noprint" style="margin-left:auto;font-size:12px">clic = arată / ascunde facturile</span></summary><div style="margin-top:12px">
+    <div class="row" style="align-items:center;margin:0 0 8px"><div style="flex:1"></div><div style="flex:0;min-width:110px"><label>Anul</label><select onchange="FLT.repAn=this.value;fltDeseneaza()">${ani.map(a => `<option${a === an ? " selected" : ""}>${a}</option>`).join("")}</select></div></div>
     <div class="kpi"><div>Total ${an}<b>${repLei(sum(LA))}</b></div><div>Intervenții ${an}<b>${LA.length}</b></div>
       ${REP_TIP.map(([k, t]) => `<div>${t}<b>${repLei(sum(LA.filter(x => x.tip === k)))}</b></div>`).join("")}<div>Luna aceasta<b>${repLei(sum(L.filter(x => String(x.data).startsWith(luna))))}</b></div><div title="Toate facturile trecute la această mașină">De la început<b>${repLei(sum(L))}</b></div></div>
     <div class="row noprint" style="align-items:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap">
@@ -19549,7 +19556,7 @@ function fltRepHtml(m){
           : x.arhivat_la ? `<span class="muted" title="${esc(x.arhiva_cale || "")}">🗄 în Drive</span>` : '<span class="muted">—</span>'}</td>
         <td class="noprint" style="white-space:nowrap"><button class="btn sm sec" title="Corectează" onclick="FLT.repEdit=${x.id};fltDeseneaza();setTimeout(()=>{const e=$('rp-nr');if(e){e.scrollIntoView({block:'center'});e.focus();}},60)">✎</button> <button class="btn sm danger" title="Șterge" onclick="fltRepSterge(${x.id})">✕</button></td></tr>`).join("") || `<tr><td colspan="9" class="muted">Nicio factură în ${an}.</td></tr>`}
       ${LA.length ? `<tr style="font-weight:700"><td colspan="6">TOTAL ${an}</td><td style="text-align:right;white-space:nowrap">${repLei(sum(LA))}</td><td colspan="2"></td></tr>` : ""}</tbody></table></div>
-    <p class="muted" style="margin:8px 0 0">Factura stă în aplicație ${REP_ARH_LUNI} luni (în luna a 7-a se arhivează luna 1) — apare în <b>De urmărit</b> „Reparații auto — de arhivat”; 🗄 = arhivezi acum una. Se scrie în folderul de pe PC (sincronizat cu Drive): <b>${esc(m.nr || "")}\\${esc(m.nr || "")} - 11. NOIEMBRIE 2026</b>, apoi se șterge din aplicație; datele rămân. <b>Tip = Revizie</b> cu km → se trece singură și la Revizii.</p></div>`;
+    <p class="muted" style="margin:8px 0 0">Factura stă în aplicație ${REP_ARH_LUNI} luni (în luna a 7-a se arhivează luna 1) — apare în <b>De urmărit</b> „Reparații auto — de arhivat”; 🗄 = arhivezi acum una. Se scrie în folderul de pe PC (sincronizat cu Drive): <b>${esc(m.nr || "")}\\${esc(m.nr || "")} - 11. NOIEMBRIE 2026</b>, apoi se șterge din aplicație; datele rămân. <b>Tip = Revizie</b> cu km → se trece singură și la Revizii.</p></div></details></div>`;
 }
 async function fltRepSalveaza(mid){
   const v = i => $(i).value.trim(), E = FLT.repEdit ? (FLT.repL || []).find(x => x.id === FLT.repEdit) : null, m = FLT.L.find(x => x.id === mid) || {};
@@ -19577,7 +19584,7 @@ async function fltRepSalveaza(mid){
   if(error){ if(cale) await db.storage.from("reparatii").remove([cale]); toast("Factura nu s-a salvat: " + error.message, true); return; }
   if(E && cale && E.fisier) await db.storage.from("reparatii").remove([E.fisier]);   // fișierul vechi, înlocuit
   toast((E ? "Corectat: " : "Factură trecută: ") + (m.nr || "") + " · " + fmtD(data) + " · " + repLei(val) + (rec.revizie_id && !(E && E.revizie_id) ? " · trecută și la Revizii" : ""));
-  FLT.repEdit = null; FLT.repAn = data.slice(0, 4); FLT.tab = mid; fltIncarca();
+  FLT.repEdit = null; FLT.repDeschis = true; FLT.repAn = data.slice(0, 4); FLT.tab = mid; fltIncarca();
 }
 async function fltRepFis(id){
   const x = (FLT.repL || []).find(r => r.id === id); if(!x || !x.fisier) return;
