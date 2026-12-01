@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.75</span>
+  <span class="ver">v10.77</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -13803,6 +13803,12 @@ async function loadAtentie(){
       "Fișierele stau în bază 6 luni (în luna a 7-a se arhivează luna 1) sau până trec de " + LAG_ARH_MB + " MB (acum: " + lagMb(S.tot) + "). Clic pe lună → fereastra de arhivare: se scriu în folderul de pe PC sincronizat cu Drive, apoi se șterg din bază.",
       ["Luna", "Fișe", "Mărime", "De ce"], S.luni.map(g => ({ id: "la" + g.k, go: "lagArhDeschide()", ctx: g.k + "/" + g.R.length, v: [zi2(g.luna + 1) + ". " + LAG_LUNI_MARI[g.luna] + " " + g.an, g.R.length, lagMb(g.b), g.motiv] }))); }
   catch(e){ console.warn("arhiva LA:", e); }
+  // v10.77: facturile de reparații auto mai vechi de 6 luni → de arhivat în Drive
+  try{ const R = await repArhDeFacut(), { data: MS } = await db.from("masini").select("id,nr");
+    add("rep_arhiva", "Reparații auto — de arhivat în Drive",
+      "Facturile de reparații stau în aplicație 6 luni (în luna a 7-a se arhivează luna 1). Clic → se scriu în folderul „5. REPARATII AUTO_DEP HUNEDOARA” de pe PC (sincronizat cu Drive), pe mașini și luni, apoi se șterg din aplicație; datele rămân.",
+      ["Vehicul", "Data", "Service", "Nr. factură", "Valoare"], R.map(r => ({ id: "rp" + r.id, go: "fltRepArhiveaza()", ctx: String(r.id), v: [((MS || []).find(m => m.id === r.masina_id) || {}).nr || "", fmtD(r.data), r.service || "", r.nr_factura || "", repLei(r.valoare)] }))); }
+  catch(e){ console.warn("arhiva reparatii:", e); }
 
   add("ctr_expirate", "Contracte expirate, încă marcate ACTIV",
       "Au trecut de data de expirare, dar în aplicație figurează active. Ori se prelungesc, ori se trec pe INACTIV.",
@@ -13959,6 +13965,17 @@ async function loadAtentie(){
       "RCA, ITP, rovinietă, licență, card, stingător, trusă… și medicina muncii — expirate sau care expiră în fereastra aleasă sus. Data nouă se trece în Flotă → fișa vehiculului, respectiv Angajați → fișa angajatului; rândul dispare singur.",
       ["Vehicul / angajat", "Tip", "Document", "Expiră la", "Stare"], T.sort((x, y) => x.d.localeCompare(y.d))); }catch(e){ console.warn("acte flotă:", e); }
 
+  // v10.76 (cerut de Ovidiu, 01.12): revizia mașinilor — cu 1.000 km înainte de cota (km ultimei revizii + interval) și când a trecut de ea
+  try{ const { data: rv } = await db.from("v_revizie").select("*");
+    add("flota_rev", "Revizii flotă",
+      "Mașinile la care urmează revizia (mai puțin de 1.000 km până la cota de revizie) sau care au trecut de ea. Km actuali = din rapoartele de rută și alimentări. După revizie: Flotă → fișa mașinii → „+ Revizie efectuată”; rândul dispare singur.",
+      ["Vehicul", "Ultima revizie", "Revizia la", "Km actuali", "Stare"],
+      (rv || []).filter(v => v.status !== "INACTIV" && v.activ !== false && v.ult_km != null && v.ramas_km != null && +v.ramas_km <= FLT_REV_PRAG)
+        .sort((x, y) => +x.ramas_km - +y.ramas_km)
+        .map(v => ({ id: "rv" + v.masina_id + "-" + v.urm_km, go: "atFlota(" + v.masina_id + ",'fl-rev')", ctx: String(v.urm_km),
+          v: [v.nr || "", fmtD(v.ult_data) + " · " + (+v.ult_km).toLocaleString("ro-RO") + " km", (+v.urm_km).toLocaleString("ro-RO") + " km", (+v.km_actual).toLocaleString("ro-RO") + " km",
+            +v.ramas_km < 0 ? "DEPĂȘITĂ cu " + (-v.ramas_km).toLocaleString("ro-RO") + " km" : "mai sunt " + (+v.ramas_km).toLocaleString("ro-RO") + " km"] }))); }catch(e){ console.warn("revizii:", e); }
+
   add("mis_fara_client", "Mișcări nelegate de un client din gestiune",
       "Clientul e scris ca text, dar nu se potrivește cu niciunul din listă. Nu apar corect în rapoarte.",
       ["Data", "Tip", "Buc.", "Produs", "Client scris", "Localitate"],
@@ -13988,7 +14005,7 @@ function alegeAtentie(cheie){ AT_SEL = cheie; renderPlaci(); }
 // ce a expirat / expiră (acte flotă: RCA, ITP, rovinietă…, medicina muncii, contracte, anexe, avansuri, sponsorizări, documente neprimite,
 // ridicări fără anexă finală). Ce ai bifat „Rezolvat” sau „Amână până la” în De urmărit nu mai apare. Restul (verificări de date: GPS,
 // frecvențe, prețuri…) apare doar ca număr, jos. Se închide cu ✕ / „Am citit”; la următoarea deschidere a aplicației apare din nou.
-const AT_URG = ["flota_acte", "ctr_expirate", "anx_expirate", "ctr_curand", "anx_curand", "fact_avans", "spons", "doc_neprimite", "rid_fara_final"];
+const AT_URG = ["flota_acte", "flota_rev", "ctr_expirate", "anx_expirate", "ctr_curand", "anx_curand", "fact_avans", "spons", "doc_neprimite", "rid_fara_final"];
 function atPopup(){
   if(document.documentElement.classList.contains("mob") || !window.matchMedia("(min-width:900px)").matches) return;
   if(document.getElementById("mod-atp")) return;
@@ -19261,6 +19278,10 @@ async function fltIncarca(){
     db.from("soferi").select("id,nume,medicina_expira,activ,unit_in"),
     db.from("route_sessions").select("vehicle_plate,session_date,km_start,km_end,status,driver1,driver2,created_at").gte("session_date", fltLunaPlus(today().slice(0, 7), -14) + "-01").order("session_date").order("created_at").limit(5000)]);
   if(m.error){ toast(m.error.message, true); return; }
+  // v10.76 (cerut de Ovidiu, 01.12): reviziile — istoric + km actuali (din rute / alimentări) și următoarea revizie
+  { const [rv, rl] = await Promise.all([db.from("v_revizie").select("*"), db.from("revizii").select("*").order("data", { ascending: false }).order("id", { ascending: false })]);
+    FLT.revV = {}; (rv.data || []).forEach(x => FLT.revV[x.masina_id] = x); FLT.revL = rl.data || []; }
+  { const rp = await db.from("reparatii").select("*").order("data", { ascending: false }).order("id", { ascending: false }); FLT.repL = rp.error ? [] : (rp.data || []); if(!FLT.repAn) FLT.repAn = today().slice(0, 4); }
   FLT.L = (m.data || []).sort((x, y) => (x.ordine ?? 1e9) - (y.ordine ?? 1e9) || x.id - y.id);   // v8.69: ordinea trasă de Ovidiu
   FLT.rute = r.error ? [] : (r.data || []); if(r.error) toast("Rapoartele de rută nu s-au încărcat: " + r.error.message, true); FLT.priv = {}; (p.data || []).forEach(x => FLT.priv[x.masina_id] = x); FLT.alim = a.data || []; FLT.admin = !!e.data;
   FLT.ang = (s.data || []).filter(x => !x.unit_in && x.activ !== false);
@@ -19268,7 +19289,7 @@ async function fltIncarca(){
   if(!["dash", "acte", "nou"].includes(FLT.tab) && !FLT.L.some(x => String(x.id) === String(FLT.tab))) FLT.tab = "dash";
   fltDeseneaza();
 }
-function fltTab(k){ FLT.tab = k; FLT.alimEdit = null; fltDeseneaza(); }
+function fltTab(k){ FLT.tab = k; FLT.alimEdit = null; FLT.repEdit = null; fltDeseneaza(); }
 // v8.69 (cerut de Ovidiu, 13.11): ordinea mașinilor se schimbă trăgând fila; se salvează în masini.ordine.
 // Aceeași ordine o folosesc aplicațiile șoferilor (funcția list_active_vehicles de pe server).
 function fltTrage(){
@@ -19402,6 +19423,7 @@ function fltDash(){
       ${R.some(x => x.r.av.length) ? `<div style="margin-top:10px">${R.filter(x => x.r.av.length).map(({ m, r }) => `<div style="margin-top:6px"><b>⚠ ${esc(m.nr || "")}</b><ul style="margin:2px 0 0 18px;padding:0;font-size:13px">${r.av.map(a => `<li>${a}</li>`).join("")}</ul></div>`).join("")}</div>` : ""}</div>
     <div class="card"><h3 style="margin:0 0 8px;color:var(--g)">Expirări apropiate <span class="muted" style="font-size:13px;font-weight:400">(expirate + în următoarele 30 de zile)</span></h3>` +
       (ap.length ? `<div class="tw"><table><thead><tr><th>Vehicul / angajat</th><th>Document</th><th>Expiră</th><th style="text-align:right">Zile rămase</th></tr></thead><tbody>${ap.map(x => `<tr${x.tab ? ` style="cursor:pointer" onclick="fltTab('${x.tab}')"` : ""}><td><b>${esc(x.cine)}</b></td><td>${esc(x.doc)}</td><td>${afSem(x.d)}</td><td style="text-align:right">${afZile(x.d)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted" style="margin:0">Nimic nu expiră în următoarele 30 de zile.</p>') + `</div>`;
+  $("flo-corp").insertAdjacentHTML("beforeend", fltRepDashHtml());   // v10.77: reparațiile pe anul ales
 }
 function fltActe(){
   const A = fltToateActele(), cul = { EXPIRAT: "#C0392B", ATENTIE: "#D97706", OK: "#2E8B3C" };
@@ -19434,7 +19456,7 @@ function fltFisa(m){
     ${FLT.admin ? `<h4 style="margin:16px 0 8px">🔒 Card de alimentare <span class="muted" style="font-weight:400;font-size:12px">— numărul și PIN-ul le vede doar administratorul</span></h4>
     <div class="grid3">${afC("fl-card", "Nr. card", pv.card_nr)}${afC("fl-pin", "PIN card", pv.card_pin)}<div></div></div>` : ""}
     <div class="row" style="margin-top:16px;justify-content:flex-end"><div style="flex:1"></div><div style="flex:0"><button class="btn sec" onclick="fltTab('dash')">Înapoi</button></div><div style="flex:0"><button class="btn" onclick="fltSalveaza(${nou ? "null" : m.id})">Salvează</button></div></div></div></details></div>` +
-    (nou ? "" : fltRaportHtml(m)) +
+    (nou ? "" : fltRaportHtml(m)) + (nou ? "" : fltRevHtml(m)) + (nou ? "" : fltRepHtml(m)) +
     (nou ? "" : `<div class="card"><div class="row" style="align-items:center;margin:0 0 8px"><h3 style="margin:0;color:var(--g);flex:1">Alimentări și consum${E ? ` <span style="font-size:13px;font-weight:600;color:#D97706">— corectezi alimentarea din ${fmtD(E.data)}</span>` : ""}</h3></div><datalist id="fl-dl-sof">${sof}</datalist>
       <div class="row noprint" style="align-items:flex-end;gap:8px">
         <div style="flex:0;min-width:150px"><label>Data</label><input type="date" id="al-data" value="${E ? E.data : today()}"></div><div style="flex:0;min-width:110px"><label>Km bord</label><input type="number" id="al-km" value="${ev("km_bord")}"></div>
@@ -19447,6 +19469,210 @@ function fltFisa(m){
           <td class="noprint" style="white-space:nowrap"><button class="btn sm sec" title="Corectează alimentarea" onclick="fltAlimEdit(${a.id})">✎</button> <button class="btn sm danger" title="Șterge alimentarea" onclick="fltAlimSterge(${a.id})">✕</button></td></tr>`).join("") || '<tr><td colspan="13" class="muted">Nicio alimentare trecută.</td></tr>'}</tbody></table></div>
       <p class="muted" style="margin:8px 0 0">Cele mai noi sus. Km parcurși = km de bord minus cei de la alimentarea dinainte; consumul = motorina alimentată la 100 km parcurși. <b>✎</b> = corectezi o alimentare (se încarcă în rândul de sus) · <b>✕</b> = o ștergi. <b>Km din rută</b> = km de start → final din raportul de rută al aceleiași zile.</p></div>`);
   calendarActiveaza($("flo-corp"));
+}
+// v10.76 (cerut de Ovidiu, 01.12): REVIZII — treci data și km la care s-a făcut revizia; următoarea = km + intervalul mașinii (implicit 15.000).
+// Km actuali = cei mai mari km din rapoartele de rută (ultimele 14 zile cu rute) și din alimentări (view v_revizie). În De urmărit: cu 1.000 km înainte și când a trecut.
+const FLT_REV_PRAG = 1000;
+function fltRevStare(v){ if(!v || v.ult_km == null || v.ramas_km == null) return null; const r = +v.ramas_km;
+  return r < 0 ? { c: "#C0392B", t: "DEPĂȘITĂ cu " + (-r).toLocaleString("ro-RO") + " km" } : r <= FLT_REV_PRAG ? { c: "#D97706", t: "mai sunt " + r.toLocaleString("ro-RO") + " km" } : { c: "#2E8B3C", t: "mai sunt " + r.toLocaleString("ro-RO") + " km" }; }
+function fltRevHtml(m){
+  const v = (FLT.revV || {})[m.id] || {}, L = (FLT.revL || []).filter(x => x.masina_id === m.id), st = fltRevStare(v), kmf = n => n == null ? "—" : (+n).toLocaleString("ro-RO");
+  const sursa = v.km_actual == null ? "nu am km (fără rute / alimentări)" : (v.km_ruta != null && +v.km_ruta >= (+v.km_alim || 0) ? "din rapoartele de rută" : "din alimentări");
+  return `<div class="card" id="fl-rev"><h3 style="margin:0 0 8px;color:var(--g)">🔧 Revizii</h3>
+    <div class="kpi"><div>Ultima revizie<b>${v.ult_data ? fmtD(v.ult_data) + " · " + kmf(v.ult_km) + " km" : "—"}</b></div><div title="${esc(sursa)}">Km actuali<b>${kmf(v.km_actual)}</b></div>
+      <div>Următoarea revizie la<b>${v.urm_km != null ? kmf(v.urm_km) + " km" : "—"}</b></div><div${st && st.c !== "#2E8B3C" ? ' class="kpi-amb"' : ""}>Stare<b style="${st ? "color:" + st.c : ""}">${st ? esc(st.t) : "fără revizie trecută"}</b></div></div>
+    <div class="row noprint" style="align-items:flex-end;gap:8px;margin-top:10px">
+      <div style="flex:0;min-width:150px"><label>Data reviziei</label><input type="date" id="rv-data" value="${today()}"></div>
+      <div style="flex:0;min-width:120px"><label>Km la revizie</label><input type="number" id="rv-km" placeholder="${v.km_actual != null ? esc(v.km_actual) : ""}"></div>
+      <div style="min-width:200px"><label>Observații</label><input id="rv-obs" placeholder="ex. ulei + filtre, service X"></div>
+      <div style="flex:0"><label>&nbsp;</label><button class="btn" onclick="fltRevAdauga(${m.id})">+ Revizie efectuată</button></div>
+      <div style="flex:0;min-width:150px"><label title="La câți km se face revizia la această mașină">Interval revizie (km)</label><input type="number" id="rv-int" value="${esc(v.interval_km || m.revizie_interval_km || 15000)}"></div>
+      <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="fltRevInterval(${m.id})">Salvează intervalul</button></div></div>
+    ${L.length ? `<div class="tw" style="margin-top:10px"><table><thead><tr><th>Data</th><th style="text-align:right">Km</th><th style="text-align:right">Următoarea la</th><th>Observații</th><th class="noprint"></th></tr></thead><tbody>${L.map(x => `<tr><td>${fmtD(x.data)}</td><td style="text-align:right">${kmf(x.km)}</td><td style="text-align:right">${kmf(+x.km + (+v.interval_km || 15000))}</td><td>${esc(x.observatii || "")}</td>
+      <td class="noprint"><button class="btn sm danger" title="Șterge revizia" onclick="fltRevSterge(${x.id})">✕</button></td></tr>`).join("")}</tbody></table></div>` : ""}
+    <p class="muted" style="margin:8px 0 0">Următoarea revizie = km ultimei revizii + intervalul (${kmf(v.interval_km || 15000)} km). Km actuali se iau singuri din rapoartele de rută și din alimentări. În <b>De urmărit</b> apare cu ${kmf(FLT_REV_PRAG)} km înainte (portocaliu) și când a trecut (roșu); dispare după ce treci revizia nouă.</p></div>`;
+}
+async function fltRevAdauga(mid){
+  const data = $("rv-data").value, km = afNum($("rv-km").value), obs = $("rv-obs").value.trim();
+  if(!data){ toast("Alege data reviziei", true); return; }
+  if(!km || km < 1){ toast("Scrie km la care s-a făcut revizia", true); $("rv-km").focus(); return; }
+  const v = (FLT.revV || {})[mid] || {};
+  if(v.km_actual != null && km > +v.km_actual + 2000 && !confirm("Km la revizie (" + km.toLocaleString("ro-RO") + ") sunt mult peste km actuali (" + (+v.km_actual).toLocaleString("ro-RO") + ").\n\nSalvez totuși?")) return;
+  const { error } = await db.from("revizii").insert({ masina_id: mid, data, km, observatii: obs || null });
+  if(error){ toast("Revizia nu s-a salvat: " + error.message, true); return; }
+  toast("Revizie trecută: " + fmtD(data) + " · " + km.toLocaleString("ro-RO") + " km"); FLT.tab = mid; fltIncarca();
+}
+async function fltRevInterval(mid){
+  const n = afNum($("rv-int").value); if(!n || n < 1000){ toast("Intervalul trebuie să fie de cel puțin 1.000 km", true); return; }
+  const { error } = await db.from("masini").update({ revizie_interval_km: Math.round(n) }).eq("id", mid);
+  if(error){ toast(error.message, true); return; } toast("Intervalul de revizie: " + Math.round(n).toLocaleString("ro-RO") + " km"); FLT.tab = mid; fltIncarca();
+}
+async function fltRevSterge(id){
+  const x = (FLT.revL || []).find(r => r.id === id); if(!x) return;
+  if(!confirm("Ștergi revizia din " + fmtD(x.data) + " (" + (+x.km).toLocaleString("ro-RO") + " km)?\n\nNu se poate anula.")) return;
+  const { error } = await db.from("revizii").delete().eq("id", id); if(error){ toast(error.message, true); return; }
+  toast("Revizia s-a șters"); FLT.tab = x.masina_id; fltIncarca();
+}
+// ════════ v10.77 (cerut de Ovidiu, 01.12): REPARAȚII ȘI FACTURI pe fiecare mașină ════════
+// Încarci factura (PDF / poză) și treci tu datele: data, tip, nr. factură, service, km, valoarea, ce s-a reparat. Tip = Revizie → se trece și la Revizii.
+// Fișierele stau în bucket-ul privat „reparatii” 6 luni (în luna a 7-a se arhivează luna 1) → folderul de pe PC sincronizat cu Drive:
+// <folder ales>\HR 61 ECO\HR 61 ECO - 11. NOIEMBRIE 2026\HR61ECO_2026-11-28_FACT 1234_SERVICE_850.00 lei.pdf, apoi se șterg din bază; datele rămân.
+const REP_TIP = [["REPARATIE", "Reparație"], ["REVIZIE", "Revizie"], ["ANVELOPE", "Anvelope"], ["ALTELE", "Altele"]], REP_ARH_LUNI = 6;
+const repTipN = t => (REP_TIP.find(x => x[0] === t) || [t, t || ""])[1];
+const repLei = n => (+n || 0).toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " lei";
+function fltRepHtml(m){
+  const L = (FLT.repL || []).filter(x => x.masina_id === m.id), an = FLT.repAn || today().slice(0, 4), LA = L.filter(x => String(x.data).startsWith(an)), luna = today().slice(0, 7);
+  const sum = R => R.reduce((t, x) => t + (+x.valoare || 0), 0), ani = [...new Set([today().slice(0, 4), ...L.map(x => String(x.data).slice(0, 4))])].sort().reverse();
+  const E = FLT.repEdit ? L.find(x => x.id === FLT.repEdit) : null, ev = c => E && E[c] != null ? esc(E[c]) : "";
+  const optT = REP_TIP.map(([k, t]) => `<option value="${k}"${(E ? E.tip : "REPARATIE") === k ? " selected" : ""}>${t}</option>`).join("");
+  return `<div class="card" id="fl-rep"><div class="row" style="align-items:center;margin:0 0 8px"><h3 style="margin:0;color:var(--g);flex:1">🧾 Reparații și facturi${E ? ` <span style="font-size:13px;font-weight:600;color:#D97706">— corectezi factura din ${fmtD(E.data)}</span>` : ""}</h3>
+      <div style="flex:0;min-width:110px"><select onchange="FLT.repAn=this.value;fltDeseneaza()">${ani.map(a => `<option${a === an ? " selected" : ""}>${a}</option>`).join("")}</select></div></div>
+    <div class="kpi"><div>Total ${an}<b>${repLei(sum(LA))}</b></div><div>Intervenții ${an}<b>${LA.length}</b></div>
+      ${REP_TIP.map(([k, t]) => `<div>${t}<b>${repLei(sum(LA.filter(x => x.tip === k)))}</b></div>`).join("")}<div>Luna aceasta<b>${repLei(sum(L.filter(x => String(x.data).startsWith(luna))))}</b></div><div title="Toate facturile trecute la această mașină">De la început<b>${repLei(sum(L))}</b></div></div>
+    <div class="row noprint" style="align-items:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:0;min-width:150px"><label>Data facturii</label><input type="date" id="rp-data" value="${E ? E.data : today()}"></div>
+      <div style="flex:0;min-width:130px"><label>Tip</label><select id="rp-tip">${optT}</select></div>
+      <div style="flex:0;min-width:130px"><label>Nr. factură</label><input id="rp-nr" value="${ev("nr_factura")}"></div>
+      <div style="min-width:180px"><label>Service / furnizor</label><input id="rp-serv" list="rp-dl-serv" value="${ev("service")}"></div>
+      <datalist id="rp-dl-serv">${[...new Set((FLT.repL || []).map(x => x.service).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join("")}</datalist>
+      <div style="flex:0;min-width:110px"><label>Km la bord</label><input type="number" id="rp-km" value="${ev("km")}" placeholder="${esc(((FLT.revV || {})[m.id] || {}).km_actual || "")}"></div>
+      <div style="flex:0;min-width:130px"><label>Valoare cu TVA (lei)</label><input type="number" step="0.01" min="0" id="rp-val" value="${ev("valoare")}"></div>
+      <div style="flex:0;min-width:130px"><label>Fără TVA (opțional)</label><input type="number" step="0.01" min="0" id="rp-valf" value="${ev("valoare_fara")}"></div>
+      <div style="flex:1 1 100%"><label>Ce s-a reparat (piese, manoperă…)</label><input id="rp-desc" value="${ev("descriere")}" placeholder="ex. plăcuțe frână față, disc, manoperă 2 h"></div>
+      <div style="flex:1 1 260px"><label>Factura (PDF sau poză)${E && E.fisier_nume ? ` — acum: <b>${esc(E.fisier_nume)}</b>` : E && E.arhivat_la ? " — arhivată" : ""}</label><input type="file" id="rp-fis" accept="application/pdf,image/*"></div>
+      <div style="flex:0"><label>&nbsp;</label><button class="btn" onclick="fltRepSalveaza(${m.id})">${E ? "✔ Salvează corectura" : "+ Adaugă factura"}</button></div>
+      ${E ? `<div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="FLT.repEdit=null;fltDeseneaza()">Renunță</button></div>` : ""}</div>
+    <div class="tw" style="margin-top:10px;max-height:55vh"><table><thead><tr><th>Data</th><th>Tip</th><th>Service</th><th>Nr. factură</th><th style="text-align:right">Km</th><th>Ce s-a reparat</th><th style="text-align:right">Valoare</th><th>Factura</th><th class="noprint"></th></tr></thead><tbody>
+      ${LA.map(x => `<tr><td>${fmtD(x.data)}</td><td>${esc(repTipN(x.tip))}${x.revizie_id ? ' <span class="muted" title="Trecută și la Revizii">🔧</span>' : ""}</td><td>${esc(x.service || "")}</td><td>${esc(x.nr_factura || "")}</td>
+        <td style="text-align:right">${x.km != null ? (+x.km).toLocaleString("ro-RO") : ""}</td><td>${esc(x.descriere || "")}</td><td style="text-align:right;white-space:nowrap"><b>${repLei(x.valoare)}</b>${x.valoare_fara ? `<br><span class="muted" style="font-size:12px">${repLei(x.valoare_fara)} fără TVA</span>` : ""}</td>
+        <td style="white-space:nowrap">${x.fisier ? `<button class="btn sm sec" title="Deschide factura" onclick="fltRepFis(${x.id})">📎 Deschide</button> <button class="btn sm sec noprint" title="Arhivează acum factura în folderul de pe PC (Drive) și o șterge din aplicație" onclick="fltRepArhiveaza([${x.id}])">🗄</button>`
+          : x.arhivat_la ? `<span class="muted" title="${esc(x.arhiva_cale || "")}">🗄 în Drive</span>` : '<span class="muted">—</span>'}</td>
+        <td class="noprint" style="white-space:nowrap"><button class="btn sm sec" title="Corectează" onclick="FLT.repEdit=${x.id};fltDeseneaza();setTimeout(()=>{const e=$('rp-nr');if(e){e.scrollIntoView({block:'center'});e.focus();}},60)">✎</button> <button class="btn sm danger" title="Șterge" onclick="fltRepSterge(${x.id})">✕</button></td></tr>`).join("") || `<tr><td colspan="9" class="muted">Nicio factură în ${an}.</td></tr>`}
+      ${LA.length ? `<tr style="font-weight:700"><td colspan="6">TOTAL ${an}</td><td style="text-align:right;white-space:nowrap">${repLei(sum(LA))}</td><td colspan="2"></td></tr>` : ""}</tbody></table></div>
+    <p class="muted" style="margin:8px 0 0">Factura stă în aplicație ${REP_ARH_LUNI} luni (în luna a 7-a se arhivează luna 1) — apare în <b>De urmărit</b> „Reparații auto — de arhivat”; 🗄 = arhivezi acum una. Se scrie în folderul de pe PC (sincronizat cu Drive): <b>${esc(m.nr || "")}\\${esc(m.nr || "")} - 11. NOIEMBRIE 2026</b>, apoi se șterge din aplicație; datele rămân. <b>Tip = Revizie</b> cu km → se trece singură și la Revizii.</p></div>`;
+}
+async function fltRepSalveaza(mid){
+  const v = i => $(i).value.trim(), E = FLT.repEdit ? (FLT.repL || []).find(x => x.id === FLT.repEdit) : null, m = FLT.L.find(x => x.id === mid) || {};
+  const data = v("rp-data"), tip = $("rp-tip").value, km = afNum(v("rp-km")), val = afNum(v("rp-val")), valf = afNum(v("rp-valf")), f = $("rp-fis").files[0];
+  if(!data){ toast("Alege data facturii", true); return; }
+  if(val == null){ toast("Scrie valoarea facturii (cu TVA)", true); $("rp-val").focus(); return; }
+  if(f && f.size > 15 * 1048576){ toast("Fișierul are peste 15 MB — scanează-l mai mic", true); return; }
+  if(tip === "REVIZIE" && !km && !confirm("Tip = Revizie, dar fără km — NU se poate trece la Revizii (numărătoarea de km).\n\nSalvez doar factura?")) return;
+  const rec = { masina_id: mid, data, tip, nr_factura: v("rp-nr").toUpperCase() || null, service: v("rp-serv").toUpperCase() || null, km: km ? Math.round(km) : null, valoare: val, valoare_fara: valf, descriere: v("rp-desc") || null, updated_at: new Date().toISOString() };
+  let cale = null;
+  if(f){ const ext = (f.name.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z0-9]/g, "") || "pdf";
+    cale = data.slice(0, 4) + "/" + data.slice(5, 7) + "/M" + mid + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7) + "." + ext;
+    toast("Se urcă factura…");
+    const { error } = await db.storage.from("reparatii").upload(cale, f, { contentType: f.type || "application/octet-stream" });
+    if(error){ toast("Factura nu s-a urcat: " + error.message, true); return; }
+    Object.assign(rec, { fisier: cale, fisier_nume: f.name, fisier_marime: f.size, arhivat_la: null, arhiva_cale: null }); }
+  // revizia legată
+  const obsR = ["Factura " + (rec.nr_factura || "fără nr."), rec.service, rec.descriere].filter(Boolean).join(" · ");
+  if(tip === "REVIZIE" && rec.km){
+    if(E && E.revizie_id){ const { error } = await db.from("revizii").update({ data, km: rec.km, observatii: obsR }).eq("id", E.revizie_id); if(error) toast("Revizia nu s-a actualizat: " + error.message, true); rec.revizie_id = E.revizie_id; }
+    else { const { data: r, error } = await db.from("revizii").insert({ masina_id: mid, data, km: rec.km, observatii: obsR }).select("id").single(); if(error) toast("Revizia nu s-a trecut: " + error.message, true); else rec.revizie_id = r.id; } }
+  else if(E && E.revizie_id){ if(confirm("Factura nu mai e de tip Revizie (sau n-are km).\n\nȘterg și revizia trecută din ea (" + fmtD(E.data) + ")?")){ await db.from("revizii").delete().eq("id", E.revizie_id); rec.revizie_id = null; } }
+  const q = E ? db.from("reparatii").update(rec).eq("id", E.id) : db.from("reparatii").insert(rec);
+  const { error } = await q;
+  if(error){ if(cale) await db.storage.from("reparatii").remove([cale]); toast("Factura nu s-a salvat: " + error.message, true); return; }
+  if(E && cale && E.fisier) await db.storage.from("reparatii").remove([E.fisier]);   // fișierul vechi, înlocuit
+  toast((E ? "Corectat: " : "Factură trecută: ") + (m.nr || "") + " · " + fmtD(data) + " · " + repLei(val) + (rec.revizie_id && !(E && E.revizie_id) ? " · trecută și la Revizii" : ""));
+  FLT.repEdit = null; FLT.repAn = data.slice(0, 4); FLT.tab = mid; fltIncarca();
+}
+async function fltRepFis(id){
+  const x = (FLT.repL || []).find(r => r.id === id); if(!x || !x.fisier) return;
+  const w = window.open("", "_blank");
+  const { data, error } = await db.storage.from("reparatii").createSignedUrl(x.fisier, 600);
+  if(error){ if(w) w.close(); toast("Factura nu se poate deschide: " + error.message, true); return; }
+  if(w) w.location = data.signedUrl; else window.location.href = data.signedUrl;
+}
+async function fltRepSterge(id){
+  const x = (FLT.repL || []).find(r => r.id === id); if(!x) return;
+  if(!confirm("Ștergi factura din " + fmtD(x.data) + " (" + (x.service || "") + ", " + repLei(x.valoare) + ")" + (x.fisier ? " cu fișierul ei" : "") + "?\n\nNu se poate anula.")) return;
+  if(x.fisier){ const { error } = await db.storage.from("reparatii").remove([x.fisier]); if(error){ toast("Fișierul nu s-a șters: " + error.message, true); return; } }
+  const { error } = await db.from("reparatii").delete().eq("id", id); if(error){ toast(error.message, true); return; }
+  if(x.revizie_id && confirm("Ștergi și revizia trecută din această factură (" + fmtD(x.data) + ", " + (+x.km || 0).toLocaleString("ro-RO") + " km)?")) await db.from("revizii").delete().eq("id", x.revizie_id);
+  toast("Factura s-a șters"); FLT.tab = x.masina_id; fltIncarca();
+}
+// arhivare
+const repLunaIx = d => +String(d).slice(0, 4) * 12 + (+String(d).slice(5, 7) - 1);
+async function repArhDeFacut(){
+  const { data, error } = await db.from("reparatii").select("id,masina_id,data,service,nr_factura,valoare,fisier,fisier_marime").not("fisier", "is", null).is("arhivat_la", null).order("data"); if(error) throw error;
+  const azi = repLunaIx(today()); return (data || []).filter(r => azi - repLunaIx(r.data) >= REP_ARH_LUNI);
+}
+async function repArhRad(alege){
+  if(!window.showDirectoryPicker) return null;
+  let h = null; try{ const d = await ARH_DB(); h = await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("rep-rad"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){}
+  if(h && !alege){ let p = await h.queryPermission({ mode: "readwrite" }); if(p !== "granted") p = await h.requestPermission({ mode: "readwrite" }); if(p === "granted") return h; }
+  if(!alege && !confirm("Alege O SINGURĂ DATĂ folderul arhivei de reparații auto, de pe PC, sincronizat cu Google Drive:\n„5. REPARATII AUTO_DEP HUNEDOARA”.\n\nAcolo se fac singure folderele: HR 61 ECO → HR 61 ECO - 11. NOIEMBRIE 2026.")) return null;
+  try{ h = await showDirectoryPicker({ id: "ee-rep-arhiva", mode: "readwrite" }); }catch(e){ return null; }
+  const d = await ARH_DB(); await new Promise(ok => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(h, "rep-rad"); t.oncomplete = ok; t.onerror = ok; });
+  toast("Folderul arhivei de reparații: " + h.name); return h;
+}
+function repNumeFis(r, m){
+  const ext = (String(r.fisier || "").split(".").pop() || "pdf").toLowerCase();
+  return [String(m.nr || "").replace(/\s+/g, ""), r.data, "FACT " + (r.nr_factura || "FARA NR"), r.service || "", (+r.valoare || 0).toFixed(2) + " lei"].filter(Boolean).join("_").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + "." + ext;
+}
+async function fltRepArhiveaza(ids){
+  if(!window.showDirectoryPicker){ toast("Arhivarea merge doar în Chrome / Edge pe calculator", true); return; }
+  let R; if(ids){ const { data } = await db.from("reparatii").select("*").in("id", ids); R = (data || []).filter(r => r.fisier && !r.arhivat_la); }
+  else { try{ const D = await repArhDeFacut(); const { data } = await db.from("reparatii").select("*").in("id", D.map(r => r.id).concat([0])); R = data || []; }catch(e){ toast("Nu pot calcula ce e de arhivat: " + (e.message || e), true); return; } }
+  if(!R.length){ toast("Nu e nicio factură de arhivat acum"); return; }
+  const rad = await repArhRad(false); if(!rad) return;
+  if(!FLT.L || !FLT.L.length){ const { data } = await db.from("masini").select("*"); FLT.L = data || []; }
+  if(!confirm("Arhivez " + R.length + (R.length === 1 ? " factură" : " facturi") + " în folderul „" + rad.name + "”?\n\nFișierele se scriu pe PC (pe mașini și luni), se verifică, apoi se ȘTERG din aplicație. Datele facturilor rămân.")) return;
+  let ok = 0; const err = [];
+  for(const r of R){
+    const m = FLT.L.find(x => x.id === r.masina_id) || { nr: "MASINA " + r.masina_id }, l = +r.data.slice(5, 7) - 1, an = r.data.slice(0, 4);
+    const f1 = String(m.nr || "").trim(), f2 = f1 + " - " + zi2(l + 1) + ". " + LAG_LUNI_MARI[l] + " " + an, nume = repNumeFis(r, m);
+    try{
+      const d1 = await rad.getDirectoryHandle(f1, { create: true }), d2 = await d1.getDirectoryHandle(f2, { create: true });
+      const { data, error } = await db.storage.from("reparatii").download(r.fisier); if(error || !data) throw new Error("nu pot descărca fișierul");
+      const fh = await d2.getFileHandle(nume, { create: true }), wr = await fh.createWritable(); await wr.write(data); await wr.close();
+      if((await fh.getFile()).size !== data.size) throw new Error("fișierul nu s-a scris întreg");
+      const { error: e1 } = await db.storage.from("reparatii").remove([r.fisier]); if(e1) throw e1;
+      const { error: e2 } = await db.from("reparatii").update({ fisier: null, arhivat_la: new Date().toISOString(), arhiva_cale: rad.name + "/" + f1 + "/" + f2 + "/" + nume }).eq("id", r.id); if(e2) throw e2;
+      ok++;
+    }catch(e){ err.push(f1 + " " + fmtD(r.data) + ": " + (e.message || e)); }
+  }
+  toast("Arhivare reparații: " + ok + " din " + R.length + (err.length ? " — probleme: " + err.join("; ") : " ✓"), !!err.length);
+  if($("flo-corp") && FLT.L) fltIncarca(); if(typeof loadAtentie === "function" && !ids) loadAtentie();
+}
+function fltRepDashHtml(){
+  const an = FLT.repAn || today().slice(0, 4), L = (FLT.repL || []).filter(x => String(x.data).startsWith(an)), sum = R => R.reduce((t, x) => t + (+x.valoare || 0), 0);
+  const ani = [...new Set([today().slice(0, 4), ...(FLT.repL || []).map(x => String(x.data).slice(0, 4))])].sort().reverse();
+  const rows = FLT.L.map(m => ({ m, R: L.filter(x => x.masina_id === m.id) })).filter(x => x.R.length || (x.m.status !== "INACTIV" && x.m.activ !== false));
+  return `<div class="card"><div class="row" style="align-items:center;margin:0 0 8px"><h3 style="margin:0;color:var(--g);flex:1">🧾 Reparații și revizii — anul</h3>
+      <div style="flex:0;min-width:110px"><select onchange="FLT.repAn=this.value;fltDash()">${ani.map(a => `<option${a === an ? " selected" : ""}>${a}</option>`).join("")}</select></div>
+      <div style="flex:0"><button class="btn sec" onclick="fltRepExport()">⬇ Export Excel</button></div></div>
+    <div class="tw"><table><thead><tr><th>Vehicul</th><th style="text-align:right">Facturi</th>${REP_TIP.map(([, t]) => `<th style="text-align:right">${t}</th>`).join("")}<th style="text-align:right">Total ${an}</th></tr></thead><tbody>
+      ${rows.map(({ m, R }) => `<tr style="cursor:pointer" onclick="fltTab('${m.id}');setTimeout(()=>atLum('fl-rep'),80)"><td><b>${esc(m.nr || "")}</b> <span class="muted">${esc([m.marca, m.model].filter(Boolean).join(" "))}</span></td><td style="text-align:right">${R.length || ""}</td>
+        ${REP_TIP.map(([k]) => { const v = sum(R.filter(x => x.tip === k)); return `<td style="text-align:right">${v ? repLei(v) : ""}</td>`; }).join("")}<td style="text-align:right"><b>${R.length ? repLei(sum(R)) : ""}</b></td></tr>`).join("")}
+      <tr style="font-weight:700"><td>TOTAL FLOTĂ</td><td style="text-align:right">${L.length}</td>${REP_TIP.map(([k]) => `<td style="text-align:right">${repLei(sum(L.filter(x => x.tip === k)))}</td>`).join("")}<td style="text-align:right">${repLei(sum(L))}</td></tr></tbody></table></div>
+    <p class="muted" style="margin:8px 0 0">Valorile cu TVA, din facturile trecute în fișa fiecărei mașini (cardul „Reparații și facturi”). Clic pe un vehicul = fișa lui.</p></div>`;
+}
+async function fltRepExport(){
+  let EJ; try{ EJ = await expLib("exceljs"); }catch(e){ toast("Nu se poate încărca biblioteca Excel", true); return; }
+  const an = FLT.repAn || today().slice(0, 4), L = (FLT.repL || []).filter(x => String(x.data).startsWith(an)).slice().sort((a, b) => String(a.data).localeCompare(String(b.data)));
+  const FN = "Times New Roman", F = o => Object.assign({ name: FN, size: 18 }, o || {}), B = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } }, HEAD = "FF1F4E79", LEI = '#,##0.00 "lei"';
+  const wb = new EJ.Workbook(); wb.creator = "GestiuneEE";
+  const foaie = (nume, titlu, cap, randuri, lat, colLei) => {
+    const ws = wb.addWorksheet(nume.slice(0, 30), { pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+    ws.mergeCells(1, 1, 1, cap.length); const t = ws.getCell(1, 1); t.value = titlu; t.font = F({ bold: true, size: 20 }); t.alignment = { horizontal: "center", vertical: "middle" };
+    cap.forEach((h, i) => { const c = ws.getCell(3, i + 1); c.value = h; c.font = F({ bold: true, color: { argb: "FFFFFFFF" } }); c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: HEAD } }; c.border = B; c.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; ws.getColumn(i + 1).width = lat[i]; });
+    randuri.forEach((r, j) => r.forEach((v, i) => { const c = ws.getCell(4 + j, i + 1); c.value = v; c.font = F(r.tot ? { bold: true } : {}); c.border = B; c.alignment = { vertical: "middle", wrapText: true, horizontal: colLei.includes(i) ? "right" : "left" }; if(colLei.includes(i) && typeof v === "number") c.numFmt = LEI; }));
+    for(let i = 1; i <= 3 + randuri.length; i++) ws.getRow(i).height = 30;
+    return ws;
+  };
+  const sum = R => R.reduce((t, x) => t + (+x.valoare || 0), 0);
+  const S = FLT.L.map(m => { const R = L.filter(x => x.masina_id === m.id); return [m.nr || "", R.length, ...REP_TIP.map(([k]) => sum(R.filter(x => x.tip === k))), sum(R)]; }).filter(r => r[1]);
+  const T = ["TOTAL FLOTA", L.length, ...REP_TIP.map(([k]) => sum(L.filter(x => x.tip === k))), sum(L)]; T.tot = true;
+  foaie("SUMAR " + an, "REPARATII SI REVIZII FLOTA — " + an, ["Vehicul", "Facturi", ...REP_TIP.map(([, t]) => t.toUpperCase()), "TOTAL"], S.concat([T]), [24, 14, 24, 24, 24, 24, 26], [2, 3, 4, 5, 6]);
+  const D = L.map(x => { const m = FLT.L.find(q => q.id === x.masina_id) || {}; return [fmtD(x.data), m.nr || "", repTipN(x.tip).toUpperCase(), x.service || "", x.nr_factura || "", x.km || "", x.descriere || "", +x.valoare || 0]; });
+  const TD = ["TOTAL", "", "", "", "", "", "", sum(L)]; TD.tot = true;
+  foaie("FACTURI " + an, "FACTURI REPARATII FLOTA — " + an, ["Data", "Vehicul", "Tip", "Service", "Nr. factura", "Km", "Ce s-a reparat", "Valoare cu TVA"], D.concat([TD]), [18, 18, 18, 30, 20, 14, 60, 26], [7]);
+  const buf = await wb.xlsx.writeBuffer();
+  expDescarca(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "REPARATII FLOTA - " + an + ".xlsx");
 }
 async function fltSalveaza(id){
   const v = i => $(i).value.trim(), nr = v("fl-nr").toUpperCase().replace(/[-\s]+/g, " ");
@@ -19966,7 +20192,7 @@ const HOW = [
     du: { s: "angajati", fn: () => angTab("cereri"), el: "#cr-tip" } },
 
   { id: "flota", cat: "Angajați, PV-uri și calendar", t: "Flotă — acte, alimentări și raportul de consum",
-    k: "flota masina masini vehicul rca itp rovinieta licenta card alimentare motorina benzina consum km bord rute normat expira acte termene export excel ordine",
+    k: "flota masina masini vehicul reparatii reparatie factura facturi piese revizie revizii service ulei interval km rca itp rovinieta licenta card alimentare motorina benzina consum km bord rute normat expira acte termene export excel ordine",
     cand: "Ai alimentat o mașină, a expirat / s-a reînnoit un act (RCA, ITP, rovinietă…), sau vrei consumul lunii.",
     anexa: "Fără legătură cu anexele — la clienți <b>nu se schimbă nimic</b>.",
     pasi: [
@@ -19977,6 +20203,9 @@ const HOW = [
       { t: "<b>✎</b> pe o alimentare = o corectezi (se încarcă în rândul de sus → „✔ Salvează corectura”); <b>✕</b> = o ștergi. Coloana <b>Km din rută</b> arată km din raportul de rută al zilei; ⚠ = km de bord nu se potrivesc." },
       { t: "<b>Acte și termene</b> = lista unică a actelor (vehicule + medicina muncii), în ordinea expirării. Aceleași expirări apar și în <b>De urmărit</b>.", ar: { s: "flota", fn: () => fltTab("acte"), el: "#flo-corp" } },
       { t: "<b>Export Excel</b>: pe Dashboard = toată flota (consum, alimentări, acte); în fișă = alimentările și rutele acelui vehicul." },
+      { t: "<b>🔧 Revizii</b> (în fișa vehiculului): data + km la care s-a făcut revizia → <b>+ Revizie efectuată</b>. Următoarea = km + intervalul mașinii (implicit 15.000, se schimbă din „Interval revizie”). Km actuali vin din rute și alimentări; cu 1.000 km înainte apare în <b>De urmărit</b> → „Revizii flotă”.", ar: { s: "flota", el: "#flo-tabs" } },
+      { t: "<b>🧾 Reparații și facturi</b> (în fișa vehiculului): data, tip (Reparație / Revizie / Anvelope / Altele), nr. factură, service, km, valoarea, ce s-a reparat + <b>fișierul facturii</b> (PDF / poză) → <b>+ Adaugă factura</b>. 📎 = o deschizi; ✎ = corectezi; Tip = Revizie cu km → se trece și la Revizii. Pe Dashboard: totalul pe an, pe mașini și tipuri + Export Excel.", ar: { s: "flota", el: "#flo-tabs" } },
+      { t: "<b>Arhivarea facturilor</b>: stau în aplicație 6 luni; apoi apar în <b>De urmărit</b> → „Reparații auto — de arhivat” → se scriu în <b>5. REPARATII AUTO_DEP HUNEDOARA</b> (PC + Drive), pe mașini și luni, și se șterg din aplicație. 🗄 pe rând = arhivezi una acum." },
       { t: "<b>🔒 Card de alimentare</b> (număr + PIN) îl vede doar administratorul." } ],
     du: { s: "flota", el: "#flo-tabs" } },
 
