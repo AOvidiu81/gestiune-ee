@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.78</span>
+  <span class="ver">v10.79</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -19652,11 +19652,10 @@ function fltRepDashHtml(){
   return `<div class="card"><div class="row" style="align-items:center;margin:0 0 8px"><h3 style="margin:0;color:var(--g);flex:1">🧾 Reparații și revizii — anul</h3>
       <div style="flex:0;min-width:110px"><select onchange="FLT.repAn=this.value;fltDash()">${ani.map(a => `<option${a === an ? " selected" : ""}>${a}</option>`).join("")}</select></div>
       <div style="flex:0"><button class="btn sec" onclick="fltRepExport()">⬇ Export Excel</button></div></div>
-    <div class="tw"><table><thead><tr><th>Vehicul</th><th style="text-align:right">Facturi</th>${REP_TIP.map(([, t]) => `<th style="text-align:right">${t}</th>`).join("")}<th style="text-align:right">Total ${an}</th></tr></thead><tbody>
-      ${rows.map(({ m, R }) => `<tr style="cursor:pointer" onclick="fltTab('${m.id}');setTimeout(()=>atLum('fl-rep'),80)"><td><b>${esc(m.nr || "")}</b> <span class="muted">${esc([m.marca, m.model].filter(Boolean).join(" "))}</span></td><td style="text-align:right">${R.length || ""}</td>
-        ${REP_TIP.map(([k]) => { const v = sum(R.filter(x => x.tip === k)); return `<td style="text-align:right">${v ? repLei(v) : ""}</td>`; }).join("")}<td style="text-align:right"><b>${R.length ? repLei(sum(R)) : ""}</b></td></tr>`).join("")}
-      <tr style="font-weight:700"><td>TOTAL FLOTĂ</td><td style="text-align:right">${L.length}</td>${REP_TIP.map(([k]) => `<td style="text-align:right">${repLei(sum(L.filter(x => x.tip === k)))}</td>`).join("")}<td style="text-align:right">${repLei(sum(L))}</td></tr></tbody></table></div>
-    <p class="muted" style="margin:8px 0 0">Valorile cu TVA, din facturile trecute în fișa fiecărei mașini (cardul „Reparații și facturi”). Clic pe un vehicul = fișa lui.</p></div>`;
+    <div class="tw"><table><thead><tr><th>Vehicul</th><th style="text-align:right">Nr. facturi</th><th style="text-align:right">Valoare totală ${an}</th></tr></thead><tbody>
+      ${rows.map(({ m, R }) => `<tr style="cursor:pointer" onclick="fltTab('${m.id}');setTimeout(()=>atLum('fl-rep'),80)"><td><b>${esc(m.nr || "")}</b> <span class="muted">${esc([m.marca, m.model].filter(Boolean).join(" "))}</span></td><td style="text-align:right">${R.length}</td><td style="text-align:right"><b>${repLei(sum(R))}</b></td></tr>`).join("")}
+      <tr style="font-weight:700"><td>TOTAL FLOTĂ</td><td style="text-align:right">${L.length}</td><td style="text-align:right">${repLei(sum(L))}</td></tr></tbody></table></div>
+    <p class="muted" style="margin:8px 0 0">Valorile cu TVA, din facturile trecute în fișa fiecărei mașini (cardul „Reparații și facturi”, unde sunt și detaliile pe tipuri). Clic pe un vehicul = fișa lui.</p></div>`;
 }
 async function fltRepExport(){
   let EJ; try{ EJ = await expLib("exceljs"); }catch(e){ toast("Nu se poate încărca biblioteca Excel", true); return; }
