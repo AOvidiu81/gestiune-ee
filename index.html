@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.74</span>
+  <span class="ver">v10.75</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -5741,13 +5741,19 @@ function aaArticole(o){
     "Partile prelungesc durata Contractului nr. " + o.contract_nr + " din " + o.contract_data + (o.aa_ant ? ", modificat prin " + o.aa_ant : "") +
       (o.nedet ? ", pe durata nedeterminata, incepand cu data de " + o.start + "." : ", pe o perioada de " + o.durata + ", incepand cu data de " + o.start + " pana la data de " + o.end + " inclusiv."),
     o.tacit ? "Partile constata ca, la expirarea duratei de pana acum (data de " + o.exp + "), produsele au ramas la Beneficiar, iar contractul s-a prelungit tacit, in aceleasi conditii, potrivit clauzei de prelungire tacita din contract. Prin prezentul act aditional, Partile stabilesc durata contractului incepand cu data de " + o.start + "."
+      : intarz && o.serv ? "Partile constata ca, dupa data de " + o.exp + ", la care a expirat durata de pana acum a contractului, au continuat sa il execute in aceleasi conditii: serviciile de intretinere au fost prestate si facturate conform comenzilor Beneficiarului. Partile confirma ca, in aceasta perioada, contractul s-a aplicat fara intrerupere, in aceleasi conditii, si ca nu au pretentii una fata de cealalta pentru simplul fapt al expirarii."
       : intarz ? "Partile constata ca, dupa data de " + o.exp + ", la care a expirat durata de pana acum a contractului, au continuat sa il execute in aceleasi conditii: produsele au ramas la Beneficiar, iar serviciile au fost prestate si facturate. Partile confirma ca, in aceasta perioada, contractul s-a aplicat fara intrerupere, in aceleasi conditii, si ca nu au pretentii una fata de cealalta pentru simplul fapt al expirarii."
       : "Prelungirea continua durata de pana acum a contractului (care expira la data de " + o.exp + "), fara intrerupere.",
     o.nedet ? "Pe durata nedeterminata, oricare Parte poate denunta contractul in conditiile prevazute in contract pentru denuntare, cu respectarea termenului de notificare."
+      : o.serv ? "La sfarsitul noii durate, contractul se poate prelungi prin act aditional."
       : o.tacit ? "La sfarsitul noii durate se aplica in continuare clauza de prelungire tacita din contract, daca produsele nu au fost returnate."
       : "La sfarsitul noii durate, contractul se poate prelungi prin act aditional. Daca produsele nu au fost returnate pana atunci, contractul continua in aceleasi conditii pana la returnarea lor, iar Beneficiarul datoreaza chiria si serviciile la preturile in vigoare.",
     "Clauza din contract privind durata se modifica in mod corespunzator."]);
-  art(A, "Anexele si produsele la data actului", [
+  if(o.serv) art(A, "Serviciile la data actului", [   // v10.75 (cerut de Ovidiu, 01.12): contract de prestari servicii — intretinerea toaletelor detinute de Beneficiar
+    "La data prezentului act aditional (" + o.data_act + "), in baza contractului Prestatorul presteaza serviciile din tabelul de mai jos, pe locatiile transmise de Beneficiar prin comenzi si la preturile din anexele indicate. Tabelul are rol de identificare a anexelor in vigoare la aceasta data.",
+    "Anexele din tabel raman in vigoare si se prelungesc odata cu contractul, cu aceleasi servicii, preturi si conditii, daca Partile nu convin altfel in scris. Raman aplicabile si mentiunile din anexele indicate.",
+    "Daca Beneficiarul constata diferente intre tabel si serviciile contractate, le comunica in scris Prestatorului in 10 zile de la semnare; altfel, situatia din tabel se considera acceptata."]);
+  else art(A, "Anexele si produsele la data actului", [
     "La data prezentului act aditional (" + o.data_act + "), in baza contractului se afla la Beneficiar produsele din tabelul de mai jos, pe locatiile si la preturile din anexele indicate. Tabelul are rol de identificare a anexelor in vigoare si a produselor la aceasta data.",
     "Anexele din tabel raman in vigoare si se prelungesc odata cu contractul, cu aceleasi produse, locatii, preturi si frecvente de servisare, daca Partile nu convin altfel in scris. Suplimentarile, reducerile si locatiile noi se fac in continuare prin anexe, conform contractului.",
     "Daca Beneficiarul constata diferente intre tabel si produsele aflate efectiv la el, le comunica in scris Prestatorului in 10 zile de la semnare; altfel, situatia din tabel se considera acceptata."]);
@@ -5769,6 +5775,7 @@ function aaDeschide(kid){
   const aa = ctrAA(k).filter(x => x && x.pana_la).slice().sort((a, b) => a.pana_la.localeCompare(b.pana_la));
   const u = ctrUltimaData(k), azi = today(), exp = u && u < azi;
   const nr = String(aa.reduce((m, x) => Math.max(m, parseInt(x.nr, 10) || 0), 0) + 1);
+  const serv = !ANX.some(a => a.contract_id === k.id);   // v10.75: fără anexe cu produse → propunem „prestări servicii”
   const tacit = (k.data_emitere || "") >= AA_TACIT_DIN, inst = c.categorie === "INSTITUTIE" || c.id_tip === "CIF";
   const istoric = [`<b>CTR ${esc(k.nr_ctr || "")}</b> · ${esc(c.nume || "")}`,
     `Încheiat la <b>${esc(fmtD(k.data_emitere) || "—")}</b>, durata inițială până la <b>${esc(fmtD(k.data_expirare) || k.expirare_text || "—")}</b>${k.data_emitere && k.data_expirare ? " (" + esc(ctrDurata(k, null)) + ")" : ""}`,
@@ -5794,11 +5801,28 @@ function aaDeschide(kid){
     <div id="aa-pret-w" style="display:none;margin-top:6px"><label>Prețurile noi (textul intră în act, art. 4.1)</label><input id="aa-pret" placeholder="ex: toaleta ecologica 16,00 lei / zi / buc; containerul 20,00 lei / zi / buc"></div>
     ${inst ? `<div class="row" style="gap:10px;margin-top:8px"><div style="flex:0 0 180px"><label>Achiziție nouă (SICAP) nr.</label><input id="aa-sc-nr" placeholder="ex: DA123446"></div>
       <div style="flex:0 0 180px"><label>Valoare fără TVA (lei)</label><input type="number" step="0.01" min="0" id="aa-sc-fara"></div><div style="flex:1" class="muted"><br>opțional — intră în act (art. 4.2) și se trece și pe contract</div></div>` : ""}
-    <div style="margin-top:10px"><b>Anexele active la data actului</b> <span class="muted">(intră în act ca identificare)</span><div id="aa-loc" class="tw" style="max-height:34vh;overflow:auto;margin-top:4px"></div></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal;margin-top:8px"><input type="checkbox" id="aa-serv"${serv ? " checked" : ""} onchange="aaCalc()" style="width:auto;margin-top:3px">
+      <span>🔧 Contract de <b>prestări servicii</b> — întreținem toaletele deținute de Beneficiar <span class="muted">(${serv ? "contractul nu are anexe cu produse în aplicație" : "bifează doar dacă nu închiriem produse pe acest contract"})</span></span></label>
+    <div id="aa-serv-w" class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px;display:none">
+      <div style="flex:0 0 120px"><label>Anexa</label><input id="aa-s-anexa" value="Anexa nr. 1" oninput="aaCalc()"></div>
+      <div style="flex:1 1 220px"><label>Locația</label><input id="aa-s-loc" value="Conform comenzilor (coordonate GPS)" oninput="aaCalc()"></div>
+      <div style="flex:1 1 260px"><label>Serviciul</label><input id="aa-s-serv" value="Intretinere toalete ecologice detinute de Beneficiar" oninput="aaCalc()"></div>
+      <div style="flex:0 0 150px"><label>Preț / servisare (lei)</label><input type="number" step="0.01" min="0" id="aa-s-pret" oninput="aaCalc()" placeholder="ex: 150"></div>
+    </div>
+    <div style="margin-top:10px"><b id="aa-loc-cap">Anexele active la data actului</b> <span class="muted">(intră în act ca identificare)</span><div id="aa-loc" class="tw" style="max-height:34vh;overflow:auto;margin-top:4px"></div></div>
     <label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal;margin-top:8px"><input type="checkbox" id="aa-trece" style="width:auto;margin-top:3px"> <span>Actul e <b>deja semnat</b> — îl trec acum pe contract (Acte adiționale) <span class="muted">· nebifat: doar se descarcă, nu se schimbă nimic în bază; după descărcare îl treci în Registru documente (TRIMIS / IN ASTEPTARE), iar când îl primești semnat apeși „Primit azi” și aplicația îl trece pe contract</span></span></label>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><div style="flex:0"><button class="btn sec" onclick="aaInchide()">Renunță</button></div>
       <div style="flex:0"><button class="btn" onclick="aaGenereaza()">📝 Generează actul adițional</button></div></div></div>`;
   document.body.appendChild(w); feFereastra(w, aaInchide); calendarActiveaza(w); aaCalc();
+  // v10.75: prețul pe servisare din ultima comandă SERVISARE facturată pe contract
+  db.from("miscari").select("desp_pret,data").eq("contract_id", kid).eq("tip_miscare", "SERVISARE").not("desp_pret", "is", null).order("data", { ascending: false }).limit(1)
+    .then(({ data }) => { const i = $("aa-s-pret"); if(i && !i.value && data && data[0] && +data[0].desp_pret){ i.value = +data[0].desp_pret; aaCalc(); } }).catch(() => {});
+}
+// v10.75: rândul din tabel pentru contractul de prestări servicii
+function aaServRand(){
+  const v = id => ($(id) && $(id).value.trim()) || "", pr = +String(v("aa-s-pret")).replace(",", ".") || 0;
+  return { anexa: v("aa-s-anexa") || "-", locatie: v("aa-s-loc") || "Conform comenzilor", produse: v("aa-s-serv") || "Intretinere toalete ecologice detinute de Beneficiar",
+    pret: pr ? pr.toFixed(2) + " Lei + TVA / toaleta" : "______" };
 }
 function aaInchide(){ const m = $("mod-aa"); if(m) m.remove(); }
 function aaCalc(endManual){
@@ -5816,6 +5840,10 @@ function aaCalc(endManual){
   if(end && fel !== "nedet" && end < azi) msg.push(`<span style="color:var(--red)">Noua perioadă se termină înainte de azi — contractul ar fi tot expirat. Alege o perioadă mai lungă sau altă dată de început.</span>`);
   if(end && st && end < st) msg.push(`<span style="color:var(--red)">Data de final e înaintea datei de început.</span>`);
   $("aa-rez").innerHTML = msg.join("<br>");
+  const SV = $("aa-serv") && $("aa-serv").checked;
+  $("aa-serv-w").style.display = SV ? "" : "none"; $("aa-loc-cap").textContent = SV ? "Serviciile contractate la data actului" : "Anexele active la data actului";
+  if(SV){ const r = aaServRand();
+    $("aa-loc").innerHTML = `<table><tr><th>Anexa</th><th>Locația</th><th>Serviciul</th><th>Preț / servisare</th></tr><tr><td>${esc(r.anexa)}</td><td>${esc(r.locatie)}</td><td><b>${esc(r.produse)}</b></td><td>${esc(r.pret)}</td></tr></table>`; return; }
   const L = k ? aaLocatii(k, $("aa-data").value || azi) : [];
   $("aa-loc").innerHTML = L.length ? `<table><tr><th>Anexa</th><th>Locația</th><th>Produse</th><th>Preț / zi / buc</th></tr>` +
     L.map(r => `<tr><td>${esc(r.anexa)}</td><td>${esc(r.locatie)}</td><td><b>${esc(r.produse)}</b></td><td>${esc(r.pret)}</td></tr>`).join("") + "</table>"
@@ -5836,14 +5864,19 @@ async function aaGenereaza(){
   let sicap_text = "";
   if(scNr && scFara){ const v = sicapVal({ fara: scFara, cota: 21 });
     sicap_text = "Valoarea pentru perioada prelungita, conform achizitiei directe nr. " + scNr + ", este de " + ftBani(v.fara) + " lei fara TVA, la care se adauga TVA (" + v.cota + "%) in valoare de " + ftBani(v.tva) + " lei, respectiv " + ftBani(v.total) + " lei cu TVA."; }
-  const L = aaLocatii(k, dAct);
+  const SV = $("aa-serv") && $("aa-serv").checked;
+  if(SV && !(+String($("aa-s-pret").value).replace(",", "."))){ toast("Scrie prețul pe servisare", true); $("aa-s-pret").focus(); return; }
+  const L = SV ? [aaServRand()] : aaLocatii(k, dAct);
+  const CAP = SV ? ["Nr.", "Anexa", "Locatia / amplasamentul", "Serviciul", "Pret / servisare"] : null;
   const date = Object.assign({}, ctrDateClient(c), PF ? ctrBenefPF(c) : ctrBenef(c), {   // v9.10: și numele / reprezentantul din chenarul de semnături
     aa_nr: nr, aa_data: actD(dAct), contract_nr: k.nr_ctr || "______", contract_data: actD(k.data_emitere) || "______",
-    tabel_titlu: "Tabel - Anexele in vigoare si produsele la data de " + actD(dAct),
-    tabel_nota: "Preturile sunt fara TVA. Bucatile tin cont de suplimentarile si reducerile facute pana la data actului.",
+    tabel_titlu: (SV ? "Tabel - Serviciile contractate la data de " : "Tabel - Anexele in vigoare si produsele la data de ") + actD(dAct),
+    tabel_nota: SV ? "Preturile sunt fara TVA. Comenzile se transmit in scris, pe e-mail, cu locatia, numarul de toalete de servisat, persoana de contact si numarul de telefon."
+      : "Preturile sunt fara TVA. Bucatile tin cont de suplimentarile si reducerile facute pana la data actului.",
+    h_produse: SV ? "Serviciul" : "Produse active (buc)", h_pret: SV ? "Pret / servisare" : "Pret / zi / buc",
     loc: L.length ? L.map((r, i) => ({ nr: String(i + 1), anexa: r.anexa, locatie: r.locatie, produse: r.produse, pret: r.pret })) : [{ nr: "-", anexa: "-", locatie: "Nicio anexa activa la data actului", produse: "-", pret: "-" }],
     semnatari: Array.isArray(c.semnatari) ? c.semnatari.filter(x => x && (x.nume || x.functie)).map(x => ({ nume: actMajCuv(x.nume) || "______", functie: actMajCuv(x.functie) || "______" })) : [] },
-    aaArticole({ pf: PF, contract_nr: k.nr_ctr || "______", contract_data: actD(k.data_emitere) || "______",
+    aaArticole({ pf: PF, serv: SV, contract_nr: k.nr_ctr || "______", contract_data: actD(k.data_emitere) || "______",
       aa_ant: aaAnt.length ? (aaAnt.length > 1 ? "actele aditionale nr. " : "actul aditional nr. ") + aaAnt.map(x => (x.nr || "?") + (x.data ? " din " + actD(x.data) : "")).join(", ") : "",
       nedet, durata, start: actD(st), end: actD(end), exp: actD(u), exp_iso: u, data_act: actD(dAct), data_act_iso: dAct, tacit: $("aa-tacit").checked,
       pret_nou: $("aa-pret-ok").checked ? "" : $("aa-pret").value.trim(), sicap_text }));
@@ -5855,7 +5888,7 @@ async function aaGenereaza(){
     const doc = new window.docxtemplater(new PizZip(await rsp.arrayBuffer()), { paragraphLoop: true, linebreaks: true, nullGetter: () => "______" });
     Object.keys(date).forEach(x => { if(date[x] === "" && !["client_email", "client_tel", "client_iban", "client_banca"].includes(x)) date[x] = "______"; });
     doc.render(actFaraDiac(date));
-    aaLatimiTabel(doc.getZip(), actFaraDiac(date).loc);   // v9.09: coloanele după text, câte o linie pe rând
+    aaLatimiTabel(doc.getZip(), actFaraDiac(date).loc, CAP);   // v9.09: coloanele după text, câte o linie pe rând
     const blob = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     const nume = ((k.nr_ctr || "CTR") + "_ AA " + nr + " " + (c.nume || "")).replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + "-prelungire din " + actD(st) + ".docx";   // v9.11: „… S.R.L.-prelungire din 30.10.2026.docx”
     const ur = URL.createObjectURL(blob), l = document.createElement("a"); l.href = ur; l.download = nume; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(ur), 5000);
@@ -5905,8 +5938,8 @@ async function aaLaPrimire(d){
 }
 // v9.09 (cerut de Ovidiu, 17.11): tabelul anexelor din actul adițional — fiecare coloană cât textul cel mai lung (Times 8 pt),
 // ca să nu se rupă pe 2 rânduri; dacă nu încape pe lățimea paginii (10400 twips), se îngustează doar coloana „Locația”.
-function aaLatimiTabel(zip, loc){
-  const CAP = ["Nr.", "Anexa", "Locatia / amplasamentul", "Produse active (buc)", "Pret / zi / buc"], K = ["nr", "anexa", "locatie", "produse", "pret"];
+function aaLatimiTabel(zip, loc, cap){
+  const CAP = cap || ["Nr.", "Anexa", "Locatia / amplasamentul", "Produse active (buc)", "Pret / zi / buc"], K = ["nr", "anexa", "locatie", "produse", "pret"];
   const lat = (t, b) => Math.ceil(String(t || "").length * (b ? 80 : 72)) + 200;
   const W = K.map((c, i) => Math.max(lat(CAP[i], true), ...(loc || []).map(r => lat(r[c], i === 3))));
   const MAX = 10400, rest = W.reduce((s, v, i) => s + (i === 2 ? 0 : v), 0);
