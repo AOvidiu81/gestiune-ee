@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.87</span>
+  <span class="ver">v10.88</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -22000,60 +22000,75 @@ async function expExcel(D, an, luna, nz, lunaT, ultima, sufix){
   let NOTA_RC = null;
   { const cL = 3, cV = 5, L = lt(cV), ZS3 = ["DUM", "LUN", "MAR", "MIE", "JOI", "VIN", "SAM"];
     const [zz, ll, aa] = ziRef.split("."), dRef = new Date(+aa, +ll - 1, +zz);
-    const TNR = "Times New Roman", F = 18, BL = "FF00B0F0", RO = "FFC00000", RS = "FFFF0000", GRI2 = "FFD9D9D9", VD = "FFE2EFDA", NEGRU = "FF000000";
-    const lin1 = { style: "thin", color: { argb: NEGRU } }, chen = { top: lin1, left: lin1, bottom: lin1, right: lin1 };
-    let r = rT + 3;
+    // v10.88 (Ovidiu, 02.12): aceeași identitate ca pagina (verde închis, Calibri, chenare fine), aranjat „premium”
+    const FN = "Calibri", F = T, ROZ = "FFB3261E", MUT = "FF9AA6A0", NEGRU = "FF1F2A24", MED = "FF2E7D4F";
+    const fin = { style: "thin", color: { argb: "FFC9D3CD" } }, gros = { style: "medium", color: { argb: VERDE } };
+    let r = rT + 3; const r1 = r;
     ws.mergeCells(r, cL, r, cV);
-    const cd = ws.getCell(r, cL); cd.value = ZS3[dRef.getDay()] + " - " + zz + "," + ll + "," + aa;
-    cd.font = { name: TNR, size: 28, bold: true }; cd.alignment = { horizontal: "center", vertical: "middle" }; cd.fill = plin("FFCC99FF"); cd.border = chen;
-    ws.getRow(r).height = 46;
+    const cd = ws.getCell(r, cL); cd.value = "STOC DEPOZIT " + PRINC + "   ·   " + ZS3[dRef.getDay()] + " - " + zz + "," + ll + "," + aa;
+    cd.font = { name: FN, size: TT + 2, bold: true, color: { argb: "FFFFFFFF" } }; cd.alignment = { horizontal: "center", vertical: "middle" }; cd.fill = plin(VERDE);
+    ws.getRow(r).height = 30;
     try{ const txt = expNotaText(D); if(txt){ cd.note = { texts: [{ font: { size: 10, name: "Arial" }, text: "MISCARI " + lunaT + " - DEPOZIT " + PRINC + "\n\n" + txt }], margins: { insetmode: "auto" } }; NOTA_RC = [r, cL]; } }
     catch(e){ console.warn("comentariul cu mișcările:", e); }
     r++;
-    const rand = (et, val, tip) => {   // tip: "cap" (albastru) · "curte" (valoarea roșie) · "rosu" (tot roșu) · "" normal
+    { const a = ws.getCell(r, cL), b = ws.getCell(r, cV); ws.mergeCells(r, cL, r, cV - 1);
+      a.value = "PRODUS / SITUAȚIE"; b.value = "BUCĂȚI";
+      [a, b].forEach(c => { c.font = { name: FN, size: 10, bold: true, color: { argb: VERDE } }; c.fill = plin("FFE6F3EA"); c.border = { bottom: fin, top: fin };
+        c.alignment = { horizontal: c === a ? "left" : "center", vertical: "middle", indent: c === a ? 1 : 0 }; });
+      ws.getRow(r).height = 18; r++; }
+    let zb = 0;
+    const rand = (et, val, tip) => {   // tip: "cap" (categoria) · "curte" (în depozit) · "model" · "rosu" (TOY PEK) · "" (închiriate)
       ws.mergeCells(r, cL, r, cV - 1);
-      const a = ws.getCell(r, cL), b = ws.getCell(r, cV);
-      a.value = et; b.value = val;
-      a.font = { name: TNR, size: F, bold: tip === "cap" || tip === "rosu", color: { argb: tip === "cap" || tip === "rosu" ? RO : NEGRU } };
-      b.font = { name: TNR, size: F, bold: true, color: { argb: tip ? RS : NEGRU } };
-      if(tip === "cap") a.fill = plin(BL);
-      b.fill = plin(tip === "cap" ? GRI2 : VD);
-      [a, b].forEach(c => { c.alignment = { horizontal: "center", vertical: "middle" }; c.border = chen; });
-      ws.getRow(r).height = 30; return r++;
+      const a = ws.getCell(r, cL), b = ws.getCell(r, cV), cap = tip === "cap", mod = tip === "model" || tip === "rosu";
+      const zero = typeof val === "number" && !val;
+      a.value = mod ? "·  " + et : et; b.value = val;
+      a.font = { name: FN, size: F, bold: cap || tip === "curte", color: { argb: cap ? "FFFFFFFF" : tip === "rosu" ? ROZ : mod && zero ? MUT : tip === "curte" ? VERDE : NEGRU } };
+      b.font = { name: FN, size: cap ? F + 1 : F, bold: !mod || !zero, color: { argb: cap ? "FFFFFFFF" : tip === "rosu" ? ROZ : mod && zero ? MUT : tip === "curte" ? VERDE : NEGRU } };
+      if(cap){ a.fill = plin(MED); b.fill = plin(VERDE); zb = 0; }
+      else if(tip === "curte"){ a.fill = plin(SUB); b.fill = plin(SUB); }
+      else if(zb++ % 2){ a.fill = plin("FFF6F8F7"); b.fill = plin("FFF6F8F7"); }
+      a.alignment = { horizontal: "left", vertical: "middle", indent: cap ? 1 : mod ? 4 : 2 };
+      b.alignment = { horizontal: "center", vertical: "middle" };
+      [a, b].forEach(c => { c.border = { top: fin, bottom: fin, left: fin, right: fin }; });
+      ws.getRow(r).height = cap ? 22 : 18; return r++;
     };
     const fx = (f, v) => ({ formula: f, result: v });
     const mdl = p => SRM.find(x => x.prod === p) || null;
     const bloc = (titlu, p, o) => {
       o = o || {}; const inch = sv(p, "inch"), dep = sv(p, "dep"), r0 = r, k = o.imp ? 1 : 0;
       rand(titlu, fx(`${L}${r0 + 1 + k}+${L}${r0 + 2 + k}`, inch + dep), "cap");
-      if(o.imp) rand("din care imprejmuiri:", 0, "");
-      rand("INCHIRIATE :", inch, "");
+      if(o.imp) rand("din care împrejmuiri", 0, "model");
+      rand("ÎNCHIRIATE", inch, "");
       const M = mdl(p);
-      if(!o.modele || !M){ rand(o.curte || "IN CURTE", dep, o.curte ? "cap" : "curte"); return; }
+      if(!o.modele || !M){ rand(o.curte || "ÎN CURTE", dep, "curte"); return; }
       const lin = [], folosite = new Set();
       o.modele.forEach(([et, ...nume]) => { let v = 0; Object.entries(M.mod || {}).forEach(([nm, x]) => { if(nume.some(n => n instanceof RegExp ? n.test(nm) : n === nm)){ v += +x || 0; folosite.add(nm); } }); lin.push([et, v]); });
       Object.entries(M.mod || {}).filter(([nm, x]) => !folosite.has(nm) && +x).forEach(([nm, x]) => lin.push([nm, +x]));
-      if(M.faraModel) lin.push(["FARA MODEL (asteapta PV)", M.faraModel]);
-      const rc = r; rand(o.curte || "IN CURTE", fx(`SUM(${L}${rc + 1}:${L}${rc + lin.length})`, dep), o.curte ? "cap" : "curte");
-      lin.forEach(([et, v]) => rand(et, v, et === "TOY PEK" ? "rosu" : ""));
+      if(M.faraModel) lin.push(["fără model (așteaptă PV)", M.faraModel]);
+      const rc = r; rand(o.curte || "ÎN CURTE", fx(`SUM(${L}${rc + 1}:${L}${rc + lin.length})`, dep), "curte");
+      lin.forEach(([et, v]) => rand(et, v, et === "TOY PEK" ? "rosu" : "model"));
     };
     const LISTA = [
-      ["STOC TOTAL TOALETE :", "TOALETA", { curte: "IN CURTE TOTAL DIN CARE:", modele: [["ARMAL", "ARMAL"], ["ARMAL XXL", "ARMAL XXL"], ["SATELIT", "SATELIT"], ["GLOBAL", "GLOBAL"], ["FRESH", "FRESH"], ["HANDY", "HANDY"], ["TOY PEK", "TOY PEK"], ["MONDO", "MONDO"], ["SEBACH", "SEBACH"]] }],
-      ["STOC TOTAL PISOARE :", "PISOARE", { modele: [["MICI", /MIC/i], ["MARI", /MAR/i]] }],
-      ["STOC TOTAL LAVOARE :", "LAVOAR", { modele: [["MICI", /45/], ["MARI", /80/]] }],
-      ["STOC TOTAL GARDURI F2:", "GARD", { imp: true }],
-      ["STOC TOTAL TALPI GARD:", "TALPI", { imp: true }],
-      ["STOC TOTAL CLEME GARD:", "CLEME", { imp: true }],
-      ["STOC TOTAL PLASA GARD:", "PANZA VERDE", { imp: true }],
-      ["STOC TOTAL GARD F6:", "CORDON"],
+      ["STOC TOTAL TOALETE", "TOALETA", { curte: "ÎN CURTE — TOTAL, DIN CARE:", modele: [["ARMAL", "ARMAL"], ["ARMAL XXL", "ARMAL XXL"], ["SATELIT", "SATELIT"], ["GLOBAL", "GLOBAL"], ["FRESH", "FRESH"], ["HANDY", "HANDY"], ["TOY PEK", "TOY PEK"], ["MONDO", "MONDO"], ["SEBACH", "SEBACH"]] }],
+      ["STOC TOTAL PISOARE", "PISOARE", { modele: [["MICI", /MIC/i], ["MARI", /MAR/i]] }],
+      ["STOC TOTAL LAVOARE", "LAVOAR", { modele: [["MICI", /45/], ["MARI", /80/]] }],
+      ["STOC TOTAL GARDURI F2", "GARD", { imp: true }],
+      ["STOC TOTAL TĂLPI GARD", "TALPI", { imp: true }],
+      ["STOC TOTAL CLEME GARD", "CLEME", { imp: true }],
+      ["STOC TOTAL PLASĂ GARD", "PANZA VERDE", { imp: true }],
+      ["STOC TOTAL GARD F6", "CORDON"],
       ["STOC TOTAL CONTAINER", "CONTAINER"],
-      ["STOC TOTAL CABINE PAZA", "CABINA DE PAZA"],
-      ["STOC TOTAL CUB APA (IBC)", "CUB IBC", { modele: [["1M3", "1M3"], ["0.5M3", "0.5M3"]] }]
+      ["STOC TOTAL CABINE PAZĂ", "CABINA DE PAZA"],
+      ["STOC TOTAL CUB APĂ (IBC)", "CUB IBC", { modele: [["1M3", "1M3"], ["0.5M3", "0.5M3"]] }]
     ];
     LISTA.forEach(([t, p, o]) => bloc(t, p, o));
     // produsele care nu sunt în lista sediului, dar au bucăți (ex. FOSA SEPTICA)
     const inL = new Set(LISTA.map(x => x[1]));
-    stP.filter(p => !inL.has(p) && (sv(p, "inch") || sv(p, "dep"))).forEach(p => bloc("STOC TOTAL " + faraDiac(p) + " :", p));
+    stP.filter(p => !inL.has(p) && (sv(p, "inch") || sv(p, "dep"))).forEach(p => bloc("STOC TOTAL " + p, p));
+    for(let i = r1; i < r; i++) for(let c = cL; c <= cV; c++){ const x = ws.getCell(i, c), b = { ...(x.border || {}) };
+      if(c === cL) b.left = gros; if(c === cV) b.right = gros; if(i === r1) b.top = gros; if(i === r - 1) b.bottom = gros; x.border = b; }
+    ws.getCell(r, cL).value = "Bucățile din aplicație la ultima zi din lună · în curte pe modele după seriile din PV-uri · comentariul de pe titlu = mișcările lunii";
+    ws.getCell(r, cL).font = NOTA;
   }
   // ---------- foaia 2: SUMAR (coloana A goală) ----------
   const s2 = wb.addWorksheet("SUMAR", { pageSetup: { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
