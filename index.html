@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.88</span>
+  <span class="ver">v10.89</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -22020,11 +22020,12 @@ async function expExcel(D, an, luna, nz, lunaT, ultima, sufix){
     const rand = (et, val, tip) => {   // tip: "cap" (categoria) · "curte" (în depozit) · "model" · "rosu" (TOY PEK) · "" (închiriate)
       ws.mergeCells(r, cL, r, cV - 1);
       const a = ws.getCell(r, cL), b = ws.getCell(r, cV), cap = tip === "cap", mod = tip === "model" || tip === "rosu";
-      const zero = typeof val === "number" && !val;
+      const zero = !+(val && typeof val === "object" ? val.result : val);   // v10.89: orice rând cu 0 (și totalurile prin formulă) iese estompat
       a.value = mod ? "·  " + et : et; b.value = val;
-      a.font = { name: FN, size: F, bold: cap || tip === "curte", color: { argb: cap ? "FFFFFFFF" : tip === "rosu" ? ROZ : mod && zero ? MUT : tip === "curte" ? VERDE : NEGRU } };
-      b.font = { name: FN, size: cap ? F + 1 : F, bold: !mod || !zero, color: { argb: cap ? "FFFFFFFF" : tip === "rosu" ? ROZ : mod && zero ? MUT : tip === "curte" ? VERDE : NEGRU } };
-      if(cap){ a.fill = plin(MED); b.fill = plin(VERDE); zb = 0; }
+      const cu = cap ? "FFFFFFFF" : tip === "rosu" ? ROZ : zero ? MUT : tip === "curte" ? VERDE : NEGRU;
+      a.font = { name: FN, size: F, bold: cap || (tip === "curte" && !zero), color: { argb: cu } };
+      b.font = { name: FN, size: cap ? F + 1 : F, bold: cap || !zero, color: { argb: cu } };
+      if(cap){ a.fill = plin(MED); b.fill = plin(MED); zb = 0; }   // v10.89: același verde pe tot rândul
       else if(tip === "curte"){ a.fill = plin(SUB); b.fill = plin(SUB); }
       else if(zb++ % 2){ a.fill = plin("FFF6F8F7"); b.fill = plin("FFF6F8F7"); }
       a.alignment = { horizontal: "left", vertical: "middle", indent: cap ? 1 : mod ? 4 : 2 };
