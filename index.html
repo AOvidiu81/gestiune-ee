@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.83</span>
+  <span class="ver">v10.84</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -22126,6 +22126,7 @@ async function expGraficeNative(JSZip, buf, foaie, foaieDate, graf, colStart){
   z.file("[Content_Types].xml", ct);
   return z.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }
+const EXP_NEG = /RIDICARE|EVENIMENT-R|SPONSORIZARE-R|REDUCERE|TransferOUT|VANZARE|DAUNA|FURT|PREDARE/;   // v10.84: în Word cu „-” și roșu
 async function expWord(D, an, luna, lunaT, sufix){
   // v7.44 (cerut de Ovidiu, 01.11): Word-ul ca al lui de până acum („09. MISCARI - RAPORT SEPTEMBRIE”): Times New Roman 12,
   // titlul grupei îngroșat + subliniat, fiecare comandă în 6 rânduri scurte, un rând gol între ele; *…* = îngroșat (fără steluțe)
@@ -22138,7 +22139,8 @@ async function expWord(D, an, luna, lunaT, sufix){
   const dz = s => { const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); if(!x) return ""; return ZS[new Date(+x[1], +x[2] - 1, +x[3]).getDay()] + "/" + x[3] + "/" + x[2] + "/" + x[1]; };
   const modN = (mo, n) => Math.abs(+n) !== 1 && /^PROPRIE$/i.test(String(mo || "").trim()) ? "PROPRII" : mo;
   const panW = x => { const t = panouInfo(x.produs, x.model, x.buc, "", true); return t ? "    ( " + t + " )" : ""; };   // v7.61 / v7.62
-  const prodL = x => "   " + (Math.abs(+x.buc) || 0) + "    " + prodN(x.produs || "", x.buc) + (x.model || x.model_fizic ? "    " + modN([x.model, x.model_fizic].filter(Boolean).join(" "), x.buc) : "") + panW(x) + (x.accesorii ? "\n  ACC.  :  " + accAcord(x.accesorii) : "");
+  // v10.84 (cerut de Ovidiu, 02.12): comenzile cu minus (ridicări, -R, TransferOUT, vânzare, daună…) — rândul produsului „- 3 …” cu roșu (\u0001 = rând roșu)
+  const prodL = x => (EXP_NEG.test(x.tip_miscare || "") ? "\u0001   - " : "   ") + (Math.abs(+x.buc) || 0) + "    " + prodN(x.produs || "", x.buc) + (x.model || x.model_fizic ? "    " + modN([x.model, x.model_fizic].filter(Boolean).join(" "), x.buc) : "") + panW(x) + (x.accesorii ? "\n  ACC.  :  " + accAcord(x.accesorii) : "");
   const sp = "    ";
   const scurt = m => {
     const L = [], evT = { "EVENIMENT-A": "AMPLASARE", "EVENIMENT-R": "RIDICARE" }[m.tip_miscare];
@@ -22165,8 +22167,9 @@ async function expWord(D, an, luna, lunaT, sufix){
     return L;
   };
   const TNR = "Times New Roman", SZ = 24;
-  const par = (l, o) => new Paragraph({ spacing: { after: 0, line: 240 }, keepLines: true, ...(o || {}),
-    children: l.split(/(\*[^*\n]+\*)/).filter(s => s !== "").map(s => /^\*[^*]+\*$/.test(s) ? new TextRun({ text: s.slice(1, -1), font: TNR, size: SZ, bold: true }) : new TextRun({ text: s, font: TNR, size: SZ })) });
+  const par = (l, o) => { const ro = l.startsWith("\u0001"), cu = ro ? { color: "C00000" } : {}; if(ro) l = l.slice(1);
+    return new Paragraph({ spacing: { after: 0, line: 240 }, keepLines: true, ...(o || {}),
+    children: l.split(/(\*[^*\n]+\*)/).filter(s => s !== "").map(s => /^\*[^*]+\*$/.test(s) ? new TextRun({ text: s.slice(1, -1), font: TNR, size: SZ, bold: true, ...cu }) : new TextRun({ text: s, font: TNR, size: SZ, ...cu })) }); };
   const gol = () => new Paragraph({ spacing: { after: 0 }, children: [new TextRun({ text: "", font: TNR, size: SZ })] });
   const ch = [];
   grupe.forEach(([t, ms], gi) => {
