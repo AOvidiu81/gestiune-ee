@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.84</span>
+  <span class="ver">v10.85</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -1758,7 +1758,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
       <div><label>Listă</label><select id="n-tip" onchange="renderNom()"></select></div>
       <div><label>Valoare nouă</label><input id="n-val"></div>
       <div id="n-parinte-wrap" style="display:none"><label>Al cărui produs</label><select id="n-parinte"></select></div>
-      <div id="n-efect-wrap" style="display:none"><label>Efect stoc</label><select id="n-efect"><option value="inchiriere">inchiriere (+/- închiriate)</option><option value="depozit_in">depozit_in (+ depozit)</option><option value="depozit_out">depozit_out (- depozit)</option><option value="pierdere">pierdere (- închiriate, nu intră în depozit)</option><option value="niciun">niciun efect</option></select></div>
+      <div id="n-efect-wrap" style="display:none"><label>Efect stoc</label><select id="n-efect"><option value="inchiriere">inchiriere (+/- închiriate)</option><option value="depozit_in">depozit_in (+ depozit)</option><option value="depozit_out">depozit_out (- depozit)</option><option value="pierdere">pierdere (- închiriate, nu intră în depozit)</option><option value="sponsorizare">sponsorizare (doar depozit, nu închiriate)</option><option value="niciun">niciun efect</option></select></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn" onclick="addNom()">Adaugă</button></div>
     </div>
     <div class="tw" style="margin-top:10px;max-height:60vh"><table id="n-tbl"></table></div>
@@ -3861,7 +3861,8 @@ async function srCalc(zi, depF){
   const fDep = depF !== undefined ? depF : $("st-dep").value;
   const chei = new Set(Object.keys(SIx));
   M.forEach(m => { if(m.depozit && m.produs) chei.add(m.depozit + "|" + m.produs); if(m.contract && m.produs && /inchiriere|pierdere/.test(m.ef)) chei.add(m.contract + "|" + m.produs); });
-  const efDep = m => m.ef === "inchiriere" ? -m.buc : m.ef === "depozit_in" ? m.buc : m.ef === "depozit_out" ? -Math.abs(m.buc) : 0;
+  const efDep = m => (m.ef === "inchiriere" || m.ef === "sponsorizare") ? -m.buc :   // v10.85: sponsorizare = doar depozit
+    m.ef === "depozit_in" ? m.buc : m.ef === "depozit_out" ? -Math.abs(m.buc) : 0;
   const efInch = m => /inchiriere|pierdere/.test(m.ef) ? m.buc : 0;
   const grupDe = m => m.grup_id || m.id;
   const rez = [];
@@ -3880,7 +3881,7 @@ async function srCalc(zi, depF){
       const t0 = l0.reduce((a, x) => a + (+x.in_depozit || 0), 0);
       if(t0 !== (+s0.in_depozit || 0)) alerte.push(`numărătoarea pe modele (${t0}) nu dă „În depozit” (${+s0.in_depozit || 0}) din Stoc inițial`);
       // comenzile plecate din acest depozit (toate produsele — seria poate sta pe altă comandă din același grup)
-      const din = M.filter(m => m.depozit === dep && m.ef === "inchiriere" && inR(m.data));
+      const din = M.filter(m => m.depozit === dep && (m.ef === "inchiriere" || m.ef === "sponsorizare") && inR(m.data));
       const idDin = new Set(din.map(m => m.id)), grDin = new Set(din.map(grupDe));
       const ser = (se.data || []).filter(x => x.produs === prod);
       const leg = {};   // pe grup: câte serii s-au mișcat
@@ -3893,7 +3894,7 @@ async function srCalc(zi, depF){
           mod[nmR] = (mod[nmR] || 0) + 1; const g = grupDe(M.find(m => m.id === x.miscare_ridicare_id)); leg[g + "-"] = (leg[g + "-"] || 0) + 1; }
       });
       // comenzile fără (toate) seriile confirmate → modelul nu se știe încă
-      const gr = {}; ord.filter(m => m.ef === "inchiriere").forEach(m => { const c = grupDe(m) + (m.buc < 0 ? "-" : "+"); (gr[c] = gr[c] || { l: [], n: 0 }).l.push(m); gr[c].n += Math.abs(m.buc); });
+      const gr = {}; ord.filter(m => m.ef === "inchiriere" || m.ef === "sponsorizare").forEach(m => { const c = grupDe(m) + (m.buc < 0 ? "-" : "+"); (gr[c] = gr[c] || { l: [], n: 0 }).l.push(m); gr[c].n += Math.abs(m.buc); });
       Object.entries(gr).forEach(([c, o]) => { const lipsa = o.n - (leg[c] || 0); if(lipsa > 0){ const m = o.l[0];
         astepta.push({ m, lipsa, iese: c.endsWith("+"), pv: !!(m.pv_facut_la || ["V", "W"].includes(m.pv)) }); } });
       // v9.75 (întrebarea lui Ovidiu, 19.11): transferurile și vânzările (fără serii pe PV) mută modelul scris pe comandă (ARMAL, MONDO…);
@@ -6526,6 +6527,9 @@ function mmCaz(){
   } else if(ef === "depozit_in" || ef === "depozit_out"){
     rS = dH ? "<b>se mișcă</b> — " + (ef === "depozit_in" ? "crește (intră în depozit)" : "scade (iese din depozit)") : "<b>neatins</b> — marfa e a depozitului " + esc(d);
     rI = "<b>nu</b> — nu e închiriere"; rA = "fără anexă";
+  } else if(ef === "sponsorizare"){   // v10.85 (hotărât de Ovidiu, 02.12): sponsorizarea mută doar depozitul
+    rS = dH ? "<b>se mișcă</b> — " + (/-R$/.test(tip) ? "crește (se întoarce în depozit)" : "scade (iese din depozit)") : "<b>neatins</b> — marfa e a depozitului " + esc(d);
+    rI = "<b>nu</b> — sponsorizarea nu e închiriere"; rA = "fără anexă (sponsorizare)";
   } else if(ef === "pierdere"){
     rS = "<b>nu se mișcă</b> — produsul nu se întoarce în depozit"; rI = gH ? "<b>scad</b> — produsul pierdut iese din cele închiriate" : "<b>nu</b> — sunt ale gestiunii " + esc(g);
     rA = gH ? "act -R pe anexa clientului" : "fără anexă a noastră";
@@ -11154,7 +11158,7 @@ function renderNom(){
   const optProduse = ales => '<option value="">— la orice produs —</option>' +
     nomv("produs").map(x => `<option${x===ales?" selected":""}>${esc(x)}</option>`).join("");
   if(tip==="model") $("n-parinte").innerHTML = optProduse("");
-  $("n-tbl").innerHTML=`<tr><th>Valoare</th>${tip==="tip_miscare"?"<th>Efect stoc</th>":""}${tip==="model"?"<th>Al cărui produs</th>":""}<th></th></tr>`+rows.map(r=>`<tr><td>${esc(r.valoare)}</td>${tip==="tip_miscare"?`<td><select onchange="setEfect(${r.id},this.value)"><option ${r.efect_stoc==="inchiriere"?"selected":""}>inchiriere</option><option ${r.efect_stoc==="depozit_in"?"selected":""}>depozit_in</option><option ${r.efect_stoc==="depozit_out"?"selected":""}>depozit_out</option><option ${r.efect_stoc==="pierdere"?"selected":""}>pierdere</option><option ${!r.efect_stoc||r.efect_stoc==="niciun"?"selected":""}>niciun</option></select></td>`:""}${tip==="model"?`<td><select onchange="setParinte(${r.id},this.value)">${optProduse(r.parinte)}</select></td>`:""}<td><button class="btn sm danger" onclick="delNom(${r.id})">✕</button></td></tr>`).join("");
+  $("n-tbl").innerHTML=`<tr><th>Valoare</th>${tip==="tip_miscare"?"<th>Efect stoc</th>":""}${tip==="model"?"<th>Al cărui produs</th>":""}<th></th></tr>`+rows.map(r=>`<tr><td>${esc(r.valoare)}</td>${tip==="tip_miscare"?`<td><select onchange="setEfect(${r.id},this.value)"><option ${r.efect_stoc==="inchiriere"?"selected":""}>inchiriere</option><option ${r.efect_stoc==="depozit_in"?"selected":""}>depozit_in</option><option ${r.efect_stoc==="depozit_out"?"selected":""}>depozit_out</option><option ${r.efect_stoc==="pierdere"?"selected":""}>pierdere</option><option ${r.efect_stoc==="sponsorizare"?"selected":""}>sponsorizare</option><option ${!r.efect_stoc||r.efect_stoc==="niciun"?"selected":""}>niciun</option></select></td>`:""}${tip==="model"?`<td><select onchange="setParinte(${r.id},this.value)">${optProduse(r.parinte)}</select></td>`:""}<td><button class="btn sm danger" onclick="delNom(${r.id})">✕</button></td></tr>`).join("");
 }
 async function addNom(){ const tip=$("n-tip").value, v=$("n-val").value.trim(); if(!v) return; const rec={tip,valoare:v,ordine:(NOM[tip]||[]).length}; if(tip==="tip_miscare") rec.efect_stoc=$("n-efect").value;
   if(tip==="model") rec.parinte=$("n-parinte").value||null; const {error}=await db.from("nomenclatoare").insert(rec); if(error){toast(error.message,true);return;} $("n-val").value=""; await reloadNom(); }
@@ -21876,7 +21880,7 @@ function expStoc(pana, si){
   pana.forEach(m => { const e = ef[m.tip_miscare] || "niciun", b = +m.buc || 0;
     if((e === "inchiriere" || e === "pierdere") && m.contract){ const rf = ref(m.contract, m.produs); if(!rf || m.data >= rf) r(m.contract, m.produs).inch += b; }
     if(m.depozit){ const rf = ref(m.depozit, m.produs); if(!rf || m.data >= rf){ const x = r(m.depozit, m.produs);
-      if(e === "inchiriere") x.dep -= b; else if(e === "depozit_in") x.dep += b; else if(e === "depozit_out") x.dep -= Math.abs(b); } } });
+      if(e === "inchiriere" || e === "sponsorizare") x.dep -= b; else if(e === "depozit_in") x.dep += b; else if(e === "depozit_out") x.dep -= Math.abs(b); } } });
   return [...T.values()].filter(x => x.inch || x.dep).sort((a, b) => a.depozit.localeCompare(b.depozit) || a.produs.localeCompare(b.produs));
 }
 async function expGrafic(Chart, cfg, w, h){
