@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.85</span>
+  <span class="ver">v10.86</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -6081,14 +6081,14 @@ function openAnexaScurta(b, tip){
   maCampuri(true); maEtichete(lit, fin);
   // v8.02 (cerut de Ovidiu, 07.11): același act -S / -R și pe celelalte produse ale anexei (anexă cu mai multe produse, ex. Dramirom nr. 3)
   MA_SCURT.frati = [];
-  if(!fin && baza.doc_id){
+  if(baza.doc_id){   // v10.86 (HABAU, 02.12): și la ridicarea FINALĂ — înainte, celelalte produse ale anexei rămâneau fără -R FINAL
     const fr = ANX.filter(x => x.doc_id === baza.doc_id && x.id !== baza.id && !x.linie_id && !x.tip_anexa && !x.data_ridicarii).sort((x, y) => x.id - y.id)
       .filter(x => lit === "S" || cantLinie(x.id) > 0);
     if(fr.length){
       MA_SCURT.frati = fr.map(x => ({ id: x.id, acum: cantLinie(x.id) }));
       $("ma-info").innerHTML += `<div style="margin-top:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:8px">` +
-        `<b>Același act și pe celelalte produse ale anexei</b> <span class="muted">— scrie câte bucăți ${lit === "R" ? "se reduc" : "se adaugă"} (0 = produsul nu se schimbă)</span>` +
-        fr.map(x => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><input type="number" min="0" id="ma-sx-${x.id}" value="0" style="width:70px"> ` +
+        `<b>Același act și pe celelalte produse ale anexei</b> <span class="muted">— ${fin ? "ridicare finală: pleacă tot (pune 0 doar dacă un produs rămâne la client)" : "scrie câte bucăți " + (lit === "R" ? "se reduc" : "se adaugă") + " (0 = produsul nu se schimbă)"}</span>` +
+        fr.map(x => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><input type="number" min="0" id="ma-sx-${x.id}" value="${fin ? cantLinie(x.id) : 0}" style="width:70px"> ` +
           `<span>${esc([x.produs, x.model, x.model_fizic].filter(Boolean).join(" "))}${mmLocK(x) !== mmLocK(baza) ? " · " + esc([x.loc, x.sat].filter(Boolean).join(" – ")) : ""} <span class="muted">(acum la client: ${cantLinie(x.id)})</span></span></div>`).join("") + `</div>`;
     }
   }
