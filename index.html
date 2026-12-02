@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.86</span>
+  <span class="ver">v10.87</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -21995,9 +21995,66 @@ async function expExcel(D, an, luna, nz, lunaT, ultima, sufix){
     return rt;
   };
   // sub Raport lună: pe categorie, apoi pe categorie și tip
-  { let r1 = rT + 3; const c0 = 3;
-    ws.getCell(r1, c0).value = "SUMAR LA DATA DE " + ziRef + " — pe categorie de produs (" + PRINC + ")"; ws.getCell(r1, c0).font = { name: "Calibri", bold: true, size: TT, color: { argb: VERDE } }; ws.getRow(r1).height = 20;
-    tbl(ws, r1 + 1, c0, capCat, catR, 1); }   // v7.52: sub Raport lună doar pe categorie
+  // v10.87 (cerut de sediu prin Ovidiu, 02.12): sub Raport lună tabelul de stoc ca în raportul lor (RS octombrie) — pe produs, cu modelele
+  // în ordinea lor; data = ultima zi din lună („LUN - 30,11,2026”), iar pe celula datei un comentariu cu toate mișcările lunii (textul din Word)
+  let NOTA_RC = null;
+  { const cL = 3, cV = 5, L = lt(cV), ZS3 = ["DUM", "LUN", "MAR", "MIE", "JOI", "VIN", "SAM"];
+    const [zz, ll, aa] = ziRef.split("."), dRef = new Date(+aa, +ll - 1, +zz);
+    const TNR = "Times New Roman", F = 18, BL = "FF00B0F0", RO = "FFC00000", RS = "FFFF0000", GRI2 = "FFD9D9D9", VD = "FFE2EFDA", NEGRU = "FF000000";
+    const lin1 = { style: "thin", color: { argb: NEGRU } }, chen = { top: lin1, left: lin1, bottom: lin1, right: lin1 };
+    let r = rT + 3;
+    ws.mergeCells(r, cL, r, cV);
+    const cd = ws.getCell(r, cL); cd.value = ZS3[dRef.getDay()] + " - " + zz + "," + ll + "," + aa;
+    cd.font = { name: TNR, size: 28, bold: true }; cd.alignment = { horizontal: "center", vertical: "middle" }; cd.fill = plin("FFCC99FF"); cd.border = chen;
+    ws.getRow(r).height = 46;
+    try{ const txt = expNotaText(D); if(txt){ cd.note = { texts: [{ font: { size: 10, name: "Arial" }, text: "MISCARI " + lunaT + " - DEPOZIT " + PRINC + "\n\n" + txt }], margins: { insetmode: "auto" } }; NOTA_RC = [r, cL]; } }
+    catch(e){ console.warn("comentariul cu mișcările:", e); }
+    r++;
+    const rand = (et, val, tip) => {   // tip: "cap" (albastru) · "curte" (valoarea roșie) · "rosu" (tot roșu) · "" normal
+      ws.mergeCells(r, cL, r, cV - 1);
+      const a = ws.getCell(r, cL), b = ws.getCell(r, cV);
+      a.value = et; b.value = val;
+      a.font = { name: TNR, size: F, bold: tip === "cap" || tip === "rosu", color: { argb: tip === "cap" || tip === "rosu" ? RO : NEGRU } };
+      b.font = { name: TNR, size: F, bold: true, color: { argb: tip ? RS : NEGRU } };
+      if(tip === "cap") a.fill = plin(BL);
+      b.fill = plin(tip === "cap" ? GRI2 : VD);
+      [a, b].forEach(c => { c.alignment = { horizontal: "center", vertical: "middle" }; c.border = chen; });
+      ws.getRow(r).height = 30; return r++;
+    };
+    const fx = (f, v) => ({ formula: f, result: v });
+    const mdl = p => SRM.find(x => x.prod === p) || null;
+    const bloc = (titlu, p, o) => {
+      o = o || {}; const inch = sv(p, "inch"), dep = sv(p, "dep"), r0 = r, k = o.imp ? 1 : 0;
+      rand(titlu, fx(`${L}${r0 + 1 + k}+${L}${r0 + 2 + k}`, inch + dep), "cap");
+      if(o.imp) rand("din care imprejmuiri:", 0, "");
+      rand("INCHIRIATE :", inch, "");
+      const M = mdl(p);
+      if(!o.modele || !M){ rand(o.curte || "IN CURTE", dep, o.curte ? "cap" : "curte"); return; }
+      const lin = [], folosite = new Set();
+      o.modele.forEach(([et, ...nume]) => { let v = 0; Object.entries(M.mod || {}).forEach(([nm, x]) => { if(nume.some(n => n instanceof RegExp ? n.test(nm) : n === nm)){ v += +x || 0; folosite.add(nm); } }); lin.push([et, v]); });
+      Object.entries(M.mod || {}).filter(([nm, x]) => !folosite.has(nm) && +x).forEach(([nm, x]) => lin.push([nm, +x]));
+      if(M.faraModel) lin.push(["FARA MODEL (asteapta PV)", M.faraModel]);
+      const rc = r; rand(o.curte || "IN CURTE", fx(`SUM(${L}${rc + 1}:${L}${rc + lin.length})`, dep), o.curte ? "cap" : "curte");
+      lin.forEach(([et, v]) => rand(et, v, et === "TOY PEK" ? "rosu" : ""));
+    };
+    const LISTA = [
+      ["STOC TOTAL TOALETE :", "TOALETA", { curte: "IN CURTE TOTAL DIN CARE:", modele: [["ARMAL", "ARMAL"], ["ARMAL XXL", "ARMAL XXL"], ["SATELIT", "SATELIT"], ["GLOBAL", "GLOBAL"], ["FRESH", "FRESH"], ["HANDY", "HANDY"], ["TOY PEK", "TOY PEK"], ["MONDO", "MONDO"], ["SEBACH", "SEBACH"]] }],
+      ["STOC TOTAL PISOARE :", "PISOARE", { modele: [["MICI", /MIC/i], ["MARI", /MAR/i]] }],
+      ["STOC TOTAL LAVOARE :", "LAVOAR", { modele: [["MICI", /45/], ["MARI", /80/]] }],
+      ["STOC TOTAL GARDURI F2:", "GARD", { imp: true }],
+      ["STOC TOTAL TALPI GARD:", "TALPI", { imp: true }],
+      ["STOC TOTAL CLEME GARD:", "CLEME", { imp: true }],
+      ["STOC TOTAL PLASA GARD:", "PANZA VERDE", { imp: true }],
+      ["STOC TOTAL GARD F6:", "CORDON"],
+      ["STOC TOTAL CONTAINER", "CONTAINER"],
+      ["STOC TOTAL CABINE PAZA", "CABINA DE PAZA"],
+      ["STOC TOTAL CUB APA (IBC)", "CUB IBC", { modele: [["1M3", "1M3"], ["0.5M3", "0.5M3"]] }]
+    ];
+    LISTA.forEach(([t, p, o]) => bloc(t, p, o));
+    // produsele care nu sunt în lista sediului, dar au bucăți (ex. FOSA SEPTICA)
+    const inL = new Set(LISTA.map(x => x[1]));
+    stP.filter(p => !inL.has(p) && (sv(p, "inch") || sv(p, "dep"))).forEach(p => bloc("STOC TOTAL " + faraDiac(p) + " :", p));
+  }
   // ---------- foaia 2: SUMAR (coloana A goală) ----------
   const s2 = wb.addWorksheet("SUMAR", { pageSetup: { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
   s2.getColumn(1).width = 2.5;
@@ -22074,7 +22131,8 @@ async function expExcel(D, an, luna, nz, lunaT, ultima, sufix){
     { tip: "bar", titlu: "Comenzi pe tip — " + lunaT, cat: ["D", tipuri.length, tipuri], ser: [{ nume: ["E1", S2], col: "E", val: tipuri.map(t => peTip.get(t).n), cul: "2E7D4F", pct: tipuri.map(culT) }], poz: [0, 6, 8, 24] },
     { tip: "bar", titlu: "La clienți pe produs — " + PRINC, cat: ["G", pr.length, pr], ser: [{ nume: ["H1", S3a], col: "H", val: pr.map(p => sumP(p, "a")), cul: "9BB8A7" }, { nume: ["I1", S3b], col: "I", val: pr.map(p => sumP(p, "z")), cul: "1B5E3A" }], legenda: true, poz: [9, 6, 16, 24] }
   ].filter(g => g.cat[1]);
-  const buf = await wb.xlsx.writeBuffer();
+  let buf = await wb.xlsx.writeBuffer();
+  if(NOTA_RC){ try{ buf = await expNotaMare(JSZip, buf, NOTA_RC); }catch(e){ console.warn("comentariul mare:", e); } }   // v10.87
   const out = await expGraficeNative(JSZip, buf, "SUMAR", "DATE GRAFICE", graf, lc + 3);
   expDescarca(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${zi2(luna)}. RAPORT LUNA - ${lunaT} - DEPOZIT ${PRINC}.xlsx`);
 }
@@ -22131,11 +22189,26 @@ async function expGraficeNative(JSZip, buf, foaie, foaieDate, graf, colStart){
   return z.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }
 const EXP_NEG = /RIDICARE|EVENIMENT-R|SPONSORIZARE-R|REDUCERE|TransferOUT|VANZARE|DAUNA|FURT|PREDARE/;   // v10.84: în Word cu „-” și roșu
-async function expWord(D, an, luna, lunaT, sufix){
-  // v7.44 (cerut de Ovidiu, 01.11): Word-ul ca al lui de până acum („09. MISCARI - RAPORT SEPTEMBRIE”): Times New Roman 12,
-  // titlul grupei îngroșat + subliniat, fiecare comandă în 6 rânduri scurte, un rând gol între ele; *…* = îngroșat (fără steluțe)
-  const X = await expLib("docx");
-  const { Document, Packer, Paragraph, TextRun, UnderlineType } = X;
+// v10.87: textul comentariului de pe data din Raport lună — comenzile lunii, câte una pe rând (ca în RS-ul sediului), fără steluțe / culori
+function expNotaText(D){
+  const { grupe, scurt } = expComenzi(D);
+  return grupe.map(([t, ms]) => t + "\n\n" + ms.map(m => scurt(m).map(l => l.replace(/\u0001/g, "").replace(/\*/g, "").replace(/\s+$/, "")).join("    ").replace(/\s{5,}/g, "    ").trim()).join("\n\n")).join("\n\n\n");
+}
+// v10.87: ExcelJS face comentariul mic (2–3 celule); îl mărim în desenul VML, ca textul lung să se vadă când stai cu mouse-ul pe dată
+async function expNotaMare(JSZip, buf, rc){
+  const z = await JSZip.loadAsync(buf);
+  const vml = Object.keys(z.files).filter(n => /^xl\/drawings\/vmlDrawing\d*\.vml$/i.test(n));
+  for(const n of vml){
+    let x = await z.file(n).async("string");
+    const [r, c] = rc;   // ExcelJS numără de la 1; Anchor de la 0
+    x = x.replace(/<x:Anchor>[^<]*<\/x:Anchor>/g, `<x:Anchor>${c + 3}, 15, ${Math.max(0, r - 2)}, 2, ${c + 14}, 15, ${r + 38}, 2</x:Anchor>`)
+         .replace(/width:[\d.]+pt;height:[\d.]+pt/g, "width:900pt;height:620pt");
+    z.file(n, x);
+  }
+  return z.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+}
+// v10.87: comenzile lunii (grupe + textul scurt al fiecărei comenzi) — folosite de Word și de comentariul din Excel
+function expComenzi(D){
   const lun = (D.lun || []).filter(m => !ctrExterior(m)).sort((a, b) => (a.data || "").localeCompare(b.data || "") || a.id - b.id);   // v7.57 (Ovidiu, 02.11): doar comenzile pe contracte HUNEDOARA, oricare depozit livrează (fără contractele NOVALIS, CONSTANȚA…)
   const GR = [["AMPLASARI", EXP_GRUPE[0][1]], ["RIDICARI", EXP_GRUPE[1][1]], ["VANZARI", EXP_GRUPE[2][1]], ["TRANSFER", EXP_GRUPE[3][1]], ["DAUNA / PIERDERE", EXP_GRUPE[4][1]]];
   const grupe = GR.map(([t, tip]) => [t, lun.filter(m => tip.includes(m.tip_miscare) && !(m.grup_id && m.grup_id !== m.id))]).filter(g => g[1].length);
@@ -22170,6 +22243,14 @@ async function expWord(D, an, luna, lunaT, sufix){
     L.push("  CTR.  :  " + (k.nr_ctr || m.contract || "—") + (doc ? "  ·  " + doc : "") + sp + "DEP.   :  " + (m.depozit || "—"));
     return L;
   };
+  return { grupe, scurt };
+}
+async function expWord(D, an, luna, lunaT, sufix){
+  // v7.44 (cerut de Ovidiu, 01.11): Word-ul ca al lui de până acum („09. MISCARI - RAPORT SEPTEMBRIE”): Times New Roman 12,
+  // titlul grupei îngroșat + subliniat, fiecare comandă în 6 rânduri scurte, un rând gol între ele; *…* = îngroșat (fără steluțe)
+  const X = await expLib("docx");
+  const { Document, Packer, Paragraph, TextRun, UnderlineType } = X;
+  const { grupe, scurt } = expComenzi(D);
   const TNR = "Times New Roman", SZ = 24;
   const par = (l, o) => { const ro = l.startsWith("\u0001"), cu = ro ? { color: "C00000" } : {}; if(ro) l = l.slice(1);
     return new Paragraph({ spacing: { after: 0, line: 240 }, keepLines: true, ...(o || {}),
