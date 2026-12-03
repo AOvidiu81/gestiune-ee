@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.90</span>
+  <span class="ver">v10.91</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -1715,6 +1715,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
           <optgroup label="Liste și valori de pornire">
             <option value="_liste">Liste (tipuri de mișcare, funcții…)</option>
             <option value="_stoc">Stoc inițial</option>
+            <option value="_trasee">Trasee (mașina obișnuită)</option>
           </optgroup>
           <optgroup label="Întreținere">
             <option value="_curat">Copie de siguranță / date de probă</option>
@@ -1762,6 +1763,15 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
       <div style="flex:0"><label>&nbsp;</label><button class="btn" onclick="addNom()">Adaugă</button></div>
     </div>
     <div class="tw" style="margin-top:10px;max-height:60vh"><table id="n-tbl"></table></div>
+  </div>
+
+  <!-- v10.91 (cerut de Ovidiu, 03.12): mașina obișnuită pe fiecare traseu — doar informativ (apare sub butonul traseului în Șofer EE) -->
+  <div class="card" id="a-card-trasee" style="display:none">
+    <div class="tw"><table id="tr-tbl"></table></div>
+    <div class="row" style="margin-top:10px">
+      <div><label>Traseu nou</label><input id="tr-nou" placeholder="ex. Traseu IV"></div>
+      <div style="flex:0"><label>&nbsp;</label><button class="btn" onclick="trAdauga()">Adaugă</button></div>
+    </div>
   </div>
 
   <div class="card" id="a-card-stoc" style="display:none">
@@ -3415,6 +3425,7 @@ async function init(){
     DEP=d.data||[]; puneTitlul(); SOF=s.data||[]; MAS=m.data||[]; CLI=c.data||[]; CTR=k.data||[]; ANX=a.data||[]; SI=si.data||[];
     SER=sr.data||[];   // lipsea de la pornire: până la prima salvare butonul scria „Serii” și fereastra apărea goală
     $("conn").textContent="● online"; $("conn").style.color="#9fe0b8";
+    await trIncarca();   // v10.91: lista de trasee din bază (înainte de fillAll)
     fillAll(); await loadStoc(); loadVerif(); loadAtentie().then(atPopup).catch(e => console.warn("alerte:", e));   // v9.15: fereastra cu alertele la pornire
     // v5.06: fila din adresă (#raport-luna …) se deschide abia după ce s-au încărcat datele — la F5 rămânea goală
     INIT_GATA = true; deschideSectiune((location.hash || "").replace("#", "") || (matchMedia("(min-width:900px)").matches ? "miscari" : ""));   // v6.74: pe PC pornește pe Comenzi
@@ -3423,6 +3434,44 @@ async function init(){
   }catch(e){ console.error(e); $("conn").textContent="● eroare conexiune"; $("conn").style.color="#ffb4ae"; toast("Nu m-am putut conecta la baza de date: "+e.message,true); }
 }
 const nomv = tip => (NOM[tip]||[]).map(r=>r.valoare);
+
+// ================= v10.91 TRASEE (cerut de Ovidiu, 03.12) =================
+// Evidența rutelor e pe trasee; mașina obișnuită a traseului e doar informativă (Șofer EE o arată sub butonul traseului).
+// TRASEE_NUME e același tablou peste tot (Puncte de rută, → Rute, Comandă nouă) — se completează pe loc, nu se înlocuiește.
+const TRASEE_NUME = ["Traseu I","Traseu II","Traseu III","Traseu-EV"];
+let TRS = [];
+async function trIncarca(){
+  const { data, error } = await db.from("trasee").select("*").order("ordine").order("nume");
+  if(error){ console.warn("trasee:", error.message); return; }
+  TRS = data || [];
+  const n = TRS.filter(t => t.activ).map(t => t.nume);
+  if(n.length){ TRASEE_NUME.length = 0; TRASEE_NUME.push(...n); if(!TRASEE_NUME.includes("Traseu-EV")) TRASEE_NUME.push("Traseu-EV"); }
+  const sel = $("mm-traseu"); if(sel){ const v = sel.value; sel.innerHTML = '<option value=""></option>' + TRASEE_NUME.map(t => `<option>${esc(t)}</option>`).join(""); sel.value = v; }
+}
+function trDeseneaza(){
+  const optM = ales => '<option value="">— fără mașină fixă —</option>' + (MAS || []).map(m => `<option value="${m.id}"${+ales === m.id ? " selected" : ""}>${esc(m.nr)}${m.marca ? " · " + esc(m.marca) : ""}</option>`).join("");
+  $("tr-tbl").innerHTML = `<tr><th>Traseu</th><th>Mașina obișnuită</th><th>Text sub buton (dacă nu are mașină)</th><th>Ordine</th><th>Activ</th></tr>` +
+    TRS.map(t => `<tr><td><b>${esc(t.nume)}</b></td>` +
+      `<td><select onchange="trSalveaza('${esc(t.nume)}',{masina_id:this.value?+this.value:null})">${optM(t.masina_id)}</select></td>` +
+      `<td><input value="${esc(t.nota || "")}" placeholder="ex. evenimente" style="width:160px" onchange="trSalveaza('${esc(t.nume)}',{nota:this.value.trim()||null})"></td>` +
+      `<td><input type="number" value="${t.ordine}" style="width:70px" onchange="trSalveaza('${esc(t.nume)}',{ordine:+this.value||0})"></td>` +
+      `<td><input type="checkbox"${t.activ ? " checked" : ""} title="Debifat = nu mai apare în liste și nici la șoferi (punctele lui rămân)" onchange="trSalveaza('${esc(t.nume)}',{activ:this.checked})"></td></tr>`).join("") +
+    (TRS.length ? "" : '<tr><td colspan="5" class="muted">Nu s-au încărcat traseele.</td></tr>');
+}
+async function trSalveaza(nume, ce){
+  ce.actualizat_la = new Date().toISOString();
+  const { error } = await db.from("trasee").update(ce).eq("nume", nume);
+  if(error){ toast(error.message, true); return; }
+  await trIncarca(); trDeseneaza(); toast("Salvat — șoferii îl văd la următoarea pornire a zilei");
+}
+async function trAdauga(){
+  const nume = $("tr-nou").value.trim().replace(/\s+/g, " "); if(!nume) return;
+  if(TRS.some(t => t.nume.toLowerCase() === nume.toLowerCase())){ toast("Traseul există deja", true); return; }
+  if(!confirm(`Adaug traseul „${nume}”?\n\nApare în listele de trasee (Puncte de rută, → Rute) și la șoferi. Punctele le muți pe el din Puncte de rută.`)) return;
+  const { error } = await db.from("trasee").insert({ nume, ordine: Math.max(0, ...TRS.filter(t => t.nume !== "Traseu-EV").map(t => t.ordine)) + 1 });
+  if(error){ toast(error.message, true); return; }
+  $("tr-nou").value = ""; await trIncarca(); trDeseneaza(); toast("Traseu adăugat");
+}
 // Modelele pot fi legate de un produs (coloana `parinte`). Unul fără produs rămâne
 // valabil oriunde, ca listele să nu se golească până nu sunt repartizate toate.
 const modeleDe = produs => (NOM.model || [])
@@ -16225,7 +16274,7 @@ const A_DEF = {
       {c:"locatie",e:"Strada, nr., sat, locație [ șantier · proiect · reper ]",t:"text"},
       {c:"pers_resp",e:"Nume reprezentant șantier",t:"text",up:1},
       {c:"ziua",e:"Ziua",t:"sel",op:["Luni","Marti","Miercuri","Joi","Vineri","Sambata","Duminica"]},
-      {c:"masina",e:"Mașina",t:"sel",op:["Traseu I","Traseu II","Traseu III","Traseu-EV"]},
+      {c:"masina",e:"Mașina",t:"sel",op:TRASEE_NUME},
       {c:"frecventa",e:"Frecvență",t:"nom",nom:"frecv_servisare"},
       {c:"telefon",e:"Telefon",t:"text"},
       {c:"toalete",e:"Toalete",t:"num"},
@@ -16325,6 +16374,7 @@ function adminSchimba(){
   $("a-card-crud").style.display  = eTabel ? "" : "none";
   $("a-card-liste").style.display = (v === "_liste") ? "" : "none";
   $("a-card-stoc").style.display  = (v === "_stoc")  ? "" : "none";
+  $("a-card-trasee").style.display = (v === "_trasee") ? "" : "none";   // v10.91
   $("a-card-curat").style.display = (v === "_curat") ? "" : "none";
   $("a-card-ghid").style.display = (v === "_ghid") ? "" : "none";   // v5.15
   $("a-card-jurnal").style.display = (v === "_jurnal") ? "" : "none";   // v10.02
@@ -16337,10 +16387,12 @@ function adminSchimba(){
       : (v === "_curat") ? "Copia de siguranță a datelor și golirea datelor de probă."
       : (v === "_ghid") ? "Pornește sau oprește ghidul cu pașii de urmat."
       : (v === "_jurnal") ? "Cine a modificat ce și când — cu posibilitatea de a pune înapoi."
+      : (v === "_trasee") ? "Rutele se țin pe trasee. Mașina obișnuită e doar o informare: apare mic sub butonul traseului în Șofer EE, iar dacă șoferul alege altă mașină primește o notă care nu blochează nimic. Schimbarea mașinii de aici nu atinge punctele, rutele făcute sau anexele."
       : "Valorile de pornire pe depozit și produs (celulele START din Excel). Mișcările înregistrate după data de referință se adună sau se scad din acestea.";
     if(v === "_curat"){ scNume(); csStare(); return; }
     if(v === "_ghid"){ ghidAdminDeseneaza(); return; }
     if(v === "_jurnal"){ jurnalArata(); return; }   // v10.02
+    if(v === "_trasee"){ trDeseneaza(); return; }   // v10.91
     if(v === "_liste") renderNom(); else renderStocInitial();
     return;
   }
@@ -17103,7 +17155,7 @@ function plDeseneaza(){
     `<div><label>Telefon</label><input id="pl-tel" value="${esc(c.telefon)}"></div>` +
     `<div><label>Frecvență</label><input id="pl-frecv" list="dl-plf" value="${esc(c.frecventa)}"><datalist id="dl-plf">${nomv("frecv_servisare").map(o => `<option value="${esc(o)}">`).join("")}</datalist></div>` +
     `<div><label>Accesorii</label><input id="pl-acc" value="${esc(c.accesorii)}"></div>`;
-  const opt = ["Traseu I","Traseu II","Traseu III","Traseu-EV"];
+  const opt = TRASEE_NUME;
   $("pl-zile").innerHTML = PL.zile.map(z => `<div><label>${esc(ZI_RUTE[z])}</label><select id="pl-m-${z}">${opt.map(o => `<option${o === PL.masini[z] ? " selected" : ""}>${o}</option>`).join("")}</select></div>`).join("");
   const inp = (r, cc, w) => r.exista ? `<span>${esc(r[cc])}</span>` : `<input data-c="${cc}" value="${esc(r[cc])}" style="width:${w}" oninput="plTotal()">`;
   $("pl-tbl").innerHTML = `<tr><th>Nr</th><th>Localitate</th><th>Strada, nr [ locație ]</th><th>Buc.</th><th>Latitudine</th><th>Longitudine</th><th>Coduri</th><th></th></tr>` +
@@ -17258,7 +17310,7 @@ function peDeseneaza(){
     `<div><label>Telefon</label><input id="pl-tel" value="${esc(c.telefon)}"></div>` +
     `<div><label>Frecvență</label><input id="pl-frecv" list="dl-plf" value="${esc(c.frecventa)}"><datalist id="dl-plf">${nomv("frecv_servisare").map(o => `<option value="${esc(o)}">`).join("")}</datalist></div>` +
     `<div><label>Accesorii</label><input id="pl-acc" value="${esc(c.accesorii)}"></div>`;
-  const opt = ["Traseu I","Traseu II","Traseu III","Traseu-EV"];
+  const opt = TRASEE_NUME;
   $("pl-zile").innerHTML = PL.minus ? '<span class="muted">La scădere nu se fac puncte noi.</span>' :
     PL.zile.map(z => `<div><label>${esc(ZI_RUTE[z])}</label><select id="pl-m-${z}">${opt.map(o => `<option${o === PL.masini[z] ? " selected" : ""}>${o}</option>`).join("")}</select></div>`).join("") + '<span class="muted" style="align-self:end">(pentru punctele noi; cele existente își păstrează mașina)</span>';
   peCoduri();

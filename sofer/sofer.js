@@ -27,7 +27,7 @@ import { openHistoryScreen } from '../pv/js/screens-history.js';
 import { buildComenziActive } from '../pv/js/screens-comenzi.js';
 import { openSettingsScreen } from '../pv/js/screens-setup.js';
 
-export const SOFER_VERSION = 's68';
+export const SOFER_VERSION = 's69';
 
 const KEY_ZI = 'ee-sofer-zi'; // ziua deschisa: { zi, coleg, carId, km, trasee, zile, zona, ordine, ruta }
 const KEY_ULTIMA = 'ee-sofer-ultima'; // ultimele alegeri (masina, traseu, zona) — precompletare
@@ -148,7 +148,7 @@ async function resincronizeaza() {
 // Traseul evenimentelor: se poate bifa langa orice traseu, in orice zi, pe orice masina
 const TRASEU_EV = 'Traseu-EV';
 function listeImplicite() {
-  return { colegi: [], trasee: ['Traseu I', 'Traseu II', 'Traseu III', TRASEU_EV], zone: [], saptamani: [], ...(citeste(KEY_LISTE) || {}) };
+  return { colegi: [], trasee: ['Traseu I', 'Traseu II', 'Traseu III', TRASEU_EV], traseeInfo: {}, zone: [], saptamani: [], ...(citeste(KEY_LISTE) || {}) };
 }
 
 async function incarcaListe() {
@@ -156,17 +156,25 @@ async function incarcaListe() {
   const cuLimita = (p) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((r) => setTimeout(() => r(null), 6000))]);
   try {
     const sb = await getSupabase();
-    const [colegi, clienti, sesiuni] = await Promise.all([
+    const [colegi, clienti, sesiuni, tr] = await Promise.all([
       cuLimita(listDriversForLogin()),
       cuLimita(sb.from('clients').select('masina')),
       cuLimita(sb.from('route_sessions').select('zona').not('zona', 'is', null).order('created_at', { ascending: false }).limit(300)),
+      cuLimita(sb.from('trasee').select('nume,nota,ordine,activ,masini(nr)')),   // s69: masina obisnuita pe traseu (doar informativ)
     ]);
+    if (tr?.data) {
+      liste.traseeInfo = {};
+      tr.data.forEach((r) => { liste.traseeInfo[r.nume] = { masina: r.masini?.nr || '', nota: r.nota || '', ordine: r.ordine ?? 99, activ: r.activ !== false }; });
+    }
     if (colegi?.drivers?.length) liste.colegi = colegi.drivers.map((d) => d.full_name).filter(Boolean);
     if (clienti?.data?.length) {
       const t = new Set(liste.trasee);
       clienti.data.forEach((r) => { if (r.masina) t.add(String(r.masina).trim()); });
       t.add(TRASEU_EV);
-      liste.trasee = [...t].sort((a, b) => (a === TRASEU_EV) - (b === TRASEU_EV) || a.length - b.length || a.localeCompare(b));
+      Object.entries(liste.traseeInfo || {}).forEach(([n, i]) => { if (i.activ) t.add(n); else t.delete(n); });
+      t.add(TRASEU_EV);
+      const ord = (n) => liste.traseeInfo?.[n]?.ordine ?? (n === TRASEU_EV ? 999 : 500);
+      liste.trasee = [...t].sort((a, b) => ord(a) - ord(b) || (a === TRASEU_EV) - (b === TRASEU_EV) || a.length - b.length || a.localeCompare(b));
     }
     if (sesiuni?.data) liste.zone = [...new Set(sesiuni.data.map((r) => String(r.zona || '').trim().toUpperCase()).filter(Boolean))].sort();
     scrie(KEY_LISTE, liste);
@@ -311,19 +319,33 @@ function construiesteZiua({ initial, liste, gata, inapoi, cereColeg, nota }) {
   const km = campNumar('Km bord *', z.km);
   if (z.kmBlocat) { km.input.readOnly = true; km.input.style.opacity = '0.75'; }   // s54: ruta continuă pe alt telefon — km de dimineață
 
-  function bife(valori, alese) {
-    const rand = el('div', { class: 'sofer-bife' });
+  // s69 (cerut de Ovidiu, 03.12): butoane cu colturi de 8px, alese = fundal verde (fara bifa), asezate egal pe latime;
+  // sub traseu scrie mic masina obisnuita (Nomenclatoare → Trasee din GestiuneEE) — doar informativ
+  function bife(valori, alese, clsRand, laSchimbare) {
+    const rand = el('div', { class: 'sofer-bife ' + (clsRand || '') });
     const set = new Set(alese);
-    valori.forEach(({ v, t }) => {
-      const b = el('button', { class: 'sofer-bifa' }, [t]);
+    valori.forEach(({ v, t, sub }) => {
+      const b = el('button', { class: 'sofer-bifa', type: 'button' }, [el('span', { class: 'sofer-bifa-t' }, [t]), sub ? el('span', { class: 'sofer-bifa-sub' }, [sub]) : null]);
       b.classList.toggle('on', set.has(v));
-      b.addEventListener('click', () => { if (set.has(v)) set.delete(v); else set.add(v); b.classList.toggle('on', set.has(v)); });
+      b.addEventListener('click', () => { if (set.has(v)) set.delete(v); else set.add(v); b.classList.toggle('on', set.has(v)); laSchimbare?.(); });
       rand.appendChild(b);
     });
     return { nod: rand, valori: () => valori.map((x) => x.v).filter((v) => set.has(v)) };
   }
-  const trasee = bife(liste.trasee.map((t) => ({ v: t, t })), z.trasee);
-  const zile = bife(ZILE, z.zile);
+  const infoTr = liste.traseeInfo || {};
+  const subTr = (t) => infoTr[t]?.masina || infoTr[t]?.nota || (t === TRASEU_EV ? 'evenimente' : '');
+  const trasee = bife(liste.trasee.map((t) => ({ v: t, t, sub: subTr(t) })), z.trasee, liste.trasee.length <= 4 ? 'sofer-bife-tr4' : 'sofer-bife-tr3', () => arataInfoMasina());
+  const zile = bife(ZILE, z.zile, 'sofer-bife-zile');
+  // informare (nu blocheaza nimic): masina aleasa azi difera de masina obisnuita a traseului bifat
+  const infoMasina = el('div', { class: 'sofer-info-masina' }, ['']);
+  function arataInfoMasina() {
+    const car = masinaDupaId(masina.sel.value);
+    const l = car ? trasee.valori().filter((t) => infoTr[t]?.masina && infoTr[t].masina !== car.numar) : [];
+    infoMasina.textContent = l.length ? 'ℹ️ ' + l.map((t) => `De obicei ${t} merge cu ${infoTr[t].masina}`).join('; ') + `. Azi: ${car.numar}. Poți continua.` : '';
+    infoMasina.style.display = l.length ? '' : 'none';
+  }
+  masina.sel.addEventListener('change', arataInfoMasina);
+  arataInfoMasina();
 
   const zona = el('input', { class: 'field-input', type: 'text', placeholder: 'ex. HUNEDOARA, DEVA', list: 'sofer-zone', autocapitalize: 'characters' });
   zona.value = z.zona || '';
@@ -364,7 +386,7 @@ function construiesteZiua({ initial, liste, gata, inapoi, cereColeg, nota }) {
     echipa,
     masina.nod,
     km.nod,
-    camp('Traseu', trasee.nod, 'Poți bifa mai multe. Nimic bifat = toate traseele.'),
+    camp('Traseu', el('div', {}, [trasee.nod, infoMasina]), 'Poți bifa mai multe. Nimic bifat = toate traseele.'),
     camp('Ziua', zile.nod, 'Poți bifa mai multe zile (rută complementară).'),
     camp('Zona', el('div', {}, [zona, zone])),
     camp('Ordinea rutei', ordine),
