@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.94</span>
+  <span class="ver">v10.95</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -22020,7 +22020,7 @@ async function expExcel(D, an, luna, nz, lunaT, ultima, sufix){
     for(let i = o0; i < nc; i++){ const L = lt(C(i)), c = rowT.getCell(C(i)); c.value = { formula: `IF(COUNT(${L}5:${L}${rT - 1})=0,"",SUM(${L}5:${L}${rT - 1}))` }; c.alignment = { horizontal: "center" }; }
   }
   for(let i = 0; i < nc; i++){ const c = rowT.getCell(C(i)); c.font = { bold: true, size: T, color: { argb: VERDE } }; c.fill = plin("FFE6F3EA"); c.border = tot; }
-  rowT.getCell(2).alignment = { horizontal: "left", vertical: "middle" };   // v10.93: textul totalului la stânga
+  rowT.getCell(2).alignment = { horizontal: "right", vertical: "middle", indent: 1 };   // v10.95: textul totalului la dreapta, lângă produsul ales
   if(cPr && rowT.getCell(cPr).dataValidation){ rowT.getCell(cPr).fill = plin("FFFFF7D6"); rowT.getCell(cPr).alignment = { horizontal: "center" };
     // v10.93 (cerut de Ovidiu, 03.12): produsul ales în listă apare cu roșu în coloana PRODUS a tabelului (TOATE = nimic colorat)
     const LP = lt(cPr), LA2 = lt(C(nc) + 1);
