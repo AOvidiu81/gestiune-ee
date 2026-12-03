@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.92</span>
+  <span class="ver">v10.94</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -22020,9 +22020,14 @@ async function expExcel(D, an, luna, nz, lunaT, ultima, sufix){
     for(let i = o0; i < nc; i++){ const L = lt(C(i)), c = rowT.getCell(C(i)); c.value = { formula: `IF(COUNT(${L}5:${L}${rT - 1})=0,"",SUM(${L}5:${L}${rT - 1}))` }; c.alignment = { horizontal: "center" }; }
   }
   for(let i = 0; i < nc; i++){ const c = rowT.getCell(C(i)); c.font = { bold: true, size: T, color: { argb: VERDE } }; c.fill = plin("FFE6F3EA"); c.border = tot; }
+  rowT.getCell(2).alignment = { horizontal: "left", vertical: "middle" };   // v10.93: textul totalului la stânga
   if(cPr && rowT.getCell(cPr).dataValidation){ rowT.getCell(cPr).fill = plin("FFFFF7D6"); rowT.getCell(cPr).alignment = { horizontal: "center" };
-    if(cUlt > cPr) rowT.getCell(cPr + 1).font = { italic: true, size: 10, color: { argb: "FF6B7A72" } }; }
-  const lat = { "NR. CTR": 11, "NUMELE FIRMEI": 34, "LOCATIA DE LIVRARE": 40, "NR. ANEXA": 17, "DATA LIVRARE": 13, "PRODUS": 12, "TIP": 20, "ACC.": 16, "LIVRAT DIN DEPOZIT": 13, "RETUR IN DEPOZIT": 13, "0": 6 };
+    // v10.93 (cerut de Ovidiu, 03.12): produsul ales în listă apare cu roșu în coloana PRODUS a tabelului (TOATE = nimic colorat)
+    const LP = lt(cPr), LA2 = lt(C(nc) + 1);
+    ws.addConditionalFormatting({ ref: `${LP}5:${LP}${rT - 1}`, rules: [{ type: "expression", priority: 1,
+      formulae: [`AND($${LP}$${rT}<>"TOATE",$${LP}$${rT}<>"",$${LA2}5=$${LP}$${rT})`], style: { font: { bold: true, color: { argb: "FFB3261E" } } } }] });
+    if(cUlt > cPr){ rowT.getCell(cPr + 1).font = { italic: true, size: 10, color: { argb: "FF6B7A72" } }; rowT.getCell(cPr + 1).alignment = { horizontal: "left", vertical: "middle", indent: 2 }; } }   // v10.94: text indentat
+  const lat = { "NR. CTR": 11, "NUMELE FIRMEI": 34, "LOCATIA DE LIVRARE": 40, "NR. ANEXA": 17, "DATA LIVRARE": 13, "PRODUS": 20, "TIP": 20, "ACC.": 16, "LIVRAT DIN DEPOZIT": 13, "RETUR IN DEPOZIT": 13, "0": 6 };
   ant.forEach((t, i) => { ws.getColumn(CP(i)).width = lat[t] || 5.6; });
   ws.autoFilter = { from: { row: 4, column: 2 }, to: { row: 4 + R_RANDURI.length, column: C(o0 - 1) } };
   // ---------- calculele pentru SUMAR (doar depozitul principal) ----------
