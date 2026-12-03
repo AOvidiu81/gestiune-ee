@@ -3450,10 +3450,11 @@ async function trIncarca(){
 }
 function trDeseneaza(){
   const optM = ales => '<option value="">— fără mașină fixă —</option>' + (MAS || []).map(m => `<option value="${m.id}"${+ales === m.id ? " selected" : ""}>${esc(m.nr)}${m.marca ? " · " + esc(m.marca) : ""}</option>`).join("");
-  $("tr-tbl").innerHTML = `<tr><th>Traseu</th><th>Mașina obișnuită</th><th>Text sub buton (dacă nu are mașină)</th><th>Ordine</th><th>Activ</th></tr>` +
+  $("tr-tbl").innerHTML = `<tr><th>Traseu</th><th>Mașina obișnuită</th><th title="Apare mic sub butonul traseului în Șofer EE doar când traseul nu are mașină obișnuită (ex. Traseu-EV → evenimente)">Text sub buton (doar fără mașină)</th><th>Ordine</th><th>Activ</th></tr>` +
     TRS.map(t => `<tr><td><b>${esc(t.nume)}</b></td>` +
       `<td><select onchange="trSalveaza('${esc(t.nume)}',{masina_id:this.value?+this.value:null})">${optM(t.masina_id)}</select></td>` +
-      `<td><input value="${esc(t.nota || "")}" placeholder="ex. evenimente" style="width:160px" onchange="trSalveaza('${esc(t.nume)}',{nota:this.value.trim()||null})"></td>` +
+      (t.masina_id ? `<td class="muted" style="font-size:12px" title="Sub buton se vede mașina obișnuită">— se vede mașina —</td>`
+        : `<td><input value="${esc(t.nota || "")}" placeholder="ex. evenimente" style="width:160px" onchange="trSalveaza('${esc(t.nume)}',{nota:this.value.trim()||null})"></td>`) +
       `<td><input type="number" value="${t.ordine}" style="width:70px" onchange="trSalveaza('${esc(t.nume)}',{ordine:+this.value||0})"></td>` +
       `<td><input type="checkbox"${t.activ ? " checked" : ""} title="Debifat = nu mai apare în liste și nici la șoferi (punctele lui rămân)" onchange="trSalveaza('${esc(t.nume)}',{activ:this.checked})"></td></tr>`).join("") +
     (TRS.length ? "" : '<tr><td colspan="5" class="muted">Nu s-au încărcat traseele.</td></tr>');
