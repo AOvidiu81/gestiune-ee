@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.91</span>
+  <span class="ver">v10.92</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -21998,9 +21998,30 @@ async function expExcel(D, an, luna, nz, lunaT, ultima, sufix){
       else if(i > o0 && [0, 6].includes(new Date(an, luna - 1, i - o0).getDay())) c.fill = plin(GRI); });
   });
   const rT = 5 + R_RANDURI.length, rowT = ws.getRow(rT); rowT.height = 15;
-  rowT.getCell(2).value = "TOTAL BUCĂȚI LA CLIENȚI"; ws.mergeCells(rT, 2, rT, C(o0 - 1));
-  for(let i = o0; i < nc; i++){ const L = lt(C(i)), c = rowT.getCell(C(i)); c.value = { formula: `IF(COUNT(${L}5:${L}${rT - 1})=0,"",SUM(${L}5:${L}${rT - 1}))` }; c.alignment = { horizontal: "center" }; }
+  // v10.92 (cerut de Ovidiu, 03.12): în rândul de total, în coloana PRODUS, listă derulantă cu produsele la singular (TOATE = ca înainte);
+  // totalul pe zile adună doar produsul ales — TOALETA și TOALETE sunt același produs (coloană ajutătoare ascunsă cu forma la singular)
+  const SG0 = {}; Object.entries(PL_CUV).forEach(([s0, p0]) => SG0[p0] = s0);
+  const sing0 = t => String(t || "").split(/(\s+)/).map(w => { const k = w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase(); return SG0[k] || w; }).join("").trim().toUpperCase();
+  const iPr = ant.indexOf("PRODUS"), cPr = iPr >= 0 ? CP(iPr) : 0, cUlt = C(o0 - 1), cAj = C(nc) + 1;
+  const prSing = R_RANDURI.map(f => iPr >= 0 && iPr < 7 ? sing0(f[iPr]) : "");
+  const prLista = ["TOATE", ...[...new Set(prSing.filter(Boolean))].sort((a, b) => a.localeCompare(b, "ro"))];
+  if(cPr && prLista.length > 2 && prLista.join(",").length < 250){
+    prSing.forEach((x, j) => { ws.getCell(5 + j, cAj).value = x; });
+    ws.getCell(4, cAj).value = "PRODUS (singular)"; ws.getColumn(cAj).hidden = true;
+    const LA = lt(cAj), PS = "$" + lt(cPr) + "$" + rT;
+    rowT.getCell(2).value = "TOTAL BUCĂȚI LA CLIENȚI"; if(cPr - 1 > 2) ws.mergeCells(rT, 2, rT, cPr - 1);
+    const cp = rowT.getCell(cPr); cp.value = "TOATE";
+    cp.dataValidation = { type: "list", allowBlank: false, formulae: ['"' + prLista.join(",") + '"'], showErrorMessage: true, errorTitle: "Produs", error: "Alege un produs din listă" };
+    if(cUlt > cPr){ rowT.getCell(cPr + 1).value = "← alege produsul (TOATE = toate)"; if(cUlt > cPr + 1) ws.mergeCells(rT, cPr + 1, rT, cUlt); }
+    for(let i = o0; i < nc; i++){ const L = lt(C(i)), c = rowT.getCell(C(i)), R = `${L}5:${L}${rT - 1}`;
+      c.value = { formula: `IF(COUNT(${R})=0,"",IF(OR(${PS}="TOATE",${PS}=""),SUM(${R}),SUMIF($${LA}$5:$${LA}$${rT - 1},${PS},${R})))` }; c.alignment = { horizontal: "center" }; }
+  } else {
+    rowT.getCell(2).value = "TOTAL BUCĂȚI LA CLIENȚI"; ws.mergeCells(rT, 2, rT, cUlt);
+    for(let i = o0; i < nc; i++){ const L = lt(C(i)), c = rowT.getCell(C(i)); c.value = { formula: `IF(COUNT(${L}5:${L}${rT - 1})=0,"",SUM(${L}5:${L}${rT - 1}))` }; c.alignment = { horizontal: "center" }; }
+  }
   for(let i = 0; i < nc; i++){ const c = rowT.getCell(C(i)); c.font = { bold: true, size: T, color: { argb: VERDE } }; c.fill = plin("FFE6F3EA"); c.border = tot; }
+  if(cPr && rowT.getCell(cPr).dataValidation){ rowT.getCell(cPr).fill = plin("FFFFF7D6"); rowT.getCell(cPr).alignment = { horizontal: "center" };
+    if(cUlt > cPr) rowT.getCell(cPr + 1).font = { italic: true, size: 10, color: { argb: "FF6B7A72" } }; }
   const lat = { "NR. CTR": 11, "NUMELE FIRMEI": 34, "LOCATIA DE LIVRARE": 40, "NR. ANEXA": 17, "DATA LIVRARE": 13, "PRODUS": 12, "TIP": 20, "ACC.": 16, "LIVRAT DIN DEPOZIT": 13, "RETUR IN DEPOZIT": 13, "0": 6 };
   ant.forEach((t, i) => { ws.getColumn(CP(i)).width = lat[t] || 5.6; });
   ws.autoFilter = { from: { row: 4, column: 2 }, to: { row: 4 + R_RANDURI.length, column: C(o0 - 1) } };
