@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.00</span>
+  <span class="ver">v11.01</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -12536,7 +12536,7 @@ async function sicapDetalii(i){
   const { data: VR } = await db.from("facturare_verificare").select("anexa_id,an,luna,nr_factura").in("anexa_id", ids).not("nr_factura", "is", null);
   const luni = []; if(x.de && x.pana){ let d = new Date(+x.de.slice(0, 4), +x.de.slice(5, 7) - 1, 1); const sf = lu(x.pana);
     while(true){ const mm = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); if(mm > sf || luni.length > 60) break; luni.push(mm); d.setMonth(d.getMonth() + 1); } }
-  let cum = 0;
+  let cum = 0; const ax = ANX.filter(a => a.contract_id === k.id);
   const rows = luni.map(mm => { const [a, l] = mm.split("-").map(Number);
     const R = F.filter(f => f.an === a && f.luna === l), val = Math.round(R.reduce((t, f) => t + (+f.valoare || 0), 0) * 100) / 100;
     const nr = [...new Set((VR || []).filter(z => z.an === a && z.luna === l).map(z => z.nr_factura))].join(", ");
@@ -12545,18 +12545,24 @@ async function sicapDetalii(i){
     else if(mm === m){ vv = D.urm; stare = "luna aceasta (de facturat)"; }
     else if(mm < m) stare = "nefacturat"; else stare = "urmează";
     if(vv != null) cum = Math.round((cum + vv) * 100) / 100;
-    const rest = Math.round((v.fara - cum) * 100) / 100, per = mm === lu(x.de) ? fmtD(x.de) + " – " : "", perS = mm === lu(x.pana) ? " – " + fmtD(x.pana) : "";
+    const rest = Math.round((v.fara - cum) * 100) / 100;
+    // v11.01 (cerut de Ovidiu, 04.12): perioada lunii (în limitele achiziției) + calculul: zile × preț × bucăți
+    const ultZ = new Date(a, l, 0).getDate(), p0 = [mm + "-01", x.de || ""].sort().pop(), p1 = [mm + "-" + String(ultZ).padStart(2, "0"), x.pana || "9999"].sort()[0];
+    const zz = (d1, d2) => Math.round((new Date(d2 + "T12:00") - new Date(d1 + "T12:00")) / 864e5) + 1;
+    const calc = ax.map(an => { const s0 = [p0, an.data_livrarii || an.data_emitere || ""].sort().pop(), s1 = [p1, an.data_ridicarii || "9999"].sort()[0]; if(s1 < s0) return null;
+      const z = zz(s0, s1), c = +an.cant || 0, pz = +an.pret || 0; return { z, c, pz, t: Math.round(z * c * pz * 100) / 100 }; }).filter(Boolean);
+    const calcT = calc.map(c => `${c.z} zile × ${ftBani(c.pz).replace(",00", "")} lei × ${c.c} buc = <b>${ftBani(c.t)}</b>`).join("<br>");
+    const per = fmtD(p0).replace(/-/g, ".") + " – " + fmtD(p1).replace(/-/g, ".");
     const cul = stare === "facturat" || stare === "factură avans" ? "#2E8B3C" : stare.startsWith("luna") ? "#1F4E79" : stare === "nefacturat" ? "#B45309" : "var(--mut)";
-    return `<tr><td><b>${LUNI[l - 1]} ${a}</b>${per || perS ? `<br><span class="muted" style="font-size:11.5px">${per}${perS || (per ? "sfârșit lună" : "")}</span>` : ""}</td><td style="color:${cul};font-weight:600">${stare}</td><td>${esc(nr)}</td>
+    return `<tr><td><b>${LUNI[l - 1]} ${a}</b><br><span class="muted" style="font-size:11.5px">${per}</span></td><td style="color:${cul};font-weight:600">${stare}</td><td>${esc(nr)}</td><td style="font-size:12px;white-space:nowrap">${calcT}</td>
       <td style="text-align:right">${vv == null ? "—" : ftBani(vv)}</td><td style="text-align:right">${vv == null ? "—" : ftBani(cu(vv))}</td><td style="text-align:right">${vv == null ? "" : ftBani(cum)}</td><td style="text-align:right;color:${rest < -0.005 ? "#C0392B" : "inherit"}"><b>${vv == null ? "" : ftBani(rest)}</b></td></tr>`; }).join("");
   const facTot = Math.round(F.filter(f => { const mm = f.an + "-" + String(f.luna).padStart(2, "0"); return (!x.de || mm >= lu(x.de)) && (!x.pana || mm <= lu(x.pana)); }).reduce((t, f) => t + (+f.valoare || 0), 0) * 100) / 100;
   const curM = F.some(f => f.an + "-" + String(f.luna).padStart(2, "0") === m), urmR = curM ? 0 : D.urm;   // luna aceasta deja marcată → e în „facturat”
   const ram = Math.round((v.fara - facTot) * 100) / 100, pr = Math.max(0, Math.min(100, facTot / (v.fara || 1) * 100)), pr2 = Math.max(0, Math.min(100 - pr, urmR / (v.fara || 1) * 100));
-  const ax = ANX.filter(a => a.contract_id === k.id);
   const kv = (t, val, sub) => `<div style="background:var(--card2,#f6f8fb);border:1px solid var(--bd);border-radius:10px;padding:8px 12px"><div class="muted" style="font-size:11.5px">${t}</div><div style="font-size:17px;font-weight:800">${val}</div>${sub ? `<div class="muted" style="font-size:11.5px">${sub}</div>` : ""}</div>`;
   let md = document.getElementById("mod-sicap");
   if(!md){ md = document.createElement("div"); md.id = "mod-sicap"; md.className = "modal";
-    md.innerHTML = `<div class="box" style="max-width:860px"><h3 class="lux-cap cap-mut">📑 Achiziție SICAP</h3><div id="sicap-corp"></div>
+    md.innerHTML = `<div class="box" style="max-width:1020px"><h3 class="lux-cap cap-mut">📑 Achiziție SICAP</h3><div id="sicap-corp"></div>
       <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn sec" onclick="closeModal('mod-sicap')">Închide</button></div></div>`;
     md.addEventListener("mousedown", e => { if(e.target === md) closeModal("mod-sicap"); });
     document.body.appendChild(md); feFereastra(md, () => closeModal("mod-sicap")); }
@@ -12572,7 +12578,7 @@ async function sicapDetalii(i){
     <div style="height:10px;border-radius:5px;background:var(--gl,#eef2f6);margin:12px 0 4px;overflow:hidden;display:flex"><i style="width:${pr}%;background:#2E8B3C"></i><i style="width:${pr2}%;background:#7FB3E0"></i></div>
     <div class="muted" style="font-size:11.5px;margin-bottom:10px"><span style="color:#2E8B3C">■</span> facturat ${pr.toFixed(1).replace(".", ",")}% · <span style="color:#7FB3E0">■</span> luna aceasta · gri = rămas</div>
     <div style="color:${st[0]};font-weight:700;margin-bottom:8px">${esc(st[1])}</div>
-    <div class="tw"><table><thead><tr><th>Luna</th><th>Stare</th><th>Nr. factură</th><th style="text-align:right">Fără TVA</th><th style="text-align:right">Cu TVA</th><th style="text-align:right">Cumulat</th><th style="text-align:right">Rămas după</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="muted">Achiziția nu are perioadă trecută.</td></tr>'}</tbody></table></div>
+    <div class="tw"><table><thead><tr><th>Luna</th><th>Stare</th><th>Nr. factură</th><th>Calcul (zile × preț × buc)</th><th style="text-align:right">Fără TVA</th><th style="text-align:right">Cu TVA</th><th style="text-align:right">Cumulat</th><th style="text-align:right">Rămas după</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="muted">Achiziția nu are perioadă trecută.</td></tr>'}</tbody></table></div>
     <p class="muted" style="font-size:11.5px;margin:8px 0 0">Valorile vin din Facturare (lunile marcate FACTURAT / FACTURA AVANS). „Luna aceasta” = valoarea calculată acum, încă nemarcată. Nr. facturii apare dacă e trecut la Verificare.</p>`;
   md.classList.add("on");
 }
