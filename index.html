@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v10.95</span>
+  <span class="ver">v10.96</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -19588,23 +19588,43 @@ const REP_SVG = { doc: '<svg viewBox="0 0 24 24" width="15" height="15" fill="no
 .rp-b-arh{color:#1B7A43;border-color:#8FCFA9;background:#F1FAF4}.rp-b-arh:hover{background:#1B7A43;color:#fff;border-color:#1B7A43;box-shadow:0 2px 8px rgba(27,122,67,.3)}
 .rp-b-ok{color:#1B7A43;border-color:transparent;background:#E3F4EA}.rp-b-ok:hover{background:#1B7A43;color:#fff}
 :root[data-tema="inchis"] .rp-b{background:transparent}:root[data-tema="inchis"] .rp-b-des{color:#9cc3ec;border-color:#2C4A7A}:root[data-tema="inchis"] .rp-b-arh{color:#7fd6a3;border-color:#2f6b49}:root[data-tema="inchis"] .rp-b-ok{background:#16352a;color:#7fd6a3}`; document.head.appendChild(st); })();
-const repTipN = t => (REP_TIP.find(x => x[0] === t) || [t, t || ""])[1];
+// v10.96 (cerut de Ovidiu, 04.12): tip de reparație scris de mână („✎ Alt tip…”), păstrat opțional în listă (Nomenclatoare, lista „reparatie_tip”)
+function repTipuri(){
+  const b = REP_TIP.filter(x => x[0] !== "ALTELE"), add = (k, t) => { k = String(k || "").trim().toUpperCase(); if(k && !b.some(x => x[0] === k) && k !== "ALTELE") b.push([k, t || k]); };
+  (NOM.reparatie_tip || []).forEach(r => add(r.valoare, r.valoare));
+  (FLT.repL || []).forEach(x => add(x.tip));
+  return b.concat([REP_TIP.find(x => x[0] === "ALTELE")]);
+}
+const repTipN = t => (repTipuri().find(x => x[0] === t) || [t, t || ""])[1];
+function repTipAlege(sel){
+  if(sel.value !== "__ALT"){ sel.dataset.ant = sel.value; return; }
+  const t = (prompt("Scrie tipul reparației (ex. ITP, Tinichigerie, Electrică):") || "").trim().replace(/\s+/g, " ").toUpperCase();
+  if(!t){ sel.value = sel.dataset.ant || "REPARATIE"; return; }
+  const ex = repTipuri().find(x => x[0] === t);
+  if(!ex){
+    if(confirm(`Adaug „${t}” și în lista de tipuri, ca să-l poți alege data viitoare?\n\nOK = da, rămâne în listă\nAnulează = doar la factura asta`))
+      db.from("nomenclatoare").insert({ tip: "reparatie_tip", valoare: t, ordine: (NOM.reparatie_tip || []).length })
+        .then(({ error }) => { if(error) toast(error.message, true); else { (NOM.reparatie_tip = NOM.reparatie_tip || []).push({ tip: "reparatie_tip", valoare: t, activ: true }); toast("„" + t + "” adăugat în listă"); } });
+    const o = document.createElement("option"); o.value = t; o.textContent = t; sel.insertBefore(o, sel.querySelector('option[value="ALTELE"]'));
+  }
+  sel.value = t; sel.dataset.ant = t;
+}
 const repLei = n => (+n || 0).toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " lei";
 function fltRepHtml(m){
   const L = (FLT.repL || []).filter(x => x.masina_id === m.id), an = FLT.repAn || today().slice(0, 4), LA = L.filter(x => String(x.data).startsWith(an)), luna = today().slice(0, 7);
   const sum = R => R.reduce((t, x) => t + (+x.valoare || 0), 0), ani = [...new Set([today().slice(0, 4), ...L.map(x => String(x.data).slice(0, 4))])].sort().reverse();
   const E = FLT.repEdit ? L.find(x => x.id === FLT.repEdit) : null, ev = c => E && E[c] != null ? esc(E[c]) : "";
-  const optT = REP_TIP.map(([k, t]) => `<option value="${k}"${(E ? E.tip : "REPARATIE") === k ? " selected" : ""}>${t}</option>`).join("");
+  const optT = repTipuri().map(([k, t]) => `<option value="${esc(k)}"${(E ? E.tip : "REPARATIE") === k ? " selected" : ""}>${esc(t)}</option>`).join("") + '<option value="__ALT">✎ Alt tip (scrii tu)…</option>';
   return `<div class="card"><details class="an-det" id="fl-rep"${FLT.repDeschis || E ? " open" : ""} ontoggle="FLT.repDeschis=this.open"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="an-sag" style="display:inline-block;width:20px;font-size:14px;color:var(--g)">▸</span>
       <span style="font-size:18px;font-weight:700;color:var(--g)">🧾 Reparații și facturi</span>
       <span style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px"><span><span class="muted">Total ${an}</span> <b>${repLei(sum(LA))}</b></span><span><span class="muted">Facturi ${an}</span> <b>${LA.length}</b></span>${L[0] ? `<span><span class="muted">Ultima</span> <b>${fmtD(L[0].data)} · ${esc(repTipN(L[0].tip))} · ${repLei(L[0].valoare)}</b></span>` : ""}${E ? ` <b style="color:#D97706">— corectezi factura din ${fmtD(E.data)}</b>` : ""}</span>
       <span class="muted noprint" style="margin-left:auto;font-size:12px">clic = arată / ascunde facturile</span></summary><div style="margin-top:12px">
     <div class="row" style="align-items:center;margin:0 0 8px"><div style="flex:1"></div><div style="flex:0;min-width:110px"><label>Anul</label><select onchange="FLT.repAn=this.value;fltDeseneaza()">${ani.map(a => `<option${a === an ? " selected" : ""}>${a}</option>`).join("")}</select></div></div>
     <div class="kpi"><div>Total ${an}<b>${repLei(sum(LA))}</b></div><div>Intervenții ${an}<b>${LA.length}</b></div>
-      ${REP_TIP.map(([k, t]) => `<div>${t}<b>${repLei(sum(LA.filter(x => x.tip === k)))}</b></div>`).join("")}<div>Luna aceasta<b>${repLei(sum(L.filter(x => String(x.data).startsWith(luna))))}</b></div><div title="Toate facturile trecute la această mașină">De la început<b>${repLei(sum(L))}</b></div></div>
+      ${repTipuri().filter(([k]) => REP_TIP.some(x => x[0] === k) || LA.some(x => x.tip === k)).map(([k, t]) => `<div>${esc(t)}<b>${repLei(sum(LA.filter(x => x.tip === k)))}</b></div>`).join("")}<div>Luna aceasta<b>${repLei(sum(L.filter(x => String(x.data).startsWith(luna))))}</b></div><div title="Toate facturile trecute la această mașină">De la început<b>${repLei(sum(L))}</b></div></div>
     <div class="row noprint" style="align-items:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap">
       <div style="flex:0;min-width:150px"><label>Data facturii</label><input type="date" id="rp-data" value="${E ? E.data : today()}"></div>
-      <div style="flex:0;min-width:130px"><label>Tip</label><select id="rp-tip">${optT}</select></div>
+      <div style="flex:0;min-width:130px"><label>Tip</label><select id="rp-tip" onchange="repTipAlege(this)">${optT}</select></div>
       <div style="flex:0;min-width:130px"><label>Nr. factură</label><input id="rp-nr" value="${ev("nr_factura")}"></div>
       <div style="min-width:180px"><label>Service / furnizor</label><input id="rp-serv" list="rp-dl-serv" value="${ev("service")}"></div>
       <datalist id="rp-dl-serv">${[...new Set((FLT.repL || []).map(x => x.service).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join("")}</datalist>
@@ -19744,9 +19764,10 @@ async function fltRepExport(){
     return ws;
   };
   const sum = R => R.reduce((t, x) => t + (+x.valoare || 0), 0);
-  const S = FLT.L.map(m => { const R = L.filter(x => x.masina_id === m.id); return [m.nr || "", R.length, ...REP_TIP.map(([k]) => sum(R.filter(x => x.tip === k))), sum(R)]; }).filter(r => r[1]);
-  const T = ["TOTAL FLOTA", L.length, ...REP_TIP.map(([k]) => sum(L.filter(x => x.tip === k))), sum(L)]; T.tot = true;
-  foaie("SUMAR " + an, "REPARATII SI REVIZII FLOTA — " + an, ["Vehicul", "Facturi", ...REP_TIP.map(([, t]) => t.toUpperCase()), "TOTAL"], S.concat([T]), [24, 14, 24, 24, 24, 24, 26], [2, 3, 4, 5, 6]);
+  const RT = repTipuri().filter(([k]) => REP_TIP.some(x => x[0] === k) || L.some(x => x.tip === k));   // v10.96: și tipurile scrise de mână
+  const S = FLT.L.map(m => { const R = L.filter(x => x.masina_id === m.id); return [m.nr || "", R.length, ...RT.map(([k]) => sum(R.filter(x => x.tip === k))), sum(R)]; }).filter(r => r[1]);
+  const T = ["TOTAL FLOTA", L.length, ...RT.map(([k]) => sum(L.filter(x => x.tip === k))), sum(L)]; T.tot = true;
+  foaie("SUMAR " + an, "REPARATII SI REVIZII FLOTA — " + an, ["Vehicul", "Facturi", ...RT.map(([, t]) => t.toUpperCase()), "TOTAL"], S.concat([T]), [24, 14, ...RT.map(() => 24), 26], RT.map((x, i) => i + 2).concat([RT.length + 2]));
   const D = L.map(x => { const m = FLT.L.find(q => q.id === x.masina_id) || {}; return [fmtD(x.data), m.nr || "", repTipN(x.tip).toUpperCase(), x.service || "", x.nr_factura || "", x.km || "", x.descriere || "", +x.valoare || 0]; });
   const TD = ["TOTAL", "", "", "", "", "", "", sum(L)]; TD.tot = true;
   foaie("FACTURI " + an, "FACTURI REPARATII FLOTA — " + an, ["Data", "Vehicul", "Tip", "Service", "Nr. factura", "Km", "Ce s-a reparat", "Valoare cu TVA"], D.concat([TD]), [18, 18, 18, 30, 20, 14, 60, 26], [7]);
