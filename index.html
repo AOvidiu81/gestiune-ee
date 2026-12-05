@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.08</span>
+  <span class="ver">v11.09</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -15398,9 +15398,9 @@ function rrAfiseaza(){
         "Frecv.": esc(c.frecventa || ""), "Telefon": esc(c.telefon || ""),
         "Data": v ? `<span style="white-space:nowrap">${fmtD(v.s.session_date)}` + ((zR => zR !== rrNorm(c.ziua) && c.ziua ? ` <span style="color:var(--amb);font-weight:600;cursor:help" title="Făcut ${zR.toLowerCase()}, nu ${String(c.ziua).toLowerCase()} (ziua punctului)">(${RR_ZI_S[zR]})</span>` : "")(RR_ZI_N[new Date(v.s.session_date + "T12:00:00").getDay()])) + "</span>" + (v.in_avans ? ` <span style="color:var(--amb);cursor:help" title="Făcut în avans (${fmtD(v.s.session_date)}) — contează la săptămâna următoare">⏩</span>` : "")
           + (v.extra ? ` <span style="font-size:11px;color:#1d4ed8;font-weight:600;cursor:help" title="Vizită extra pe ruta din ${fmtD(v.s.session_date)}: ${v.extra === "RECUPERARE" ? "recuperare (servisarea lui, făcută în altă zi)" : "la cerere (în plus)"}">${v.extra === "RECUPERARE" ? "recup." : "la cerere"}</span>` : "")
-          + (v.adaugat_admin ? ` <span style="font-size:11px;color:var(--mut);cursor:help" title="Adăugată din GestiuneEE (nu de pe telefon)">✎ admin</span> <span class="noprint" style="cursor:pointer;color:var(--red);font-weight:700" title="Șterge vizita adăugată de tine" onclick="event.stopPropagation();rrExtraSterge('${v.id}')">✕</span>` : "") : '<span style="color:var(--red)">nevizitat</span>',
+          + (v.adaugat_admin ? ` <span class="noprint" style="font-size:11px;color:#1d4ed8;cursor:pointer;text-decoration:underline" title="Adăugată din GestiuneEE (nu de pe telefon) — clic = corectezi vizita" onclick="event.stopPropagation();rrExtraDeschide('${v.id}')">✎ admin</span> <span class="noprint" style="cursor:pointer;color:var(--red);font-weight:700" title="Șterge vizita adăugată de tine" onclick="event.stopPropagation();rrExtraSterge('${v.id}')">✕</span>` : "") : '<span style="color:var(--red)">nevizitat</span>',
         "Sosire": v ? hm(v.arrive_time) : "", "Plecare": v ? hm(v.leave_time) : "", "Durată": v ? dur : "",
-        "COD": `<b>${v ? esc(rrCod(v)) : ""}</b>`, "Obs.": v ? esc(OBS[v.obs] || v.obs || "") : "",
+        "COD": `<b>${v ? esc(rrCod(v)) : ""}</b>` + (v && v.adaugat_admin ? ` <span class="noprint" style="cursor:pointer;color:#1d4ed8" title="Vizită extra adăugată de tine (${v.extra === "LA CERERE" ? "la cerere" : "recuperare"}) — clic = corectezi / ștergi" onclick="event.stopPropagation();rrExtraDeschide('${v.id}')">✎</span>` : v && v.extra ? ` <span style="font-size:11px;color:#1d4ed8" title="Punct extra pus de șofer: ${v.extra === "LA CERERE" ? "la cerere" : "recuperare"}">ex</span>` : ""), "Obs.": v ? esc(OBS[v.obs] || v.obs || "") : "",
         "Șofer": esc(sofer), "Mașina": v ? esc([v.s.vehicle_brand, v.s.vehicle_plate].filter(Boolean).join(" ")) : "",
         "GPS telefon": v ? gps : ""
       };
@@ -15424,20 +15424,22 @@ function rrAfiseaza(){
 // ════════ v11.07 (cerut de Ovidiu, 05.12): + VIZITĂ EXTRA din Verificare rute ════════
 // Șoferul a fost la un punct din altă zi și a uitat să-l pună ca punct extra → îl adaugi tu pe ruta aleasă (Recuperare / La cerere).
 // Se scrie în visit_logs ca la telefon (extra = motivul), cu adaugat_admin = true. Recuperarea se socotește la săptămâna punctului.
-function rrExtraDeschide(){
+let RRX_ED = null;   // v11.09: vizita extra (✎ admin) pe care o corectezi
+function rrExtraDeschide(idEd){
   if(!RR_GATA){ toast("Se încarcă rutele…", true); return; }
+  const E = idEd ? RR.vis.find(x => x.id === idEd && x.adaugat_admin) : null; RRX_ED = E ? E.id : null;
   const W = +$("rr-sapt").value || sCod(today()), zi = $("rr-zi").value, ms = $("rr-masina").value, sf = $("rr-sofer").value;
   const zn = d => RR_ZI_S[RR_ZI_N[new Date(d + "T12:00:00").getDay()]] || "";
   const S = RR.sess.filter(x => rrSapt(x.session_date) === W).sort((a, b) => String(a.session_date).localeCompare(b.session_date) || String(a.created_at).localeCompare(b.created_at));
   if(!S.length){ toast("Nicio rută în săptămâna aleasă", true); return; }
   const pot = S.filter(x => (!zi || RR_ZI_N[new Date(x.session_date + "T12:00:00").getDay()] === zi) && (!ms || x.vehicle_plate === ms) && (!sf || x.driver1 === sf || x.driver2 === sf));
-  const ales = pot.length === 1 ? pot[0].id : (RR_SID || "");
+  const ales = E ? E.session_id : pot.length === 1 ? pot[0].id : (RR_SID || "");
   const optS = '<option value="">— alege ruta —</option>' + S.map(x => `<option value="${x.id}"${x.id === ales ? " selected" : ""}>${zn(x.session_date)} ${fmtD(x.session_date)} · ${esc(x.vehicle_plate || "")} · ${esc([x.driver1, x.driver2].filter(Boolean).join(" + "))}${x.last_masina ? " · " + esc(x.last_masina) : ""}${x.last_ziua ? " (" + esc(x.last_ziua) + ")" : ""}</option>`).join("");
   const act = RR.cl.filter(c => c.status === "ACTIV" && c.client_key).sort((a, b) => String(a.client).localeCompare(b.client) || String(a.client_key).localeCompare(b.client_key));
   let md = document.getElementById("mod-rrx");
   if(!md){ md = document.createElement("div"); md.id = "mod-rrx"; md.className = "modal";
     md.innerHTML = `<div class="box" style="max-width:640px"><h3 class="lux-cap cap-mut">+ Vizită extra pe rută</h3><div id="rrx-corp"></div>
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn sec" onclick="closeModal('mod-rrx')">Renunță</button><button class="btn" onclick="rrExtraSalveaza()">Salvează vizita</button></div></div>`;
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn danger" id="rrx-del" style="margin-right:auto" onclick="closeModal('mod-rrx');rrExtraSterge(RRX_ED)">Șterge vizita</button><button class="btn sec" onclick="closeModal('mod-rrx')">Renunță</button><button class="btn" onclick="rrExtraSalveaza()">Salvează vizita</button></div></div>`;
     md.addEventListener("mousedown", e => { if(e.target === md) closeModal("mod-rrx"); });
     document.body.appendChild(md); feFereastra(md, () => closeModal("mod-rrx")); }
   $("rrx-corp").innerHTML = `<p class="muted" style="margin:0 0 10px;font-size:12.5px">Pentru un punct la care șoferii au fost (ex. după GPS), dar nu l-au trecut în aplicație. Ziua și traseul punctului nu se schimbă.</p>
@@ -15450,6 +15452,12 @@ function rrExtraDeschide(){
       <button type="button" class="rrx-m" data-v="LA CERERE" onclick="rrExtraMot(this)"><b>La cerere</b><span>în plus — servisarea lui rămâne de făcut</span></button></div>
     <div style="display:flex;gap:10px;margin-top:8px"><div style="flex:1"><label>Sosire (ora)</label><input type="time" id="rrx-sos" style="width:100%"></div><div style="flex:1"><label>Plecare (ora)</label><input type="time" id="rrx-ple" style="width:100%"></div></div>
     <label style="margin-top:8px;display:block">Observație (opțional)</label><input id="rrx-obs" style="width:100%" placeholder="ex. văzut pe GPS, uitat ca punct extra">`;
+  $("rrx-del").style.display = E ? "" : "none";
+  if(E){ const c = RR.cl.find(x => x.client_key === E.client_key) || {}, hm2 = t => t ? new Date(t).toTimeString().slice(0, 5) : "";
+    $("rrx-pct").value = `${E.client_key} · ${c.client || E.client_name || ""} · ${c.localitate || ""}, ${c.locatie || ""} · ${c.ziua || ""} ${c.masina || ""} · ${c.frecventa || ""}`;
+    $("rrx-sos").value = hm2(E.arrive_time); $("rrx-ple").value = hm2(E.leave_time); $("rrx-obs").value = E.obs || "";
+    const b = document.querySelector(`#rrx-mot .rrx-m[data-v="${E.extra === "LA CERERE" ? "LA CERERE" : "RECUPERARE"}"]`); if(b) rrExtraMot(b); }
+  md.querySelector(".lux-cap").firstChild.textContent = E ? "✎ Corectează vizita extra" : "+ Vizită extra pe rută";
   md.classList.add("on"); setTimeout(() => $("rrx-pct").focus(), 50);
 }
 function rrExtraMot(b){ document.querySelectorAll("#rrx-mot .rrx-m").forEach(x => x.classList.toggle("on", x === b)); $("rrx-mot").dataset.v = b.dataset.v; }
@@ -15463,13 +15471,14 @@ async function rrExtraSalveaza(){
   const mot = $("rrx-mot").dataset.v || "RECUPERARE", hs = $("rrx-sos").value, hp = $("rrx-ple").value;
   if(!hs){ toast("Scrie ora sosirii", true); $("rrx-sos").focus(); return; }
   if(hp && hp < hs){ toast("Ora plecării e înaintea sosirii", true); return; }
-  if(RR.vis.some(v => v.session_id === sid && v.client_key === c.client_key)){ toast("Punctul are deja o vizită pe ruta asta", true); return; }
+  if(RR.vis.some(v => v.session_id === sid && v.client_key === c.client_key && v.id !== RRX_ED)){ toast("Punctul are deja o vizită pe ruta asta", true); return; }
   const ts = h => h ? new Date(s.session_date + "T" + h + ":00").toISOString() : null;
   const rec = { session_id: sid, client_id: rrKey(c), client_key: c.client_key, client_name: c.client, localitate: [c.localitate, c.locatie].filter(Boolean).join(", "),
     arrive_time: ts(hs), leave_time: ts(hp || hs), lat: c.lat ?? null, lon: c.lon ?? null, extra: mot, adaugat_admin: true, obs: ($("rrx-obs").value || "").trim() || null, updated_at: new Date().toISOString() };
-  const { data, error } = await db.from("visit_logs").insert(rec).select("*").single();
+  const q = RRX_ED ? db.from("visit_logs").update(rec).eq("id", RRX_ED).eq("adaugat_admin", true) : db.from("visit_logs").insert(rec);
+  const { data, error } = await q.select("*").single();
   if(error){ toast("Vizita nu s-a salvat: " + error.message, true); return; }
-  RR.vis.push(data); closeModal("mod-rrx"); rrAfiseaza();
+  if(RRX_ED) RR.vis = RR.vis.filter(x => x.id !== RRX_ED); RR.vis.push(data); closeModal("mod-rrx"); rrAfiseaza();
   toast(`Vizită extra (${mot === "RECUPERARE" ? "recuperare" : "la cerere"}): ${c.client_key} · ${c.client} pe ruta din ${fmtD(s.session_date)}` + (mot === "RECUPERARE" ? " — se socotește la săptămâna punctului" : ""));
 }
 async function rrExtraSterge(id){
