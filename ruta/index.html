@@ -1116,7 +1116,7 @@ let dayStart = {}; // {brand, plate, kmStart, driver1, driver2, startTime}
 let lastRouteRows = [];
 
 // --- Șofer EE: aplicatia ruleaza in fila „Rută” (../sofer/), care trimite datele zilei ---
-const EE_RUTA_VERSION = 'v59'; // aceeasi cu VERSIUNE din sw.js; Șofer EE o arata langa rotita
+const EE_RUTA_VERSION = 'v60'; // aceeasi cu VERSIUNE din sw.js; Șofer EE o arata langa rotita
 const SOFER_MODE = new URLSearchParams(location.search).get('sofer') === '1';
 let multiZile = null;   // mai multe zile bifate (ruta complementara), altfel null
 let multiTrasee = null; // mai multe trasee bifate, altfel null
@@ -3693,7 +3693,7 @@ function cardHtml(r, orderNum, historyInfo){
       <div class="client card-name-toggle${r.cartela ? ' cartela-name' : ''}">${escapeHtml(r.client)}${r.cartela ? ' <span class="cartela-badge" data-detail="NECESITĂ CARTELĂ">📇</span>' : ''} <span class="collapse-arrow">${open ? '▲' : '▼'}</span></div>
       <a class="nav-icon-btn ${hasCoords?'':'disabled'}" href="${hasCoords? mapsUrl(r.lat,r.lon):'#'}" target="_blank" rel="noopener" aria-label="Navigare"><svg viewBox="0 0 24 24" width="18" height="18" fill="#1a0f04"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></a>
     </div>`;
-  const ex = r.clientKey && EXTRA[r.clientKey], nt = r.clientKey && !ex && extraNote[r.clientKey];   // v42
+  const ex = r.clientKey && EXTRA[r.clientKey], nt0 = r.clientKey && !ex && extraNote[r.clientKey], nt = nt0 && extraNotaValida(nt0, r.frecventa) ? nt0 : null;   // v42; v60
   const exHtml = ex ? `<div class="extra-badge">EXTRA · ${ex === 'RECUPERARE' ? 'recuperare' : 'la cerere'}${r.ziua ? ' (' + escapeHtml(r.ziua) + (r.masina ? ', ' + escapeHtml(r.masina) : '') + ')' : ''}</div>${!v ? `<span class="extra-scoate" data-cod="${escapeHtml(r.clientKey)}">scoate din ruta de azi</span>` : ''}`
     : nt ? `<div class="extra-nota">ℹ Făcut ${escapeHtml(nt.zi)} de ${escapeHtml(nt.de)} · ${nt.extra === 'RECUPERARE' ? 'recuperare' : 'la cerere'}</div>` : '';
   return `
@@ -4017,10 +4017,18 @@ function extraDeschide(){
   });
 }
 // vizitele extra: cele de azi ale mele (refac EXTRA după reinstalare / alt telefon) și cele din ultimele 7 zile (nota de pe ruta obișnuită)
+function extraNotaValida(n, frecv){   // v60
+  const azi = eeAziIso(), zile = Math.round((new Date(azi + 'T12:00:00') - new Date(n.iso + 'T12:00:00')) / 864e5), f = String(frecv || '').replace(/\s+/g, '').toUpperCase();
+  if(n.extra !== 'RECUPERARE') return zile <= 7;
+  if(/^1\/LUNA/.test(f)) return n.iso.slice(0, 7) === azi.slice(0, 7);
+  if(/^2\/LUNA/.test(f)) return zile <= 14;
+  return zile <= 7;
+}
 async function extraIncarca(){
   if(!sb || !dayStart.driver1) return;
   try{
-    const azi = eeAziIso(), d7 = new Date(); d7.setDate(d7.getDate() - 7);
+    // v60 (cerut de Ovidiu, 05.12): nota „Făcut …” stă cât acoperă servisarea — 7 zile (săptămânal), 14 zile (2/Lună), până la sfârșitul lunii (1/Lună)
+    const azi = eeAziIso(), d7 = new Date(); d7.setDate(Math.min(d7.getDate() - 14, 1));   // cel mai devreme dintre: acum 14 zile și 1 ale lunii
     const de = d7.getFullYear() + '-' + String(d7.getMonth()+1).padStart(2,'0') + '-' + String(d7.getDate()).padStart(2,'0');
     const { data: ses, error } = await sb.from('route_sessions').select('id,session_date,driver1,driver2').gte('session_date', de).lte('session_date', azi);
     if(error) throw error;
