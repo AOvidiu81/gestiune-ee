@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.07</span>
+  <span class="ver">v11.08</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -15445,17 +15445,22 @@ function rrExtraDeschide(){
     <label style="margin-top:8px;display:block">Punctul (scrie codul, clientul sau localitatea)</label><input id="rrx-pct" list="rrx-dl" style="width:100%" placeholder="ex. TRANS GAZ SIMERIA sau C191-VI">
     <datalist id="rrx-dl">${act.map(c => `<option value="${esc(c.client_key)} · ${esc(c.client)} · ${esc(c.localitate || "")}, ${esc(c.locatie || "")} · ${esc(c.ziua || "")} ${esc(c.masina || "")} · ${esc(c.frecventa || "")}">`).join("")}</datalist>
     <label style="margin-top:8px;display:block">Motivul</label>
-    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px"><label style="font-weight:400"><input type="radio" name="rrx-mot" value="RECUPERARE" checked> <b>Recuperare</b> — servisarea lui obișnuită, făcută în altă zi (se socotește făcută)</label>
-      <label style="font-weight:400"><input type="radio" name="rrx-mot" value="LA CERERE"> <b>La cerere</b> — în plus (servisarea lui rămâne de făcut)</label></div>
+    <div id="rrx-mot" data-v="RECUPERARE" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button type="button" class="rrx-m on" data-v="RECUPERARE" onclick="rrExtraMot(this)"><b>Recuperare</b><span>servisarea lui obișnuită, făcută în altă zi — se socotește făcută</span></button>
+      <button type="button" class="rrx-m" data-v="LA CERERE" onclick="rrExtraMot(this)"><b>La cerere</b><span>în plus — servisarea lui rămâne de făcut</span></button></div>
     <div style="display:flex;gap:10px;margin-top:8px"><div style="flex:1"><label>Sosire (ora)</label><input type="time" id="rrx-sos" style="width:100%"></div><div style="flex:1"><label>Plecare (ora)</label><input type="time" id="rrx-ple" style="width:100%"></div></div>
     <label style="margin-top:8px;display:block">Observație (opțional)</label><input id="rrx-obs" style="width:100%" placeholder="ex. văzut pe GPS, uitat ca punct extra">`;
   md.classList.add("on"); setTimeout(() => $("rrx-pct").focus(), 50);
 }
+function rrExtraMot(b){ document.querySelectorAll("#rrx-mot .rrx-m").forEach(x => x.classList.toggle("on", x === b)); $("rrx-mot").dataset.v = b.dataset.v; }
+(() => { const st = document.createElement("style"); st.textContent = `.rrx-m{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:9px 12px;border:1.5px solid var(--bd);border-radius:10px;background:var(--card,#fff);color:var(--tx);cursor:pointer;font:inherit;font-size:13px}
+.rrx-m span{font-size:11.5px;color:var(--mut);line-height:1.3}.rrx-m:hover{border-color:#7FA6D6}.rrx-m.on{border-color:#1F4E79;background:#E8F0FA;box-shadow:inset 0 0 0 1px #1F4E79}.rrx-m.on b{color:#1F4E79}
+:root[data-tema="inchis"] .rrx-m.on{background:#1C2E4A;border-color:#7FB3E0}:root[data-tema="inchis"] .rrx-m.on b{color:#9cc3ec}`; document.head.appendChild(st); })();
 async function rrExtraSalveaza(){
   const sid = $("rrx-ses").value, s = RR.sess.find(x => x.id === sid); if(!s){ toast("Alege ruta", true); return; }
   const cod = String($("rrx-pct").value || "").split("·")[0].trim().toUpperCase(), c = RR.cl.find(x => String(x.client_key || "").toUpperCase() === cod);
   if(!c){ toast("Alege punctul din listă (începe cu codul, ex. C191-VI)", true); $("rrx-pct").focus(); return; }
-  const mot = (document.querySelector('input[name="rrx-mot"]:checked') || {}).value || "RECUPERARE", hs = $("rrx-sos").value, hp = $("rrx-ple").value;
+  const mot = $("rrx-mot").dataset.v || "RECUPERARE", hs = $("rrx-sos").value, hp = $("rrx-ple").value;
   if(!hs){ toast("Scrie ora sosirii", true); $("rrx-sos").focus(); return; }
   if(hp && hp < hs){ toast("Ora plecării e înaintea sosirii", true); return; }
   if(RR.vis.some(v => v.session_id === sid && v.client_key === c.client_key)){ toast("Punctul are deja o vizită pe ruta asta", true); return; }
