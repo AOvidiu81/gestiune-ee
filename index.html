@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.12</span>
+  <span class="ver">v11.13</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8498,7 +8498,7 @@ function ofRand(r){
   const d = document.createElement("div"); d.className = "ofr";
   const act = OF.C.filter(c => c.activ || c.cheie === r.cat);
   if(r.pc) d.dataset.pc = JSON.stringify(r.pc);   // v11.10: rând ales cu „+ Produs din catalog”; r.cat = rând vechi din Catalogul de ofertă
-  d.innerHTML = (r.pc ? `<div><label>Din catalog</label><button type="button" class="btn sm sec r-pcb" style="width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left" title="Schimbă produsul: ${esc(ofpEt(r.pc))}">🧩 ${esc(ofpEt(r.pc))}</button></div>`
+  d.innerHTML = (r.pc ? `<div><label>Din catalog</label><button type="button" class="btn sm sec r-pcb" style="width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left" title="Clic = modifici produsul (tip, accesorii, model, poze, textul). Prețul rămâne. — ${esc(ofpEt(r.pc))}">✎ ${esc(ofpEt(r.pc))}</button></div>`
     : r.cat ? `<div><label>Din catalogul vechi</label><select class="r-cat"><option value="">— alt produs (scris de mână) —</option>${act.map(c => `<option value="${esc(c.cheie)}" ${c.cheie === r.cat ? "selected" : ""}>${esc(c.nume)}</option>`).join("")}</select></div>`
     : `<div><label>Din catalog</label><div class="muted" style="font-size:12.5px;padding:8px 2px">— scris de mână —</div></div>`) + `
     <div><label>Cum apare în ofertă</label><input class="r-nume" value="${esc(r.nume || "")}"></div>
@@ -8668,7 +8668,10 @@ function ofpGata(){
   if(!OFP.pozeAtinse && !(pc.poze || []).length) pc.poze = ofpPozeImpl(pc);
   const nume = faraDiac(($("ofpc-nume") || {}).value || "").trim() || ofpNume(pc);
   if(OFP.d){ if(!OFP.d.isConnected){ toast("Rândul nu mai e în ofertă", true); return; }
-    OFP.d.dataset.pc = JSON.stringify(pc); OFP.d.querySelector(".r-nume").value = nume; const b = OFP.d.querySelector(".r-pcb"); if(b){ b.textContent = "🧩 " + ofpEt(pc); b.title = "Schimbă produsul: " + ofpEt(pc); } }
+    // v11.13: variantele aceluiași produs (rânduri cu același produs și același text) se schimbă toate odată
+    const L = [...$("of-rd").children].filter(x => x === OFP.d || (x.dataset.pc === OFP.sig0 && x.querySelector(".r-nume").value === OFP.nume0));
+    L.forEach(x => { x.dataset.pc = JSON.stringify(pc); x.querySelector(".r-nume").value = nume; const b = x.querySelector(".r-pcb"); if(b){ b.textContent = "✎ " + ofpEt(pc); b.title = "Clic = modifici produsul (tip, accesorii, model, poze, textul). Prețul rămâne. — " + ofpEt(pc); } });
+    if(L.length > 1) toast("Am schimbat produsul pe toate cele " + L.length + " variante"); }
   else { ofpVarCit(); const V = OFP.V.filter(v => v.buc !== "" || v.pret !== "" || v.fr); (V.length ? V : [OFP.V[0] || {}]).forEach(v => ofRand({ pc: JSON.parse(JSON.stringify(pc)), nume, um: ofpUm(pc), buc: +v.buc || "", pret: v.pret === "" || v.pret == null ? null : Math.round(+v.pret * 100) / 100, pe: v.pe || "zi", frecventa: v.fr || "" })); }
   document.getElementById("mod-ofpc")?.remove(); OFP.numeScris = null; ofSuma();
 }
