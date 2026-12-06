@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.09</span>
+  <span class="ver">v11.10</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8462,7 +8462,7 @@ function ofForm(id, copie){
       <div class="d2"><label>Titlul de sub „OFERTA” <span class="muted" style="text-transform:none">(gol = se pune singur)</span></label><input id="of-titlu" value="${esc(k.titlu || "")}" placeholder="ex. TOALETE ECOLOGICE / PRODUSE"></div>
       <div class="d2"><label>Locația</label><input id="of-loc" value="${esc(k.locatia || "")}" placeholder="ex. Deva / HD"></div></div>
     <h4>2. Produse și prețuri <span class="muted" style="text-transform:none;font-weight:400">(același produs pe mai multe rânduri = variante, ex. 1 / 2 / 3 servisări pe săptămână)</span></h4>
-    <div id="of-rd"></div><button type="button" class="btn sm sec" onclick="ofRand({})">+ Produs</button>
+    <div id="of-rd"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" onclick="ofpDeschide()" title="Alegi pe pași: categoria → tipul, accesoriile și modelul → pozele → prețul (datele și pozele vin din Stoc → Catalog produse)">🧩 + Produs din catalog</button><button type="button" class="btn sm sec" onclick="ofRand({})" title="Un rând scris de mână, fără fișă din catalog (fără poză și date tehnice)">+ Rând scris de mână</button></div>
     <div class="ofg" style="margin-top:10px"><div><label>Perioada — nr. zile</label><input id="of-zile" type="number" min="0" value="${esc(k.zile || "")}" placeholder="ex. 365" oninput="ofSuma()"></div>
       <div style="align-self:end"><label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px;cursor:pointer"><input type="checkbox" id="of-tot" ${k.arata_total ? "checked" : ""} style="width:16px;height:16px;margin:0"> scrie valoarea totală (zile × buc. × preț)</label></div>
       <div class="d2 muted" id="of-suma" style="align-self:end;font-size:13px"></div>
@@ -8491,27 +8491,181 @@ function ofForm(id, copie){
       <div style="flex:0"><button class="btn sec" onclick="ofSalveaza(false)">💾 Salvează</button></div>
       <div style="flex:0"><button class="btn" onclick="ofSalveaza(true)">📄 Salvează și vezi PDF</button></div></div></div>`;
   document.body.appendChild(w); feFereastra(w);
-  (k.randuri && k.randuri.length ? k.randuri : [{}]).forEach(ofRand); ofSuma();
+  (k.randuri || []).forEach(ofRand); ofSuma();
+  try{ if(!CAT.incarcat) catDate(); }catch(e){}
 }
 function ofRand(r){
   const d = document.createElement("div"); d.className = "ofr";
   const act = OF.C.filter(c => c.activ || c.cheie === r.cat);
-  d.innerHTML = `<div><label>Din catalog</label><select class="r-cat"><option value="">— alt produs (scris de mână) —</option>${act.map(c => `<option value="${esc(c.cheie)}" ${c.cheie === r.cat ? "selected" : ""}>${esc(c.nume)}</option>`).join("")}</select></div>
+  if(r.pc) d.dataset.pc = JSON.stringify(r.pc);   // v11.10: rând ales cu „+ Produs din catalog”; r.cat = rând vechi din Catalogul de ofertă
+  d.innerHTML = (r.pc ? `<div><label>Din catalog</label><button type="button" class="btn sm sec r-pcb" style="width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left" title="Schimbă produsul: ${esc(ofpEt(r.pc))}">🧩 ${esc(ofpEt(r.pc))}</button></div>`
+    : r.cat ? `<div><label>Din catalogul vechi</label><select class="r-cat"><option value="">— alt produs (scris de mână) —</option>${act.map(c => `<option value="${esc(c.cheie)}" ${c.cheie === r.cat ? "selected" : ""}>${esc(c.nume)}</option>`).join("")}</select></div>`
+    : `<div><label>Din catalog</label><div class="muted" style="font-size:12.5px;padding:8px 2px">— scris de mână —</div></div>`) + `
     <div><label>Cum apare în ofertă</label><input class="r-nume" value="${esc(r.nume || "")}"></div>
     <div><label>Buc.</label><input class="r-buc" type="number" min="0" value="${esc(r.buc || "")}"></div>
     <div><label>Preț (lei)</label><input class="r-pret" type="number" step="0.01" min="0" value="${r.pret ?? ""}"></div>
     <div><label>pe</label><select class="r-pe"><option value="zi">zi / buc.</option><option value="luna" ${r.pe === "luna" ? "selected" : ""}>lună / buc.</option><option value="eveniment" ${r.pe === "eveniment" ? "selected" : ""}>eveniment / buc.</option><option value="buc" ${r.pe === "buc" ? "selected" : ""}>bucată (o dată)</option></select></div>
     <div><label>Servisare</label><select class="r-fr"><option value="">—</option>${OF_FRL.map(f => `<option ${f === r.frecventa ? "selected" : ""}>${f}</option>`).join("")}</select></div>
     <button type="button" class="btn sm sec" title="Scoate rândul">✕</button>`;
-  const cs = d.querySelector(".r-cat");
-  cs.onchange = () => { const c = ofCat(cs.value); if(!c) return; d.querySelector(".r-nume").value = c.nume; if(c.pret != null && d.querySelector(".r-pret").value === "") d.querySelector(".r-pret").value = c.pret; ofSuma(); };
+  const cs = d.querySelector(".r-cat"), pb = d.querySelector(".r-pcb"); if(pb) pb.onclick = () => ofpDeschide(d);
+  if(cs) cs.onchange = () => { const c = ofCat(cs.value); if(!c) return; d.querySelector(".r-nume").value = c.nume; if(c.pret != null && d.querySelector(".r-pret").value === "") d.querySelector(".r-pret").value = c.pret; ofSuma(); };
   d.querySelectorAll("input,select").forEach(i => i.addEventListener("input", ofSuma));
-  d.querySelector("button").onclick = () => { d.remove(); ofSuma(); }; $("of-rd").appendChild(d);
+  d.querySelector('button[title="Scoate rândul"]').onclick = () => { d.remove(); ofSuma(); }; $("of-rd").appendChild(d);
+}
+// ══ v11.10 (cerut de Ovidiu, 06.12): „+ Produs din catalog” — pașii: 1 categorie → 2 tip + accesorii + model → 3 poze → 4 preț.
+// Datele (caracteristici „în ofertă”, descriere) și pozele vin din Stoc → Catalog produse; textul ofertei se compune singur din alegere.
+// Accesoriile NU au preț separat: prețul de chirie e final, pe combinație. Rândul din ofertă ține alegerea în r.pc = { cat, tip, mod, acc[], poze[] }.
+// Ofertele vechi (rânduri legate de Catalogul de ofertă, r.cat) se deschid și se tipăresc la fel ca înainte.
+const OFP_ACC = { "DOZATOR SAPUN": "dozator de sapun lichid", "DISPENSER PROSOP TIP Z": "dispenser de prosoape tip Z", "DISPENCER PROSOP TIP Z": "dispenser de prosoape tip Z",
+  "DISPENCER HARTIE IG. JUMBO": "dispenser de hartie igienica Jumbo", "DISPENSER HARTIE IG. JUMBO": "dispenser de hartie igienica Jumbo", "LAVOAR INTERIOR": "lavoar interior", "SPALATOR": "spalator",
+  "AER CONDITIONAT": "aer conditionat", "RADIATOR INCALZIRE": "radiator de incalzire", "BOILER APA CALDA": "boiler de apa calda", "CLEME PRINDERE": "cleme de prindere", "TALPA SUSTINERE": "talpi de sustinere" };
+const OFP = { pc: null, d: null, pas: 1, V: [] };
+const ofGrup = r => r.cat || ("_" + r.nume);
+const ofpLI = t => /LAVOAR INT/i.test(t || "");
+const ofpV = id => { const r = id ? catNom(id) : null; return r ? r.valoare : ""; };
+const ofpUm = pc => /^(GARD|CORDON)$/i.test(ofpV(pc.cat)) ? "ML" : "Bucata";
+const ofpSigPret = pc => [pc.cat, pc.tip || "", (pc.acc || []).slice().sort().join("+")].join("|");   // prețul ține de tip + accesorii, nu de model
+const ofpEt = pc => [ofpV(pc.cat), ofpV(pc.tip), ofpV(pc.mod)].filter(Boolean).join(" · ") + ((pc.acc || []).length ? " + " + pc.acc.length + " acc." : "");
+function ofpNume(pc){
+  const C = ofpV(pc.cat), T = ofpV(pc.tip), Mo = ofpV(pc.mod); if(!C) return "";
+  const lo = s => faraDiac(s).toLowerCase(), cu = [];
+  let baza;
+  if(/^TOALET/i.test(C)){
+    if(/HANDY/i.test(T) || /DIZAB/i.test(Mo)) baza = "Toaleta ecologica pentru persoane cu dizabilitati";
+    else baza = "Toaleta ecologica";
+    if(ofpLI(T)) cu.push("lavoar interior");
+  } else baza = lo(C).charAt(0).toUpperCase() + lo(C).slice(1) + (T && !/^STANDARD$/i.test(T) ? " " + lo(T) : "") + (Mo && !/^(STANDARD|FARA MODEL)$/i.test(Mo) && lo(Mo) !== lo(T) ? " " + faraDiac(Mo) : "");
+  (pc.acc || []).forEach(a => cu.push(OFP_ACC[a.toUpperCase()] || lo(a)));
+  if(!cu.length) return baza + (/^Toaleta ecologica$/.test(baza) ? " simpla" : "");
+  return baza + " cu " + (cu.length === 1 ? cu[0] : cu.slice(0, -1).join(", ") + " si " + cu[cu.length - 1]);
+}
+// ce scrie în ofertă despre rândul ales din catalog (ca intrarea din Catalogul de ofertă, pentru PDF și fișă)
+function ofRC(r){
+  if(!r) return null; if(!r.pc) return ofCat(r.cat);
+  const pc = r.pc, c = catNom(pc.cat), t = pc.tip ? catNom(pc.tip) : null, m = pc.mod ? catNom(pc.mod) : null;
+  const o = { nume: r.nume, produs: c ? c.valoare : "", tip: t ? t.valoare : "", model: m && !/^FARA MODEL$/i.test(m.valoare) ? m.valoare : "", um: ofpUm(pc) };
+  if(c && CAT.incarcat){ const P = catPentruOferta((m || t || c).id);
+    if(P){ const L = P.caracteristici.filter(x => !/^nu$/i.test(String(x.valoare).trim())).map(x => /^da$/i.test(String(x.valoare).trim()) ? x.nume : x.nume + ": " + x.valoare); if(L.length) o.dotari = L.join("\n"); }
+    const own = x => { const f = x && CAT.fise[x.id]; return f && f.descriere ? f.descriere.trim() : ""; };
+    const ds = [own(m), own(t)].filter(Boolean), dd = ds.length ? ds.join("\n") : ((catDescriere(m || t || c) || {}).v || "");
+    if(dd) o.descriere = faraDiac(dd); }
+  return o;
+}
+function ofpPozeImpl(pc){
+  const L = [], ad = i => { if(i && !L.includes(i.id) && L.length < 3) L.push(i.id); };
+  if(pc.mod) ad(catPrinc(pc.mod)); if(pc.tip) ad(catPrinc(pc.tip));
+  if(!L.length){ const o = catPozaOferta(pc.mod || pc.tip || pc.cat); if(o) ad(o.img); }
+  return L;
+}
+function ofpUltim(pc){ const s = ofpSigPret(pc);
+  for(const o of OF.L){ const r = ((o.continut || {}).randuri || []).find(r => r.pc && ofpSigPret(r.pc) === s && r.pret != null); if(r) return { o, r }; } return null; }
+function ofpDeschide(d){
+  const pc0 = d && d.dataset.pc ? JSON.parse(d.dataset.pc) : null;
+  OFP.d = d || null; OFP.pc = pc0 ? JSON.parse(JSON.stringify(pc0)) : { cat: null, tip: null, mod: null, acc: [], poze: [] };
+  OFP.nume0 = d ? d.querySelector(".r-nume").value : ""; OFP.sig0 = pc0 ? JSON.stringify(pc0) : ""; OFP.pozeAtinse = !!pc0;
+  OFP.pas = pc0 ? 2 : 1; OFP.V = [{ buc: "", pret: "", pe: "zi", fr: "" }];
+  document.getElementById("mod-ofpc")?.remove();
+  const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-ofpc";
+  w.innerHTML = `<div class="box" style="max-width:920px"><h3 class="lux-cap cap-mut">🧩 ${d ? "Schimbă produsul din ofertă" : "Produs din catalog"}</h3>
+    <style>#mod-ofpc .ofp-st{display:flex;gap:6px;margin:4px 0 14px;flex-wrap:wrap}#mod-ofpc .ofp-st button{flex:1;min-width:150px;border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:8px 10px;font-weight:700;font-size:13px;color:var(--mut);cursor:pointer;text-align:left}
+      #mod-ofpc .ofp-st button.on{border-color:#1a5fb4;color:#1a5fb4;background:rgba(26,95,180,.07)}#mod-ofpc .ofp-st button.ok{color:var(--tx)}#mod-ofpc .ofp-st button:disabled{opacity:.45;cursor:default}
+      #mod-ofpc .ofp-st small{display:block;font-weight:400;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #mod-ofpc .ofp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+      #mod-ofpc .ofp-t{display:flex;align-items:center;gap:10px;border:1.5px solid var(--bd);background:var(--card);border-radius:12px;padding:9px 10px;cursor:pointer;font-weight:700;font-size:13.5px;text-align:left;color:var(--tx)}
+      #mod-ofpc .ofp-t:hover{border-color:#8fb3e6}#mod-ofpc .ofp-t.on{border-color:#1a5fb4;background:rgba(26,95,180,.08);box-shadow:0 0 0 2px rgba(26,95,180,.15)}
+      #mod-ofpc h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}#mod-ofpc h4:first-child{margin-top:0}
+      #mod-ofpc .ofp-a{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--bd);border-radius:999px;padding:6px 12px;margin:0 6px 6px 0;cursor:pointer;text-transform:none;font-size:13.5px}
+      #mod-ofpc .ofp-a.on{border-color:#2E8B3C;background:rgba(46,139,60,.08)}#mod-ofpc .ofp-a input{width:16px;height:16px;margin:0}
+      #mod-ofpc .ofp-nm{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px dashed var(--bd);font-size:14px}
+      #mod-ofpc .ofp-p{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+      #mod-ofpc .ofp-i{position:relative;border:2px solid var(--bd);border-radius:12px;padding:6px;cursor:pointer;background:#fff;text-align:center}
+      #mod-ofpc .ofp-i img{width:100%;height:130px;object-fit:contain;display:block}#mod-ofpc .ofp-i.on{border-color:#1a5fb4;box-shadow:0 0 0 2px rgba(26,95,180,.2)}
+      #mod-ofpc .ofp-i .n{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;background:#1a5fb4;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+      #mod-ofpc .ofp-i .tt{font-size:11.5px;color:#556;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #mod-ofpc .ofp-v{display:grid;grid-template-columns:80px 110px 130px 130px 34px;gap:8px;align-items:end;margin-bottom:6px}#mod-ofpc .ofp-v label{font-size:11px;margin:0}</style>
+    <div id="ofpc-st"></div><div id="ofpc-c" style="min-height:220px"><p class="muted">Se încarcă Catalogul produse…</p></div>
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Renunță</button></div><div style="flex:1"></div>
+      <div style="flex:0"><button class="btn sec" id="ofpc-in" onclick="ofpPas(OFP.pas - 1)">← Înapoi</button></div><div style="flex:0"><button class="btn" id="ofpc-ok" onclick="ofpPas(OFP.pas + 1)">Înainte →</button></div></div></div>`;
+  document.body.appendChild(w); feFereastra(w);
+  (CAT.incarcat ? Promise.resolve(true) : catDate()).then(ok => { if(!$("ofpc-c")) return; if(ok) ofpRender(); else $("ofpc-c").innerHTML = '<p class="muted">Catalogul produse nu s-a putut încărca.</p>'; });
+}
+function ofpPas(p){
+  const pc = OFP.pc, c = catNom(pc.cat);
+  if(p > 4) return ofpGata(); if(p < 1) p = 1;
+  if(p >= 2 && !c){ toast("Alege categoria", true); p = 1; }
+  if(p >= 3 && (NOM.model || []).some(x => x.parinte === c.valoare && !/PROPRI/i.test(x.valoare)) && !pc.tip){ toast("Alege tipul", true); p = 2; }
+  if(p === 3 && !OFP.pozeAtinse){ pc.poze = ofpPozeImpl(pc); }
+  OFP.pas = p; ofpRender();
+}
+function ofpRender(){
+  const pc = OFP.pc, c = catNom(pc.cat), el = $("ofpc-c"); if(!el) return;
+  const st = [["1. Categoria", ofpV(pc.cat)], ["2. Tip și accesorii", [ofpV(pc.tip), ofpV(pc.mod), (pc.acc || []).length ? "+" + pc.acc.length + " acc." : ""].filter(Boolean).join(" · ")],
+    ["3. Imagini", (pc.poze || []).length ? pc.poze.length + " poz" + (pc.poze.length === 1 ? "ă" : "e") : ""], ["4. " + (OFP.d ? "Textul" : "Preț și condiții"), ""]];
+  $("ofpc-st").innerHTML = '<div class="ofp-st">' + st.map((s, i) => `<button type="button" class="${OFP.pas === i + 1 ? "on" : s[1] ? "ok" : ""}" ${i && !c ? "disabled" : ""} onclick="ofpPas(${i + 1})">${s[0]}<small>${esc(s[1] || "—")}</small></button>`).join("") + "</div>";
+  $("ofpc-in").style.visibility = OFP.pas > 1 ? "" : "hidden"; $("ofpc-ok").textContent = OFP.pas < 4 ? "Înainte →" : OFP.d ? "✔ Actualizează produsul" : "✔ Adaugă în ofertă";
+  const nm = () => `<div class="ofp-nm">În ofertă apare: <b>${esc(ofpNume(pc))}</b></div>`;
+  let h = "";
+  if(OFP.pas === 1){
+    h = `<h4>Ce produs oferi?</h4><div class="ofp-g">` + (NOM.produs || []).filter(p => !/PROPRI/i.test(p.valoare)).map(p => `<button type="button" class="ofp-t${pc.cat === p.id ? " on" : ""}" onclick="ofpCat(${p.id})">${catThumb(p.id, "mare")}<span>${esc(p.valoare)}</span></button>`).join("") + "</div>";
+  } else if(OFP.pas === 2){
+    const tv = ofpV(pc.tip), T = (NOM.model || []).filter(x => x.parinte === c.valoare && !/PROPRI/i.test(x.valoare));
+    const M = (NOM.model_fizic || []).filter(x => x.parinte === c.valoare && (!tv || !(x.tipuri || []).length || x.tipuri.includes(tv)));
+    const A = (NOM.accesoriu || []).filter(x => x.parinte === c.valoare && !(ofpLI(tv) && ofpLI(x.valoare)));
+    if(T.length) h += `<h4>Tip</h4><div class="ofp-g">` + T.map(t => `<button type="button" class="ofp-t${pc.tip === t.id ? " on" : ""}" onclick="ofpTip(${t.id})">${catThumb(t.id)}<span>${esc(t.valoare)}</span></button>`).join("") + "</div>";
+    if(A.length) h += `<h4>Accesorii <span style="text-transform:none;letter-spacing:0;font-weight:400">(fără preț separat — intră în prețul final)</span></h4><div>` + A.map(a => { const on = (pc.acc || []).includes(a.valoare);
+      return `<label class="ofp-a${on ? " on" : ""}"><input type="checkbox" ${on ? "checked" : ""} onchange="ofpAcc('${escJs(a.valoare)}', this.checked)">${esc(OFP_ACC[a.valoare.toUpperCase()] || a.valoare.toLowerCase())}</label>`; }).join("") + "</div>";
+    if(M.length) h += `<h4>Model <span style="text-transform:none;letter-spacing:0;font-weight:400">(opțional — după el se propun pozele)</span></h4><div class="ofp-g"><button type="button" class="ofp-t${!pc.mod ? " on" : ""}" onclick="ofpMod(null)"><span class="ct-th gol">—</span><span>oricare</span></button>` +
+      M.map(m => `<button type="button" class="ofp-t${pc.mod === m.id ? " on" : ""}" onclick="ofpMod(${m.id})">${catThumb(m.id)}<span>${esc(m.valoare)}</span></button>`).join("") + "</div>";
+    if(!T.length && !A.length && !M.length) h += `<p class="muted">${esc(c.valoare)} n-are tipuri, modele sau accesorii — treci mai departe.</p>`;
+    h += nm();
+  } else if(OFP.pas === 3){
+    const noduri = [pc.mod, pc.tip, pc.cat, ...(NOM.accesoriu || []).filter(a => a.parinte === c.valoare && (pc.acc || []).includes(a.valoare)).map(a => a.id)].filter(Boolean);
+    const vaz = new Set(), L = []; noduri.forEach(id => catImg(id).forEach(i => { if(!vaz.has(i.id)){ vaz.add(i.id); L.push({ i, de: ofpV(id) }); } }));
+    h = `<h4>Bifează pozele din ofertă (max. 3) — poza 1 e cea mare, 2 și 3 vin mici sub ea</h4>`;
+    h += L.length ? `<div class="ofp-p">` + L.map(({ i, de }) => { const n = (pc.poze || []).indexOf(i.id) + 1;
+      return `<div class="ofp-i${n ? " on" : ""}" onclick="ofpPoza(${i.id})" title="${esc((i.titlu || "") + " — " + de)}">${n ? `<span class="n">${n}</span>` : ""}<img src="${esc(catSrc(i))}" alt=""><div class="tt">${esc(i.titlu || de)}${i.principala ? " ★" : ""}</div></div>`; }).join("") + "</div>"
+      : `<p class="muted">Produsul ales n-are poze în Catalog produse. Oferta iese fără poză — le poți pune din Stoc → Catalog produse.</p>`;
+    if(L.length) h += `<p class="muted" style="margin:10px 0 0;font-size:12.5px">Clic pe poză = o bifezi / o scoți. Ordinea bifării = ordinea din ofertă. Fără nicio poză bifată, produsul iese fără imagine.</p>`;
+  } else {
+    const nv = OFP.d && JSON.stringify(pc) === OFP.sig0 && OFP.nume0 ? OFP.nume0 : ofpNume(pc), u = !OFP.d ? ofpUltim(pc) : null;
+    h = `<h4>Cum apare în ofertă</h4><input id="ofpc-nume" value="${esc(OFP.numeScris != null && OFP.numeScris.sig === JSON.stringify(pc) ? OFP.numeScris.v : nv)}" style="width:100%" oninput="OFP.numeScris={sig:JSON.stringify(OFP.pc),v:this.value}">`;
+    if(!OFP.d){
+      h += `<h4>Preț <span style="text-transform:none;letter-spacing:0;font-weight:400">(prețul final al combinației; mai multe rânduri = variante, ex. 1 / 2 servisări pe săptămână)</span></h4><div id="ofpc-v"></div>
+        <button type="button" class="btn sm sec" onclick="ofpVarCit();OFP.V.push({buc:'',pret:'',pe:'zi',fr:''});ofpVar()">+ variantă</button>
+        ${u ? `<p class="muted" style="margin:10px 0 0;font-size:12.5px">Ultimul preț pentru combinația asta: <b>${ftBani(u.r.pret)} lei${OF_PE[u.r.pe] ? " / " + OF_PE[u.r.pe] : ""}</b>${u.r.frecventa ? ", servisare " + esc(u.r.frecventa) : ""} — ${esc(ofNr(u.o))}, ${esc(u.o.catre)} · <a href="#" onclick="ofpVarCit();OFP.V[0].pret=${u.r.pret};OFP.V[0].pe='${u.r.pe}';OFP.V[0].fr='${escJs(u.r.frecventa || "")}';ofpVar();return false">folosește</a></p>` : ""}`;
+    } else h += `<p class="muted" style="margin:10px 0 0;font-size:12.5px">Prețul, bucățile și servisarea rămân cele de pe rândul din ofertă.</p>`;
+  }
+  el.innerHTML = h; if(OFP.pas === 4 && !OFP.d) ofpVar();
+}
+function ofpVar(){ const el = $("ofpc-v"); if(!el) return;
+  el.innerHTML = OFP.V.map((v, i) => `<div class="ofp-v"><div><label>Buc.</label><input class="v-buc" type="number" min="0" value="${esc(v.buc)}"></div><div><label>Preț (lei)</label><input class="v-pret" type="number" step="0.01" min="0" value="${esc(v.pret)}"></div>
+    <div><label>pe</label><select class="v-pe"><option value="zi">zi / buc.</option><option value="luna" ${v.pe === "luna" ? "selected" : ""}>lună / buc.</option><option value="eveniment" ${v.pe === "eveniment" ? "selected" : ""}>eveniment / buc.</option><option value="buc" ${v.pe === "buc" ? "selected" : ""}>bucată (o dată)</option></select></div>
+    <div><label>Servisare</label><select class="v-fr"><option value="">—</option>${OF_FRL.map(f => `<option ${f === v.fr ? "selected" : ""}>${f}</option>`).join("")}</select></div>
+    <button type="button" class="btn sm sec" title="Scoate varianta" ${OFP.V.length < 2 ? "disabled" : ""} onclick="ofpVarCit();OFP.V.splice(${i},1);ofpVar()">✕</button></div>`).join(""); }
+function ofpVarCit(){ const el = $("ofpc-v"); if(!el) return; OFP.V = [...el.children].map(d => ({ buc: d.querySelector(".v-buc").value, pret: d.querySelector(".v-pret").value, pe: d.querySelector(".v-pe").value, fr: d.querySelector(".v-fr").value })); }
+function ofpCat(id){ const pc = OFP.pc; if(pc.cat !== id){ OFP.pc = { cat: id, tip: null, mod: null, acc: [], poze: [] }; OFP.pozeAtinse = false;
+    const T = (NOM.model || []).filter(x => x.parinte === ofpV(id) && !/PROPRI/i.test(x.valoare)); if(T.length === 1) OFP.pc.tip = T[0].id; }
+  ofpPas(2); }
+function ofpTip(id){ const pc = OFP.pc; pc.tip = id; const tv = ofpV(id);
+  if(pc.mod){ const m = catNom(pc.mod); if(m && (m.tipuri || []).length && !m.tipuri.includes(tv)) pc.mod = null; }
+  if(ofpLI(tv)) pc.acc = (pc.acc || []).filter(a => !ofpLI(a)); OFP.pozeAtinse = false; ofpRender(); }
+function ofpMod(id){ OFP.pc.mod = id; OFP.pozeAtinse = false; ofpRender(); }
+function ofpAcc(a, on){ const pc = OFP.pc; pc.acc = (pc.acc || []).filter(x => x !== a); if(on) pc.acc.push(a); ofpRender(); }
+function ofpPoza(iid){ const P = OFP.pc.poze = OFP.pc.poze || [], i = P.indexOf(iid); OFP.pozeAtinse = true;
+  if(i >= 0) P.splice(i, 1); else { if(P.length >= 3){ toast("Maxim 3 poze — scoate una întâi", true); return; } P.push(iid); } ofpRender(); }
+function ofpGata(){
+  const pc = OFP.pc; if(!catNom(pc.cat)){ toast("Alege categoria", true); return; }
+  if(!OFP.pozeAtinse && !(pc.poze || []).length) pc.poze = ofpPozeImpl(pc);
+  const nume = faraDiac(($("ofpc-nume") || {}).value || "").trim() || ofpNume(pc);
+  if(OFP.d){ if(!OFP.d.isConnected){ toast("Rândul nu mai e în ofertă", true); return; }
+    OFP.d.dataset.pc = JSON.stringify(pc); OFP.d.querySelector(".r-nume").value = nume; const b = OFP.d.querySelector(".r-pcb"); if(b){ b.textContent = "🧩 " + ofpEt(pc); b.title = "Schimbă produsul: " + ofpEt(pc); } }
+  else { ofpVarCit(); const V = OFP.V.filter(v => v.buc !== "" || v.pret !== "" || v.fr); (V.length ? V : [OFP.V[0] || {}]).forEach(v => ofRand({ pc: JSON.parse(JSON.stringify(pc)), nume, um: ofpUm(pc), buc: +v.buc || "", pret: v.pret === "" || v.pret == null ? null : Math.round(+v.pret * 100) / 100, pe: v.pe || "zi", frecventa: v.fr || "" })); }
+  document.getElementById("mod-ofpc")?.remove(); OFP.numeScris = null; ofSuma();
 }
 function ofCiteste(){
   const v = i => $(i).value.trim(), n = i => v(i) === "" ? null : Math.round(+v(i) * 100) / 100, sm = v("of-semn").split("|");
-  const randuri = [...$("of-rd").children].map(d => { const g = c => d.querySelector(c).value.trim(), cat = g(".r-cat"), c = ofCat(cat), p = g(".r-pret");
-    return { cat, nume: g(".r-nume") || (c ? c.nume : ""), um: c ? c.um : "Bucata", buc: +g(".r-buc") || null, pret: p === "" ? null : Math.round(+p * 100) / 100, pe: g(".r-pe"), frecventa: g(".r-fr") }; }).filter(r => r.nume);
+  const randuri = [...$("of-rd").children].map(d => { const g = c => (d.querySelector(c) || { value: "" }).value.trim(), cat = g(".r-cat"), pc = d.dataset.pc ? JSON.parse(d.dataset.pc) : null, c = pc ? null : ofCat(cat), p = g(".r-pret");
+    return { cat, ...(pc ? { pc } : {}), nume: g(".r-nume") || (c ? c.nume : pc ? ofpNume(pc) : ""), um: pc ? ofpUm(pc) : c ? c.um : "Bucata", buc: +g(".r-buc") || null, pret: p === "" ? null : Math.round(+p * 100) / 100, pe: g(".r-pe"), frecventa: g(".r-fr") }; }).filter(r => r.nume);
   return { titlu: v("of-titlu"), locatia: v("of-loc"), randuri, zile: +v("of-zile") || null, arata_total: $("of-tot").checked, sv_cerere: n("of-svc"), pret_ev: n("of-pev"), transport: n("of-tr"), transport_avans: $("of-trav").checked,
     minim_buc: v("of-minb"), minim_per: v("of-minp"), livrare: +v("of-liv") || null, valabil: +v("of-val") || null, plata: v("of-plata"), mentiuni: v("of-ment"),
     semnatar: { nume: sm[0], functie: sm[1], tel: sm[2] }, poze: $("of-poze").checked, tehnic: $("of-teh").checked, avantaje: $("of-av").checked, intro: faraDiac($("of-intro").value.trim()), orient: $("of-orient").value || null, stampila: $("of-stamp").checked };
@@ -8556,7 +8710,7 @@ function ofLaFisa(id, alese){
   cdNou();
   const rc = document.querySelector(`input[name="cdn-cat"][value="${o.categorie}"]`); if(rc) rc.checked = true; cdnCat();
   $("cdn-nume").value = o.catre; const cl = CLI.find(c => c.id === o.client_id); if(cl){ if(cl.cui && $("cdn-cui")) $("cdn-cui").value = cl.cui; if(cl.telefon) $("cdn-tel").value = cl.telefon; if(cl.email) $("cdn-email").value = cl.email; }
-  let n = 0; RA.forEach(r => { const c = ofCat(r.cat); if(!c || !c.produs) return; n++;
+  let n = 0; RA.forEach(r => { const c = ofRC(r); if(!c || !c.produs) return; n++;
     cdnProd({ produs: c.produs, tip: c.tip || "", buc: r.buc || 1, pret: r.mon === "EUR" && +(o.continut || {}).curs ? Math.round(r.pret * o.continut.curs * 100) / 100 : r.pret, pe: r.pe === "buc" ? "eveniment" : r.pe, frecventa: r.frecventa });
     const fr = $("cdn-pr").lastElementChild.querySelector(".p-fr");   // v8.86: frecvența din ofertă (ex. 3 / Sap) apare și dacă nu e în lista obișnuită
     if(r.frecventa && fr && fr.value !== r.frecventa){ const op = document.createElement("option"); op.textContent = r.frecventa; fr.appendChild(op); fr.value = r.frecventa; } });
@@ -9270,7 +9424,11 @@ async function ofImgData(src){   // poza din catalog (data: sau fișier) → { d
 }
 async function ofChRes(o){
   const F = await ofEvRes(), k = o.continut || {}, R = k.randuri || [], img = {};
-  if(k.poze !== false){ await ofPozeIa(R.map(r => r.cat)); for(const c of [...new Set(R.map(r => r.cat).filter(Boolean))]){ const x = await ofImgData(ofPozaDe(c)); if(x) img[c] = x; } }
+  try{ if(!CAT.incarcat) await catDate(); }catch(e){ console.warn("catalog produse:", e); }
+  if(k.poze !== false){ await ofPozeIa(R.filter(r => !r.pc).map(r => r.cat));   // v11.10: imaginile pe grupul de rânduri (img[g] = listă, prima = cea mare)
+    for(const r of R){ const g = ofGrup(r); if(img[g]) continue;
+      if(r.pc){ const L = []; for(const iid of (r.pc.poze || []).slice(0, 3)){ const i = CAT.img.find(x => x.id === iid); if(!i) continue; const x = await ofImgData(await catImgData(i)); if(x) L.push(x); } if(L.length) img[g] = L; }
+      else if(r.cat){ const x = await ofImgData(ofPozaDe(r.cat)); if(x) img[g] = [x]; } } }
   const st = k.stampila !== false ? await ofImgData("pv/assets/docs/stampila_euro_ecologic.png") : null;
   return { ...F, img, st };
 }
@@ -9280,7 +9438,7 @@ function ofChPdfDoc(jsPDF, o, F){
   const k = o.continut || {}, R = k.randuri || [];
   const T = s => faraDiac(s == null ? "" : String(s)), U = s => T(s).toUpperCase();
   const cap = s => { const x = T(s).trim(); return x.charAt(0).toUpperCase() + x.slice(1); };
-  const grup = r => r.cat || ("_" + r.nume), G = [...new Set(R.map(grup))].map(g => ({ g, c: ofCat(R.find(r => grup(r) === g).cat), V: R.filter(r => grup(r) === g) }));
+  const grup = ofGrup, G = [...new Set(R.map(grup))].map(g => ({ g, c: ofRC(R.find(r => grup(r) === g)), V: R.filter(r => grup(r) === g) }));
   const toal = R.some(r => /toalet/i.test(r.nume)), unul = G.length === 1;
   const titlu = k.titlu || (unul ? (toal ? "toalete ecologice" : G[0].V[0].nume) : toal && G.every(x => /toalet|lavoar/i.test(x.V[0].nume)) ? "toalete ecologice" : "produse");
   const arPoze = k.poze !== false, arTeh = k.tehnic !== false, arAv = k.avantaje !== false;
@@ -9357,7 +9515,7 @@ function ofChPdfDoc(jsPDF, o, F){
       f("R4", 10, TX); const Li = d.splitTextToSize(intro, CW); d.text(Li, M, y + 1, { lineHeightFactor: 1.38 }); y += Li.length * lh(10) * 1.045 + 6 * z;
     }
     const card = (x, gi, cuPret) => {
-      const c = x.c || {}, im = arPoze ? F.img[x.V[0].cat] : null, nume = T(x.V[0].nume);
+      const c = x.c || {}, ims = arPoze ? (F.img[x.g] || []) : [], im = ims[0] || null, ex = ims.slice(1, 3), nume = T(x.V[0].nume);
       const dot = arTeh && c.dotari ? c.dotari.split("\n").map(s => s.trim()).filter(Boolean).map(cap) : [];
       const desc = arAv && c.descriere ? T(c.descriere).trim() : "";
       const imW = unul ? [66, 60, 54, 48, 42][niv] : [48, 46, 44, 40, 36][niv], imHmax = unul ? [96, 84, 72, 60, 50][niv] : [62, 58, 54, 48, 42][niv];
@@ -9370,8 +9528,10 @@ function ofChPdfDoc(jsPDF, o, F){
       const rhP = 9 * Math.max(z, 0.85), hP = cuPret ? 6 + x.V.length * rhP : 0;
       const hNume = 7;
       let imH = 0, imWr = 0; if(im){ imWr = Math.min(imW, imHmax * im.w / im.h); imH = imWr * im.h / im.w; }
+      let hEx = 0, exD = []; if(im && ex.length){ const ew = (imW - 3 * (ex.length - 1)) / ex.length, hm = imHmax * 0.42;   // v11.10: pozele 2 și 3, mici, sub cea mare
+        exD = ex.map(e => { let w = ew, h = w * e.h / e.w; if(h > hm){ h = hm; w = h * e.w / e.h; } return { e, w, h }; }); hEx = 3 + Math.max(...exD.map(q => q.h)); }
       const hDreapta = hNume + (dot.length ? hD + 3 : 0);
-      const hSus = Math.max(hDreapta, imH ? imH + 4 : 0);
+      const hSus = Math.max(hDreapta, imH ? imH + hEx + 4 : 0);
       const fsA = [8.6, 8.4, 8.2, 8, 7.8][niv];
       f("R4", fsA); let LA = desc ? d.splitTextToSize(desc, CWc - 2 * pad) : []; const maxA = unul ? [99, 99, 12, 9, 6][niv] : [99, 12, 9, 7, 5][niv];
       if(LA.length > maxA){ LA = LA.slice(0, maxA); LA[maxA - 1] = LA[maxA - 1].replace(/[\s,;.]*\S*$/, "") + " ..."; }
@@ -9382,9 +9542,11 @@ function ofChPdfDoc(jsPDF, o, F){
       d.setDrawColor(...LIN); d.setLineWidth(0.35); d.roundedRect(CX, y0, CWc, hCard, 2.5, 2.5, "S");
       d.setFillColor(...ACC); d.rect(CX, y0 + 4, 1.1, 10, "F");
       if(im){ d.addImage(im.d, im.fmt, CX + pad + (imW - imWr) / 2, y0 + pad + 1, imWr, imH);
-        f("R4", 6.5, MUT); d.text("* imagine cu caracter informativ", CX + pad + imW / 2, y0 + pad + imH + 4, { align: "center" }); }
+        if(exD.length){ const tw = exD.reduce((s, q) => s + q.w, 0) + 3 * (exD.length - 1); let xe = CX + pad + (imW - tw) / 2; const ye = y0 + pad + 1 + imH + 3, hmx = hEx - 3;
+          exD.forEach(q => { d.addImage(q.e.d, q.e.fmt, xe, ye + (hmx - q.h) / 2, q.w, q.h); xe += q.w + 3; }); }
+        f("R4", 6.5, MUT); d.text(exD.length ? "* imagini cu caracter informativ" : "* imagine cu caracter informativ", CX + pad + imW / 2, y0 + pad + imH + hEx + 4, { align: "center" }); }
       let yy = y0 + pad + 4.5; const nsz = fit(nume, "R8", unul ? 14 : 12.5, wT, 9.5); f("R8", nsz, NAV); d.text(nume, xT, yy);
-      const sub = [c.produs ? cap(T(c.produs).toLowerCase()) + (c.tip ? " " + T(c.tip).toLowerCase() : "") : "", c.um && !/^bucata$/i.test(c.um) ? "U.M.: " + T(c.um) : ""].filter(Boolean).join("  ·  ");
+      const sub = [c.produs ? cap(T(c.produs).toLowerCase()) + (c.tip ? " " + T(c.tip).toLowerCase() : "") : "", c.model ? "model " + cap(T(c.model).toLowerCase()) : "", c.um && !/^bucata$/i.test(c.um) ? "U.M.: " + T(c.um) : ""].filter(Boolean).join("  ·  ");
       if(sub){ f("R4", 8, MUT); d.text(sub, xT, yy + 4.6); }
       yy += hNume + (sub ? 2.5 : 0);
       if(dot.length){ lab("Date tehnice", xT, yy); yy += 4.6;
@@ -9408,7 +9570,7 @@ function ofChPdfDoc(jsPDF, o, F){
       if(LA.length){ yp += 5; lab("Avantaje", xP, yp); f("R4", fsA, MUT); d.text(LA, xP, yp + 4.6, { lineHeightFactor: 1.32 }); }
       y = y0 + hCard;
     };
-    const areFisa = x => (arPoze && F.img[x.V[0].cat]) || (x.c && ((arTeh && x.c.dotari) || (arAv && x.c.descriere)));
+    const areFisa = x => (arPoze && (F.img[x.g] || []).length) || (x.c && ((arTeh && x.c.dotari) || (arAv && x.c.descriere)));
     if(unul){ sectiune("Produsul oferit", y + 3); y += 9 * z; card(G[0], 0, true); }
     else {
       // tabelul de prețuri: toate produsele pe prima pagină; fișele tehnice vin după semnătură, pe pagini separate
@@ -9417,9 +9579,9 @@ function ofChPdfDoc(jsPDF, o, F){
       const antet = () => { lab("Produs", CX + 2, y); lab("Cant.", cQ, y, MUT, "right"); lab("Pret / U.M. + TVA", cP, y); lab("Servisare", cS, y); if(arT) lab("Valoare " + k.zile + " zile", CR - 2, y, MUT, "right");
         d.setDrawColor(...NAV); d.setLineWidth(0.45); d.line(CX, y + 2.2, CR, y + 2.2); y += 2.2; };
       antet();
-      G.forEach((x, gi) => { const c = x.c || {}, im = arPoze ? F.img[x.V[0].cat] : null, rh = (x.V.length === 1 ? 12 : 8.5) * Math.max(z, 0.9);
+      G.forEach((x, gi) => { const c = x.c || {}, im = arPoze ? (F.img[x.g] || [])[0] : null, rh = (x.V.length === 1 ? 12 : 8.5) * Math.max(z, 0.9);
         const xn = CX + (im ? 16 : 2), nm = T(x.V[0].nume), wn = cQ - 16 - xn, fsn = 10; f("R7", fsn, NAV); const Ln = d.splitTextToSize(nm, wn).slice(0, 2);
-        const sub = c.produs ? cap(T(c.produs).toLowerCase()) + (c.tip ? " " + T(c.tip).toLowerCase() : "") : "", hTxt = Ln.length * lh(fsn) + (sub ? 3.6 : 0);
+        const sub = c.produs ? cap(T(c.produs).toLowerCase()) + (c.tip ? " " + T(c.tip).toLowerCase() : "") + (c.model ? " · model " + cap(T(c.model).toLowerCase()) : "") : "", hTxt = Ln.length * lh(fsn) + (sub ? 3.6 : 0);
         const hG = Math.max(x.V.length * rh, im ? th + 2 : 0, hTxt + 5);
         if(y + hG > JOS - 4){ paginaNoua(); antet(); }
         const yg = y; if(gi % 2){ d.setFillColor(...SOFT); d.rect(CX, yg + 0.2, CWc, hG - 0.4, "F"); }
