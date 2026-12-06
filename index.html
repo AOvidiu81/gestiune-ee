@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.13</span>
+  <span class="ver">v11.14</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8544,9 +8544,12 @@ function ofRC(r){
   if(!r) return null; if(!r.pc) return ofCat(r.cat);
   const pc = r.pc, c = catNom(pc.cat), t = pc.tip ? catNom(pc.tip) : null, m = pc.mod ? catNom(pc.mod) : null;
   const o = { nume: r.nume, produs: c ? c.valoare : "", tip: t ? t.valoare : "", model: m && !/^FARA MODEL$/i.test(m.valoare) ? m.valoare : "", um: ofpUm(pc) };
+  // v11.14: la tipul CU LAVOAR INTERIOR (e tip, nu accesoriu — hotărât 22.11), dacă descrierea are mai multe rânduri,
+  // primul rând e cel din coloana „Dotari” (ex. „Lavoar interior: rezervor de ~40 l apă nepotabilă”), restul merge la Avantaje
+  const liL = x => { const f = x && ofpLI(x.valoare) && CAT.fise[x.id]; const L = f && f.descriere ? String(f.descriere).split("\n").map(q => q.trim()).filter(Boolean) : []; return L.length > 1 ? L : null; };
   if(c && CAT.incarcat){ const P = catPentruOferta((m || t || c).id);
     if(P){ const L = P.caracteristici.filter(x => !/^nu$/i.test(String(x.valoare).trim())).map(x => /^da$/i.test(String(x.valoare).trim()) ? x.nume : x.nume + ": " + x.valoare); if(L.length) o.dotari = L.join("\n"); }
-    const own = x => { const f = x && CAT.fise[x.id]; return f && f.descriere ? f.descriere.trim() : ""; };
+    const own = x => { const L = x === t ? liL(x) : null; if(L) return L.slice(1).join("\n"); const f = x && CAT.fise[x.id]; return f && f.descriere ? f.descriere.trim() : ""; };
     const ds = [own(m), own(t)].filter(Boolean), dd = ds.length ? ds.join("\n") : ((catDescriere(m || t || c) || {}).v || "");
     if(dd) o.descriere = faraDiac(dd); }
   // v11.12 (cerut de Ovidiu, 06.12): titlul = categoria + tipul; dedesubt „Model … · accesorii: …”; a doua coloană din datele tehnice = dotările
@@ -8554,7 +8557,7 @@ function ofRC(r){
   if(c){ const C = c.valoare, A = NOM.accesoriu || [], acc = pc.acc || [], auto = faraDiac(r.nume || "") === ofpNume(pc);
     const lo = s => faraDiac(s).toLowerCase(), cp = s => { s = faraDiac(s); return s.charAt(0).toUpperCase() + s.slice(1); };
     const rand1 = (a, et) => { const f = a && CAT.fise[a.id]; const l = f && f.descriere ? String(f.descriere).split("\n").map(x => x.trim()).find(Boolean) : ""; return faraDiac(l || cp(et)); };
-    const D = []; if(t && ofpLI(t.valoare)){ const a = A.find(x => x.parinte === C && ofpLI(x.valoare)); D.push(rand1(a, "lavoar interior")); }
+    const D = []; if(t && ofpLI(t.valoare)){ const L = liL(t); D.push(L ? faraDiac(L[0]) : "Lavoar interior"); }
     acc.forEach(v => { const a = A.find(x => x.parinte === C && x.valoare === v); D.push(rand1(a, OFP_ACC[v.toUpperCase()] || lo(v))); });
     if(D.length) o.dotari2 = D;
     if(auto){ let ti = ofpNume({ ...pc, acc: [] }); if(acc.length) ti = ti.replace(/ simpla$/, ""); o.titlu = ti; }
