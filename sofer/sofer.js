@@ -22,12 +22,12 @@ import { tile, openModal, primaryButton, outlineButton, sectionCard, captureSign
 import { blobToDataUrl } from '../pv/js/utils.js';
 import { PROCESS_TYPES, COMPANY_INFO } from '../pv/js/catalog-defaults.js';
 import { openProcessVerbalForm } from '../pv/js/screens-pv-form.js';
-import { openCereriMenu } from '../pv/js/screens-cereri.js';
+import { openCereriMenu, cereriButoane } from '../pv/js/screens-cereri.js';
 import { openHistoryScreen } from '../pv/js/screens-history.js';
 import { buildComenziActive } from '../pv/js/screens-comenzi.js';
 import { openSettingsScreen } from '../pv/js/screens-setup.js';
 
-export const SOFER_VERSION = 's69';
+export const SOFER_VERSION = 's75';
 
 const KEY_ZI = 'ee-sofer-zi'; // ziua deschisa: { zi, coleg, carId, km, trasee, zile, zona, ordine, ruta }
 const KEY_ULTIMA = 'ee-sofer-ultima'; // ultimele alegeri (masina, traseu, zona) — precompletare
@@ -751,6 +751,14 @@ function contulMeu() {
       corp.appendChild(sectionCard('Semnătura', [
         d.signatureDataUrl ? el('div', { class: 'sofer-cont-semn' }, [el('img', { src: d.signatureDataUrl, alt: 'semnatura' })]) : el('div', { class: 'sofer-nota' }, ['Nu ai semnătură salvată.']),
         outlineButton('✍️ Vezi / refă semnătura', async () => { await semnaturaMea(); await incarcaLocal(); deseneaza(); }),
+      ]));
+      // s75 (cerut de Ovidiu, 06.12): cererile direct din Contul meu — nu mai trebuie rută / mașină
+      corp.appendChild(sectionCard('Cereri', [
+        el('div', { class: 'sofer-nota', style: 'margin-bottom:10px' }, [
+          'Cererea se completează singură cu datele tale de mai sus și cu semnătura ta. După ce o generezi, ajunge la birou (GestiuneEE) — fără semnal, pleacă singură mai târziu.',
+        ]),
+        d.signatureDataUrl ? null : el('div', { class: 'warning-box', style: 'margin-bottom:10px' }, ['Fă-ți întâi semnătura (mai sus) — fără ea, cererea iese nesemnată.']),
+        el('div', { class: 'sofer-cereri' }, cereriButoane({ driver: d, depot: stare.depot })),
       ]));
       corp.appendChild(primaryButton('🪪 Legitimația mea', () => legitimatia()));
       corp.appendChild(el('div', { style: 'height:12px' }));

@@ -36,7 +36,7 @@ function topBar(title, onBack) {
 // juridic. Blocam generarea (nu si navigarea prin formular) daca lipseste.
 function ensureFunctiaSet(driver) {
   if ((driver?.functia || '').trim()) return true;
-  showToast('Completeaza campul "Functie" al soferului din Setari, inainte de a genera o cerere.', { danger: true });
+  showToast('Nu ai funcția completată — cere biroului s-o treacă în GestiuneEE (Angajați), apoi încearcă din nou.', { danger: true });
   return false;
 }
 
@@ -133,6 +133,21 @@ async function openDocumenteGenerate() {
     flushPvQueue().then(deseneaza).catch(() => {});
     return screen;
   });
+}
+
+// s75 (cerut de Ovidiu, 06.12): aceleasi butoane si in Șofer EE → „Contul meu” → cardul „Cereri”,
+// fara rută / masina — cererea ia singura datele soferului logat (nume, C.I., functie, depozit) si semnatura lui.
+export function cereriButoane({ driver, depot }) {
+  return [
+    tile({ label: 'CERERE DE CONCEDIU', sub: 'Concediu de odihnă: alegi zilele, semnezi — ajunge la birou', icon: '🏖', accent: '#2E8B3C', badge: '#e8f6ea',
+      onClick: () => openCerereConcediuForm({ driver, depot }) }),
+    tile({ label: 'CERERE DE ÎNVOIRE', sub: 'Câteva ore libere într-o zi — ajunge la birou', icon: '⏰', accent: '#0D5AA7', badge: '#e7f1ff',
+      onClick: () => openCerereInvoireForm({ driver, depot }) }),
+    tile({ label: 'CERERE DE DEMISIE', sub: 'Doar cu reprezentantul depozitului de față (parolă)', icon: '🚪', accent: '#D93A5E', badge: '#fbe8ec',
+      onClick: () => openCerereDemisieAccessGate({ driver, depot }) }),
+    tile({ label: 'CERERILE MELE', sub: 'Cererile făcute pe acest telefon — le poți salva sau trimite din nou', icon: '📁', accent: '#2D4D7A', badge: '#EEF3FA',
+      onClick: () => openDocumenteGenerate() }),
+  ];
 }
 
 export async function openCereriMenu({ driver, car, depot }) {
