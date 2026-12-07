@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.17</span>
+  <span class="ver">v11.18</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -18776,10 +18776,27 @@ window.addEventListener("resize", cautaInchide);
 function porneteCautarile(){
   cautaPeSelect("mm-ctr",   "toate contractele");
   cautaPeSelect("mm-anexa", "caută anexa");
-  cautaAtaseaza($("mm-client"), () => mmExterior()
-      ? [...new Set(MM_EXT.map(x => x.client))].map(n => ({ v: n, t: n + " · exterior" }))
-      : CLI.map(c => ({ v: c.nume, t: c.nume })),
-    o => { $("mm-client").value = o.v; fillAnexeForClient(); });
+  // v11.18 (cerut de Ovidiu, 07.12 — BALTUR): clientul se scrie înaintea contractului, deci în lista obișnuită apar și clienții
+  // din exterior (comenzile din exterior + punctele C…), marcați „· exterior (contract)”. Alegerea unuia pune singură
+  // „Contract (gestiune)” pe depozitul lui și arată fișele pe locație, ca să se lege comanda de el.
+  cautaAtaseaza($("mm-client"), () => {
+      if(mmExterior()) return mmExtNume().map(n => ({ v: n, t: n + " · exterior" }));
+      const ai = new Set(CLI.map(c => extNorm(c.nume)));
+      const ext = mmExtNume().filter(n => !ai.has(extNorm(n))).map(n => {
+        const u = MM_EXT.find(x => extNorm(x.client) === extNorm(n));
+        return { v: n, t: n + " · exterior" + (u && u.contract ? " (" + u.contract + ")" : ""), ext: true, c: u ? u.contract : "" };
+      });
+      return CLI.map(c => ({ v: c.nume, t: c.nume })).concat(ext);
+    },
+    o => {
+      if(o.ext && o.c && !mmExterior()){
+        const sel = $("mm-contract");
+        if([...sel.options].some(op => op.value === o.c)){ sel.value = o.c; sel.dataset.manual = "1"; sel.dispatchEvent(new Event("change")); }
+      }
+      $("mm-client").value = o.v;
+      if(mmExterior()){ $("mm-client").dispatchEvent(new Event("input")); mmCarduri(); if(typeof mmLsArata === "function") mmLsArata(); }
+      else fillAnexeForClient();
+    });
   cautaAtaseaza($("r-client"), () => CLI.map(c => ({ v: c.nume, t: c.nume })),
     o => { $("r-client").value = o.v; genereazaRaport(); });
   cautaAtaseaza($("gd-den"), () => CLI.map(c => ({ v: c.nume, t: c.nume })),
