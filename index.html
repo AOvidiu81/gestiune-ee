@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.16</span>
+  <span class="ver">v11.17</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -16389,7 +16389,7 @@ function fpAfiseaza(){
   const vizibile = new Set(FP_ROWS.map(fpCheie)); [...FP_BIF].forEach(k => { if(!vizibile.has(k)) FP_BIF.delete(k); });
   const toate = FP_ROWS.length && FP_ROWS.every(x => FP_BIF.has(fpCheie(x)));
   $("fp-tbl").innerHTML = `<thead><tr><th><input type="checkbox" title="Bifează toate rândurile afișate" ${toate ? "checked" : ""} onchange="fpBifaToate(this.checked)"></th>` + cap.map(c => `<th>${c}</th>`).join("") + "</tr></thead><tbody>" +
-    (FP_ROWS.length ? FP_ROWS.map((x, i) => `<tr><td><input type="checkbox" ${FP_BIF.has(fpCheie(x)) ? "checked" : ""} onchange="fpBifa(${i}, this.checked)"></td><td style="white-space:nowrap">${izData(x.zi)}</td><td>${esc(x.s.zona || "")}</td><td>${esc(x.traseu)}</td>` +
+    (FP_ROWS.length ? FP_ROWS.map((x, i) => `<tr><td><input type="checkbox" ${FP_BIF.has(fpCheie(x)) ? "checked" : ""} onchange="fpBifa(${i}, this.checked)"></td><td style="white-space:nowrap">${izData(x.zi)}</td><td>${esc(x.s.zona || "")}${!x.fara && x.s.status === "finalizata" ? ` <button class="btn sm sec" style="padding:0 6px" title="Corectează zona (doar la rutele finalizate)" onclick="fpZona(${i})">✎</button>` : ""}</td><td>${esc(x.traseu)}</td>` +
       `<td>${esc(x.soferi)}</td><td>${esc(x.masina)}</td><td>${x.inceput || ""}</td><td ${dr}>${x.s.km_start ?? ""}</td><td ${dr}>${x.s.km_end ?? ""}</td><td ${dr}><b>${x.km}</b></td>` +
       `<td>${x.oraStart}</td><td>${x.oraStop}</td><td>${x.ore}</td>` +
       `<td><b>${x.viz.length}</b>${x.la || x.om ? ` <span class="muted">(${[x.la ? "lipsă acces " + x.la : "", x.om ? "omis " + x.om : ""].filter(Boolean).join(", ")})</span>` : ""}</td>` +
@@ -16398,6 +16398,50 @@ function fpAfiseaza(){
       : `<tr><td colspan="${cap.length + 1}" class="muted">Nicio rută pentru filtrele alese.</td></tr>`) + "</tbody>";
   fpStergeBtn();
   pdAfiseaza();
+}
+// v11.17 (cerut de Ovidiu, 07.12): corectarea zonei trecute de șofer (ex. „PETROSANI, URICANI” în loc de „DEVA, PETROȘANI”),
+// DOAR la rutele finalizate — telefonul șoferului nu mai trimite nimic pe ele. Se schimbă doar textul zonei (Foi de parcurs, PDF, Excel).
+let FP_ZI = null;
+function fpZona(i){
+  const x = FP_ROWS[i]; if(!x || x.fara || x.s.status !== "finalizata"){ toast("Zona se corectează doar la rutele finalizate", true); return; }
+  FP_ZI = x;
+  let m = $("mod-fpz");
+  if(!m){
+    m = document.createElement("div"); m.id = "mod-fpz"; m.className = "modal";
+    m.innerHTML = `<div class="box" style="max-width:520px"><h3 class="lux-cap">✎ Zona rutei</h3>
+      <div id="fpz-info" class="muted" style="margin-bottom:10px;line-height:1.5"></div>
+      <label>Zona</label><input id="fpz-v" list="fpz-dl" autocomplete="off" placeholder="ex. DEVA, PETROSANI"><datalist id="fpz-dl"></datalist>
+      <div id="fpz-sug" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+      <div class="muted" style="font-size:12px;margin-top:10px">Se schimbă doar textul zonei (Foi de parcurs, PDF, Excel). Vizitele, km, orele, comenzile, anexele și PV-urile nu se ating.</div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px">
+        <div style="flex:0"><button class="btn sec" onclick="closeModal('mod-fpz')">Închide</button></div>
+        <div style="flex:0"><button class="btn" onclick="fpZonaSalv()">Salvează</button></div></div></div>`;
+    m.addEventListener("mousedown", e => { if(e.target === m) closeModal("mod-fpz"); });
+    document.body.appendChild(m); feFereastra(m, () => closeModal("mod-fpz"));
+    $("fpz-v").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); fpZonaSalv(); } });
+  }
+  $("fpz-info").innerHTML = `${izData(x.zi)} · ${esc(x.soferi || "-")} · ${esc(x.masina || "-")}${x.traseu ? " · " + esc(x.traseu) : ""}`;
+  // sugestii: zonele folosite înainte pe același traseu + zile (cele mai dese primele)
+  const nr = {}, cheie = s => String(s.last_masina || "") + "|" + String(s.last_ziua || "");
+  (FP.ses || []).forEach(s => { if(s.id === x.s.id || !s.zona || cheie(s) !== cheie(x.s)) return; const z = String(s.zona).trim().toUpperCase(); nr[z] = (nr[z] || 0) + 1; });
+  const sug = Object.keys(nr).sort((a, b) => nr[b] - nr[a] || a.localeCompare(b)).slice(0, 8);
+  $("fpz-dl").innerHTML = sug.map(z => `<option value="${esc(z)}">`).join("");
+  $("fpz-sug").innerHTML = sug.length ? `<span class="muted" style="font-size:12px;align-self:center">Folosite înainte pe acest traseu:</span>` +
+    sug.map(z => `<button type="button" class="btn sm sec" onclick="$('fpz-v').value=this.dataset.z;$('fpz-v').focus()" data-z="${esc(z)}">${esc(z)} <span class="muted">(${nr[z]})</span></button>`).join("") : "";
+  $("fpz-v").value = x.s.zona || "";
+  m.classList.add("on"); setTimeout(() => { $("fpz-v").focus(); $("fpz-v").select(); }, 50);
+}
+async function fpZonaSalv(){
+  const x = FP_ZI; if(!x) return;
+  const v = $("fpz-v").value.trim().replace(/\s+/g, " ").toUpperCase() || null;
+  if(v === (x.s.zona || null)){ closeModal("mod-fpz"); return; }
+  try{
+    const { data, error } = await db.from("route_sessions").update({ zona: v }).eq("id", x.s.id).eq("status", "finalizata").select("id");
+    if(error) throw error;
+    if(!data || !data.length){ toast("Nu s-a salvat: ruta nu mai e finalizată", true); return; }
+    x.s.zona = v; const o = (FP.ses || []).find(s => s.id === x.s.id); if(o) o.zona = v;
+    closeModal("mod-fpz"); fpAfiseaza(); toast("Zona salvată: " + (v || "(goală)"));
+  }catch(e){ toast("Zona: " + e.message, true); }
 }
 // v6.49: ștergerea foilor de parcurs (rute de probă / greșite), cu confirmare. Ruta = route_sessions + vizitele ei (visit_logs);
 // rândul „fără rută” = ziua deschisă în Șofer EE (inceput_zi). Punctele de rută, comenzile, anexele și PV-urile NU se ating.
