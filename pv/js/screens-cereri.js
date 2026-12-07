@@ -135,7 +135,7 @@ async function openDocumenteGenerate() {
   });
 }
 
-// s75 (cerut de Ovidiu, 06.12): aceleasi butoane si in Șofer EE → „Contul meu” → cardul „Cereri”,
+// s75 (cerut de Ovidiu, 06.12/07.12): butoanele paginii „Cereri / Documente”, deschisa si din Șofer EE → „Contul meu”,
 // fara rută / masina — cererea ia singura datele soferului logat (nume, C.I., functie, depozit) si semnatura lui.
 export function cereriButoane({ driver, depot }) {
   return [
@@ -155,40 +155,8 @@ export async function openCereriMenu({ driver, car, depot }) {
     const screen = el('div', { class: 'screen' });
     screen.appendChild(topBar('Cereri / Documente', () => pop(undefined)));
 
-    const tiles = el('div', { style: 'display:flex;flex-direction:column;gap:12px;margin-top:6px' }, [
-      tile({
-        label: 'CERERE DE CONCEDIU',
-        sub: 'Concediu de odihna',
-        icon: '🏖',
-        accent: '#2E8B3C',
-        badge: '#e8f6ea',
-        onClick: () => openCerereConcediuForm({ driver, depot }),
-      }),
-      tile({
-        label: 'CERERE DE INVOIRE',
-        sub: 'Absenta pe ore, in cursul zilei',
-        icon: '⏰',
-        accent: '#0D5AA7',
-        badge: '#e7f1ff',
-        onClick: () => openCerereInvoireForm({ driver, depot }),
-      }),
-      tile({
-        label: 'CERERE DE DEMISIE',
-        sub: 'La zi sau cu preaviz',
-        icon: '🚪',
-        accent: '#D93A5E',
-        badge: '#fbe8ec',
-        onClick: () => openCerereDemisieAccessGate({ driver, depot }),
-      }),
-      tile({
-        label: 'DOCUMENTE GENERATE',
-        sub: 'Cererile tale, pastrate pe acest telefon',
-        icon: '📁',
-        accent: '#2D4D7A',
-        badge: '#EEF3FA',
-        onClick: () => openDocumenteGenerate(),
-      }),
-    ]);
+    // s75: aceleasi butoane (cu explicatia pe un rand) si din rută, si din Contul meu
+    const tiles = el('div', { style: 'display:flex;flex-direction:column;gap:12px;margin-top:6px' }, cereriButoane({ driver, depot }));
 
     const scroll = el('div', { class: 'screen-scroll' }, [tiles]);
     screen.appendChild(scroll);
