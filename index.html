@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.18</span>
+  <span class="ver">v11.19</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -18341,7 +18341,17 @@ function cmdRamane(d){
     if(tipA(a) !== (minus ? "R" : "S")) t += (minus ? -1 : 1) * n;   // anexa comenzii e cea de bază → comanda nu e încă în anexe
     return Math.max(0, t);
   }
-  return null;   // din exterior: lista de comenzi încărcată e filtrată — nu se poate calcula sigur aici
+  // v11.19 (cerut de Ovidiu, 07.12 — BALTUR SIB): comanda din exterior (fără anexă) — din comenzile din exterior ale aceluiași
+  // client, pe aceeași locație și același fel de produs, de dinaintea comenzii (+ amplasare / suplimentare, − reducere / ridicare).
+  if(!d.anexa_id && String(d.client || "").trim() && (MM_EXT || []).length){
+    const lk = x => [x.jud, x.loc, x.sat].map(v => extNorm(v)).join("|"), cl = extNorm(d.client), loc = lk(d);
+    const ale = MM_EXT.filter(x => extNorm(x.client) === cl && lk(x) === loc && extCamp(x.produs) === camp && x.id !== d.id && (!d.id || x.id < d.id));
+    if(!ale.length) return null;
+    let t = ale.reduce((s2, x) => s2 + (/^(AMPLASARE|SUPLIMENTARE|PRELUARE)$/.test(x.tip_miscare) ? 1 : /^(REDUCERE|RIDICARE)$/.test(x.tip_miscare) ? -1 : 0) * Math.abs(+x.buc || 0), 0);
+    t += (minus ? -1 : 1) * n;
+    return Math.max(0, t);
+  }
+  return null;
 }
 // v4.86: același text și pentru o comandă deja salvată (bifa WaAp din Comenzi).
 function textComandaDin(d){
