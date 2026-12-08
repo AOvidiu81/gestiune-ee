@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.35</span>
+  <span class="ver">v11.37</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -5158,8 +5158,7 @@ function actDateAnexa(a, o){
     { et: "Transport", val: "-" },
     { et: "Data ridicarii", val: "Conform notificarii de ridicare a beneficiarului" },
     { et: "Locatie proiect / santier", val: amplasament },
-    { et: "Persoana contact", val: pers }, { et: "Nr Telefon", val: tel },
-    { et: "Valoare dauna / furt", val: vd } ] : [
+    { et: "Persoana contact", val: pers }, { et: "Nr Telefon", val: tel } ] : [   // v11.36: valoarea daună / furt mutată la condiții
     { et: "Denumire Produs", val: rows.map(den).join(" / ") },
     { et: "Cantitate", val: cant },
     { et: "Pret / Zi / buc", val: rows.map(r => (+r.pret || 0).toFixed(2)).join(" / ") + " " + actMon(a.moneda) + " + TVA" },
@@ -5171,8 +5170,7 @@ function actDateAnexa(a, o){
     { et: "Nr. servisari", val: actFrecv(sv.frecv || a.frecv_servisare || o.frecv) },
     { et: "Zi servisare", val: zile.length ? zile.join(", ") : "*Conform ruta" }] : []),
     { et: "Amplasament", val: amplasament },
-    { et: "Persoana contact", val: pers }, { et: "Nr Telefon", val: tel },
-    { et: "Valoare dauna / furt", val: vd } ];
+    { et: "Persoana contact", val: pers }, { et: "Nr Telefon", val: tel } ];   // v11.36: valoarea daună / furt mutată la condiții
   randuri.forEach(r => { if(!String(r.val || "").trim()) r.val = "______"; });
   // v8.50 (cerut de Ovidiu, 09.11): la SUPLIMENTARE / REDUCERE — rândul explicativ din tabelul anexei:
   // „Incepind cu data de 11.11.2026, in locatia " … " vor fi: 2 Produse [ Toaleta Clasic ]” (linia: inițiala + suplimentările − reducerile până la data actului)
@@ -5190,7 +5188,7 @@ function actDateAnexa(a, o){
     info: rid ? (fin ? "Finalizare proiect - ridicare la cererea beneficiarului, conform notificarii transmise" : "Reducere cantitate - ridicare partiala la cererea beneficiarului, conform notificarii transmise")
       : tip === "SUPLIMENTARE" ? "Suplimentare produse la locatia existenta" : "",
     titlu_tabel: rid ? "REFERITOR LA PRODUSELE RIDICATE" : "REFERITOR LA CANTITATEA SI COSTUL PRODUSELOR",
-    randuri, titlu_cond: rid ? "*Conditii pentru ridicare :" : "*Conditii minime de acceptare pentru livrare :", conditii: rid ? ACT_COND_RIDICARE : actCondLivrare(rows),
+    randuri, titlu_cond: rid ? "*Conditii pentru ridicare :" : "*Conditii minime de acceptare pentru livrare :", conditii: (rid ? ACT_COND_RIDICARE : actCondLivrare(rows)).concat(["*Valoare dauna/furt : " + (vd ? vd.replace(/ \/ bucata/g, " per produs") : "______")]),   // v11.36 (cerut de Ovidiu, 08.12): ultimul rând din condiții, nu în tabel
     client: c.nume || "", client_sediu: actSediu(c.sediu), client_id_et: ["CNP", "CIF"].includes(c.id_tip) ? c.id_tip : "CUI",   // v8.78: și CIF (instituții)
     client_cui: c.cui ? ((c.atr || "") + " " + c.cui).trim() : "",
     client_j: c.nr_reg_com || "", reprezentant: actMajCuv(c.pers_resp), reprezentant_functie: actMajCuv(c.reprezentant_functie),
@@ -5225,7 +5223,7 @@ async function actGenereazaAnexaPV(){
     const blob = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     // v8.51 / v8.52 (cerut de Ovidiu, 09.11): numele ca la el — „ANEXA NR 13-S1 - PV _ 11.11.2026 - Com Baia de Fier, Sat Cernadia - GJ - Florero Group - CTR_ 1281 HD”
     const nume = (() => {
-      const loc = actMajCuv([a.loc, String(a.sat || "").split(",")[0]].map(x => String(x || "").trim()).filter(Boolean).join(", "));
+      const loc = actMajCuv([a.loc, String(a.sat || "").replace(/[\s,]+$/, "")].map(x => String(x || "").trim()).filter(Boolean).join(", ")).slice(0, 140).trim();   // v11.37 (cerut de Ovidiu, 08.12): toată locația — sat, stradă, reper (era doar până la prima virgulă)
       const cl = actMajCuv(String(c.nume || "").replace(/[\s,.-]+(S\.?\s*R\.?\s*L\.?|S\.?\s*A\.?|P\.?F\.?A\.?|I\.?I\.?)\s*$/i, "").trim());
       return [String(a.anexa || "ANEXA").trim() + " - " + (rid ? "PV RIDICARE" : "PV") + " _ " + actD(a.data_livrarii || a.data_emitere || dOp), loc, a.jud || "", cl, "CTR_ " + (k.nr_ctr || "")]   // v8.52 (cerut de Ovidiu): fără data de la final — e deja după „PV _”
         .filter(x => String(x).trim()).join(" - ").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + ".docx";
