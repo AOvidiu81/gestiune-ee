@@ -1308,7 +1308,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.39</span>
+  <span class="ver">v11.41</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -9717,10 +9717,28 @@ function ofChPdfDoc(jsPDF, o, F){
       if(F.logo){ const lw = 30; d.addImage(F.logo, "PNG", M, 8, lw, lw * 300 / 1036); }
       lab("Oferta " + ofNr(o) + "  ·  " + U(o.catre), XR, 13, MUT, "right"); d.setDrawColor(...LIN); d.setLineWidth(0.3); d.line(M, 19, XR, 19); y = 28; };
     const loc = h => { if(y + h > JOS){ paginaNoua(); return true; } return false; };
+    // v11.40 (cerut de Ovidiu, 08.12): sub banda albastră de sus — categoriile de produse, la distanțe egale;
+    // categoria ofertei în culoarea titlului produsului, restul mai deschis
+    const catBanda = yb => {
+      const CAT_B = [["CONTAINERE", /container/i], ["TOALETE ECOLOGICE", /toalet|wc|cabina.*toalet/i], ["LAVOARE", /lavoar|spalator/i], ["PISOARE", /pisoar/i],
+        ["GARDURI", /gard|panou/i], ["CORDOANE", /cordon|barier/i], ["GENERATOARE", /generator/i]];
+      const nm = R.map(r => T([r.nume, r.produs].filter(Boolean).join(" ")));
+      const pe = re => nm.some(x => re.test(x) && !(re !== CAT_B[1][1] && /toalet/i.test(x)));   // „toaleta cu lavoar / pisoar” rămâne la toalete
+      const fs = LAND ? 7 : 6.6, cs = 0.55; f("R7", fs);
+      const L = CAT_B.map(([t, re]) => ({ t, on: pe(re), w: d.getTextWidth(t) + cs * (t.length - 1) }));
+      const x0 = M, x1 = XR, gap = (x1 - x0 - L.reduce((s, q) => s + q.w, 0)) / (L.length - 1);
+      let x = x0; d.setCharSpace(cs);
+      L.forEach((q, i) => { f(q.on ? "R8" : "R7", fs, q.on ? NAV : [178, 186, 200]); d.text(q.t, x, yb);
+        if(i < L.length - 1){ d.setFillColor(205, 212, 224); d.circle(x + q.w + gap / 2, yb - fs * 0.3528 * 0.36, 0.45, "F"); }
+        x += q.w + gap; });
+      d.setCharSpace(0); };
+    // v11.41 (cerut de Ovidiu, 08.12): sub logo „ACOPERIRE NATIONALA”, cu literele întinse pe lățimea logo-ului
+    const acoperire = (x, yb, lw) => { const t = "ACOPERIRE NATIONALA"; f("R5", LAND ? 8.6 : 8, NAV); const w0 = d.getTextWidth(t);
+      d.setCharSpace(Math.max(0, (lw - w0) / (t.length - 1))); d.text(t, x, yb); d.setCharSpace(0); };
     if(LAND){   // v9.59: varianta orizontală — banda din stânga (logo, oferta, client, de la, textul de început), conținutul în dreapta
       const SW = 78, xs = M;   // v11.12: banda din stânga mai îngustă (era 86 mm)
-      d.setFillColor(...ACC); d.rect(0, 0, W, 3, "F");
-      if(F.logo){ const lw = 54; d.addImage(F.logo, "PNG", xs, 13, lw, lw * 300 / 1036); }
+      d.setFillColor(...ACC); d.rect(0, 0, W, 3, "F"); catBanda(8.2);
+      if(F.logo){ const lw = 54; d.addImage(F.logo, "PNG", xs, 14, lw, lw * 300 / 1036); acoperire(xs, 14 + lw * 300 / 1036 + 5.2, lw); }
       f("R8", 25, NAV); d.text("OFERTA", xs, 49); f("R7", 9.5, ACC); d.setCharSpace(1); d.text("DE INCHIRIERE", xs + 0.4, 55.5); d.setCharSpace(0);
       f("R5", 9, MUT); d.text("Nr. " + T(ofNr(o)).replace(/^OF\s*/, "") + "   ·   " + dl(o.data), xs, 62);
       d.setDrawColor(...LIN); d.setLineWidth(0.35); d.line(xs, 67, xs + SW - 6, 67);
@@ -9741,8 +9759,8 @@ function ofChPdfDoc(jsPDF, o, F){
       d.setDrawColor(...LIN); d.setLineWidth(0.4); d.line(xs + SW, 14, xs + SW, JOS);
       CX = xs + SW + 8; CR = XR; CWc = CR - CX; y = 18;
     } else {
-      d.setFillColor(...ACC); d.rect(0, 0, W, 3, "F");
-      if(F.logo){ const lw = 50; d.addImage(F.logo, "PNG", M, 11, lw, lw * 300 / 1036); }
+      d.setFillColor(...ACC); d.rect(0, 0, W, 3, "F"); catBanda(7.8);
+      if(F.logo){ const lw = 50; d.addImage(F.logo, "PNG", M, 12, lw, lw * 300 / 1036); acoperire(M, 12 + lw * 300 / 1036 + 4.6, lw); }
       f("R8", 21, NAV); d.text("OFERTA", XR, 20, { align: "right" });
       f("R7", 9, ACC); d.setCharSpace(1); d.text("DE INCHIRIERE", XR, 25.5, { align: "right" }); d.setCharSpace(0);
       f("R5", 9, MUT); d.text("Nr. " + T(ofNr(o)).replace(/^OF\s*/, "") + "   ·   " + dl(o.data), XR, 31, { align: "right" });
