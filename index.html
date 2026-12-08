@@ -1308,7 +1308,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.41</span>
+  <span class="ver">v11.42</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -14320,7 +14320,9 @@ async function atSalveaza(i, camp, val){
 }
 function atArataTot(v){ AT_TOATE = !!v; renderPlaci(); }
 
+let AT_NR = 0;   // v11.42: o singură încărcare „De urmărit” contează — cea mai nouă
 async function loadAtentie(){
+  const nrAt = ++AT_NR;
   rezumatBaza();   // v6.04
   if(!CTR.length) return;
   const azi = today();
@@ -14340,11 +14342,13 @@ async function loadAtentie(){
   const P = (pct.data || []).filter(p => p.status !== "INACTIV" && prodPunct(p) > 0), M = (mis.data || []).filter(m => !ctrExterior(m) && !/^Transfer/i.test(m.tip_miscare || "")), D = doc.data || [];   // v9.76: transferurile n-au client
   const numeClient = c => { const k = CLI.find(x => x.id === c.client_id); return k ? k.nume : ""; };
 
-  AT = [];
+  // v11.42 (cerut de Ovidiu, 08.12): plăcile se adună într-o listă proprie fiecărei încărcări — două încărcări pornite una peste alta
+  // (pornire + „Reverifică” / schimbarea zilelor) nu mai pun aceeași placă de două ori (ex. „Acte flotă și medicina muncii”)
+  const ATL = [];
   const add = (cheie, titlu, nota, cap, randuri) => {
-    if(!randuri.length) return;
+    if(!randuri.length || ATL.some(x => x.cheie === cheie)) return;
     randuri.forEach((r, i) => { r.i = i; });
-    AT.push({ cheie, titlu, nota, cap, randuri });
+    ATL.push({ cheie, titlu, nota, cap, randuri });
   };
 
   // v9.47 (cerut de Ovidiu, 18.11): RIDICĂRI DE ÎNCHIS — comenzile de ridicare / reducere cu PV făcut de șofer în aplicație,
@@ -14555,6 +14559,8 @@ async function loadAtentie(){
       M.map(m => ({ id: "m" + m.id, go: "atDeschideCmd(" + m.id + ")", ctx: (m.client || "") + "/" + (m.loc || ""),
                     v: [fmtD(m.data), m.tip_miscare || "", m.buc, m.produs || "", m.client || "", m.loc || ""] })));
 
+  if(nrAt !== AT_NR) return;   // între timp a pornit o încărcare mai nouă — ea desenează
+  AT = ATL;
   renderPlaci();
 }
 
