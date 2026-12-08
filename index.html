@@ -1308,7 +1308,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.43</span>
+  <span class="ver">v11.44</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -9724,11 +9724,15 @@ function ofChPdfDoc(jsPDF, o, F){
         ["GARDURI", /gard|panou/i], ["CORDOANE", /cordon|barier/i], ["GENERATOARE", /generator/i]];
       const nm = R.map(r => T([r.nume, r.produs].filter(Boolean).join(" ")));
       const pe = re => nm.some(x => re.test(x) && !(re !== CAT_B[1][1] && /toalet/i.test(x)));   // „toaleta cu lavoar / pisoar” rămâne la toalete
-      const fs = LAND ? 7.8 : 7.3, cs = 0.55; f("R7", fs);   // v11.43: puțin mai mare
-      const L = CAT_B.map(([t, re]) => ({ t, on: pe(re), w: d.getTextWidth(t) + cs * (t.length - 1) }));
-      const x0 = M, x1 = XR, gap = (x1 - x0 - L.reduce((s, q) => s + q.w, 0)) / (L.length - 1);
+      // v11.44 (cerut de Ovidiu, 08.12): literele mai mari, iar categoria ofertei încă puțin mai mare decât restul;
+      // dacă nu încap pe lățime (la foaia verticală), toate se micșorează la fel, cu spațiu minim de 4 mm între ele
+      let fs = LAND ? 8.8 : 8.4; const cs = 0.55, MARE = 1.2, GMIN = 4;
+      const lat = sz => CAT_B.map(([t, re]) => { const on = pe(re); f(on ? "R8" : "R7", on ? sz * MARE : sz); return { t, on, w: d.getTextWidth(t) + cs * (t.length - 1) }; });
+      let L = lat(fs); const x0 = M, x1 = XR, tot = () => L.reduce((s, q) => s + q.w, 0);
+      while(fs > 5.5 && x1 - x0 - tot() < GMIN * (L.length - 1)){ fs -= 0.2; L = lat(fs); }
+      const gap = (x1 - x0 - tot()) / (L.length - 1);
       let x = x0; d.setCharSpace(cs);
-      L.forEach((q, i) => { f(q.on ? "R8" : "R7", fs, q.on ? NAV : [128, 138, 158]); d.text(q.t, x, yb);
+      L.forEach((q, i) => { f(q.on ? "R8" : "R7", q.on ? fs * MARE : fs, q.on ? NAV : [128, 138, 158]); d.text(q.t, x, yb);
         if(i < L.length - 1){ d.setFillColor(165, 174, 192); d.circle(x + q.w + gap / 2, yb - fs * 0.3528 * 0.36, 0.5, "F"); }
         x += q.w + gap; });
       d.setCharSpace(0); };
