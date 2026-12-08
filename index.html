@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.34</span>
+  <span class="ver">v11.35</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -18150,6 +18150,31 @@ const JUD_NUME = { AB:"ALBA", AR:"ARAD", AG:"ARGES", BC:"BACAU", BH:"BIHOR", BN:
   CS:"CARAS-SEVERIN", CL:"CALARASI", CJ:"CLUJ", CT:"CONSTANTA", CV:"COVASNA", DB:"DAMBOVITA", DJ:"DOLJ", GL:"GALATI", GR:"GIURGIU", GJ:"GORJ", HR:"HARGHITA",
   HD:"HUNEDOARA", IL:"IALOMITA", IS:"IASI", IF:"ILFOV", MM:"MARAMURES", MH:"MEHEDINTI", MS:"MURES", NT:"NEAMT", OT:"OLT", PH:"PRAHOVA", SM:"SATU MARE", SJ:"SALAJ",
   SB:"SIBIU", SV:"SUCEAVA", TR:"TELEORMAN", TM:"TIMIS", TL:"TULCEA", VS:"VASLUI", VL:"VALCEA", VN:"VRANCEA" };
+// v11.35 (cerut de Ovidiu, 08.12): la orice câmp „Județ” — listă de alegere (cod + nume) și, la mouse over, numele județului;
+// la fel pe celulele din coloanele „Jud.” ale tabelelor
+const judTitlu = v => { v = String(v || "").trim().toUpperCase(); return !v ? "" : JUD_NUME[v] ? v + " = " + JUD_NUME[v] : v + " — cod de județ necunoscut"; };
+const judEste = el => el && el.id && /(^|-)jud$/.test(el.id) && (el.tagName === "INPUT" || el.tagName === "SELECT");
+function judLista(){
+  if(document.getElementById("jud-lista") || !document.body) return;
+  const d = document.createElement("datalist"); d.id = "jud-lista";
+  d.innerHTML = Object.entries(JUD_NUME).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => `<option value="${k}" label="${v}">${v}</option>`).join("");
+  document.body.appendChild(d);
+}
+function judPune(el){
+  if(el.tagName === "INPUT" && !el.getAttribute("list")){ judLista(); el.setAttribute("list", "jud-lista"); el.setAttribute("autocomplete", "off"); }
+  el.title = judTitlu(el.value) || "Alege județul din listă (cod + nume)";
+}
+document.addEventListener("focusin", e => { if(judEste(e.target)) judPune(e.target); });
+["input", "change"].forEach(t => document.addEventListener(t, e => { if(judEste(e.target)) judPune(e.target); }));
+document.addEventListener("mouseover", e => {
+  const el = e.target;
+  if(judEste(el)){ judPune(el); return; }
+  const td = el.closest && el.closest("td");
+  if(!td || td.title || td.children.length) return;
+  const v = td.textContent.trim().toUpperCase(); if(!JUD_NUME[v]) return;
+  const tb = td.closest("table"), cap = tb && tb.rows[0] && tb.rows[0].cells[td.cellIndex];
+  if(cap && /^jud/i.test(cap.textContent.trim())) td.title = JUD_NUME[v];
+});
 function svlTextFact(m, L){
   const k = CLI.find(x => x.id === m.client_id) || CLI.find(x => (x.nume || "").toLowerCase() === (m.client || "").toLowerCase()) || {};
   const ctr = CTR.find(x => x.id === m.contract_id) || {}, obs = String(k.observatii || "");
