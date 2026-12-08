@@ -1308,7 +1308,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.42</span>
+  <span class="ver">v11.43</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -9707,7 +9707,7 @@ function ofChPdfDoc(jsPDF, o, F){
     let CX = M, CR = XR, CWc = CW;   // zona de conținut (la orizontal, pe pagina 1 e în dreapta benzii)
     const z = [1, 0.94, 0.88, 0.82, 0.76][niv];
     const f = (n, sz, col) => { d.setFont(n, "normal"); d.setFontSize(sz); d.setTextColor(...(col || TX)); };
-    const lab = (t, x, y, col, al) => { f("R7", 7, col || MUT); const u = U(t), cs = 0.5;   // v11.32: la aliniere dreapta / centru se socotește și spațierea literelor (altfel textul ieșea din chenar)
+    const lab = (t, x, y, col, al, sz) => { f("R7", sz || 7, col || MUT); const u = U(t), cs = 0.5;   // v11.32: la aliniere dreapta / centru se socotește și spațierea literelor (altfel textul ieșea din chenar)
       const w = d.getTextWidth(u) + cs * Math.max(0, u.length - 1); d.setCharSpace(cs); d.text(u, al === "right" ? x - w : al === "center" ? x - w / 2 : x, y); d.setCharSpace(0); };
     const lh = sz => sz * 0.3528 * 1.32;
     const fit = (t, n, sz, max, min) => { let s = sz; f(n, s); while(s > (min || 7) && d.getTextWidth(t) > max){ s -= 0.5; d.setFontSize(s); } return s; };
@@ -9724,12 +9724,12 @@ function ofChPdfDoc(jsPDF, o, F){
         ["GARDURI", /gard|panou/i], ["CORDOANE", /cordon|barier/i], ["GENERATOARE", /generator/i]];
       const nm = R.map(r => T([r.nume, r.produs].filter(Boolean).join(" ")));
       const pe = re => nm.some(x => re.test(x) && !(re !== CAT_B[1][1] && /toalet/i.test(x)));   // „toaleta cu lavoar / pisoar” rămâne la toalete
-      const fs = LAND ? 7 : 6.6, cs = 0.55; f("R7", fs);
+      const fs = LAND ? 7.8 : 7.3, cs = 0.55; f("R7", fs);   // v11.43: puțin mai mare
       const L = CAT_B.map(([t, re]) => ({ t, on: pe(re), w: d.getTextWidth(t) + cs * (t.length - 1) }));
       const x0 = M, x1 = XR, gap = (x1 - x0 - L.reduce((s, q) => s + q.w, 0)) / (L.length - 1);
       let x = x0; d.setCharSpace(cs);
-      L.forEach((q, i) => { f(q.on ? "R8" : "R7", fs, q.on ? NAV : [178, 186, 200]); d.text(q.t, x, yb);
-        if(i < L.length - 1){ d.setFillColor(205, 212, 224); d.circle(x + q.w + gap / 2, yb - fs * 0.3528 * 0.36, 0.45, "F"); }
+      L.forEach((q, i) => { f(q.on ? "R8" : "R7", fs, q.on ? NAV : [128, 138, 158]); d.text(q.t, x, yb);
+        if(i < L.length - 1){ d.setFillColor(165, 174, 192); d.circle(x + q.w + gap / 2, yb - fs * 0.3528 * 0.36, 0.5, "F"); }
         x += q.w + gap; });
       d.setCharSpace(0); };
     // v11.41 (cerut de Ovidiu, 08.12): sub logo „ACOPERIRE NATIONALA”, cu literele întinse pe lățimea logo-ului
@@ -9790,7 +9790,7 @@ function ofChPdfDoc(jsPDF, o, F){
       f("R4", fsD); const DL = dot.map(s => d.splitTextToSize(s, wcol - 4));
       let Dcol = [DL]; if(cuDot) Dcol = [DL, dot2.map(s => d.splitTextToSize(s, wcol - 4))]; else if(doua){ const jum = Math.ceil(DL.length / 2); Dcol = [DL.slice(0, jum), DL.slice(jum)]; }
       const hD = dot.length ? 6 + Math.max(...Dcol.map(cc => cc.reduce((s, L) => s + L.length * lh(fsD), 0))) : 0;
-      const rhP = 9 * Math.max(z, 0.85), hP = cuPret ? 6 + x.V.length * rhP : 0;
+      const rhP = 10 * Math.max(z, 0.85), hP = cuPret ? 7 + x.V.length * rhP : 0;   // v11.43: zona de preț cu litere mai mari
       const hNume = 7; let nsz = unul ? 14 : 12.5; f("R8", nsz); let NL = d.splitTextToSize(nume, wT);   // v11.10: numele lung trece pe 2 rânduri
       while(NL.length > 2 && nsz > 9.5){ nsz -= 0.5; d.setFontSize(nsz); NL = d.splitTextToSize(nume, wT); } NL = NL.slice(0, 2); const hN2 = (NL.length - 1) * nsz * 0.3528 * 1.15;
       const sub = c.sub != null ? T(c.sub) : [c.produs ? cap(T(c.produs).toLowerCase()) + (c.tip ? " " + T(c.tip).toLowerCase() : "") : "", c.model ? "model " + cap(T(c.model).toLowerCase()) : "", c.um && !/^bucata$/i.test(c.um) ? "U.M.: " + T(c.um) : ""].filter(Boolean).join("  ·  ");
@@ -9824,16 +9824,16 @@ function ofChPdfDoc(jsPDF, o, F){
       const xP = CX + pad, wP = CWc - 2 * pad;
       if(cuPret){
       const cQ = xP + wP * 0.40, cS = xP + wP * (arT ? 0.58 : 0.66), cV = xP + wP;
-      lab(x.V.length > 1 ? "Variante de pret" : "Pret", xP, yp + 1); lab("Cantitate", cQ, yp + 1, MUT, "right"); lab("Servisare", cS, yp + 1); if(arT) lab("Valoare " + ofPerT(k), cV, yp + 1, MUT, "right");
-      d.setDrawColor(...NAV); d.setLineWidth(0.4); d.line(xP, yp + 3, cV, yp + 3); yp += 3;
+      lab(x.V.length > 1 ? "Variante de pret" : "Pret", xP, yp + 1.5, MUT, null, 8); lab("Cantitate", cQ, yp + 1.5, MUT, "right", 8); lab("Servisare", cS, yp + 1.5, MUT, null, 8); if(arT) lab("Valoare " + ofPerT(k), cV, yp + 1.5, MUT, "right", 8);
+      d.setDrawColor(...NAV); d.setLineWidth(0.4); d.line(xP, yp + 3.8, cV, yp + 3.8); yp += 3.8;
       x.V.forEach((r, ri) => {
         const um = /^ML$/i.test(r.um || "") ? "ML" : "buc.", mid = yp + rhP / 2 + 1.2;
         if(ri % 2){ d.setFillColor(...SOFT); d.rect(xP, yp + 0.2, wP, rhP - 0.4, "F"); }
-        const pt = r.pret != null ? bani(r.pret) + " lei" : "-"; f("R8", 12, NAV); d.text(pt, xP + 2, mid); const wp = d.getTextWidth(pt);
-        f("R4", 8.3, MUT); d.text("+ TVA / " + (OF_PE[r.pe] ? OF_PE[r.pe] + " / " : "") + um, xP + 2 + wp + 2, mid);
-        if(r.buc){ f("R7", 10.5, TX); d.text(r.buc + " " + um, cQ, mid, { align: "right" }); } else { f("R4", 9, MUT); d.text("-", cQ, mid, { align: "right" }); }
-        const fr = OF_FR[r.frecventa] || r.frecventa; f("R5", 9.5, fr ? TX : MUT); d.text(fr ? T(fr) : "-", cS, mid);
-        if(arT){ const tot = ofTotalRand(r, k.zile, k.per_u); f("R7", 10.5, NAV); d.text(tot != null ? bani(tot) + " lei" : "-", cV - 2, mid, { align: "right" }); }
+        const pt = r.pret != null ? bani(r.pret) + " lei" : "-"; f("R8", 13.5, NAV); d.text(pt, xP + 2, mid); const wp = d.getTextWidth(pt);
+        f("R4", 9.3, MUT); d.text("+ TVA / " + (OF_PE[r.pe] ? OF_PE[r.pe] + " / " : "") + um, xP + 2 + wp + 2, mid);
+        if(r.buc){ f("R7", 11.8, TX); d.text(r.buc + " " + um, cQ, mid, { align: "right" }); } else { f("R4", 10.5, MUT); d.text("-", cQ, mid, { align: "right" }); }
+        const fr = OF_FR[r.frecventa] || r.frecventa; f("R5", 10.8, fr ? TX : MUT); d.text(fr ? T(fr) : "-", cS, mid);
+        if(arT){ const tot = ofTotalRand(r, k.zile, k.per_u); f("R7", 11.8, NAV); d.text(tot != null ? bani(tot) + " lei" : "-", cV - 2, mid, { align: "right" }); }
         yp += rhP; d.setDrawColor(...LIN); d.setLineWidth(0.2); d.line(xP, yp, cV, yp); }); }
       if(LA.length){ yp += 5; lab("Avantaje", xP, yp); f("R4", fsA, TX);   /* v11.39: textul mai vizibil, ca „Va multumim…” */ d.text(LA, xP, yp + 4.6, { lineHeightFactor: 1.32 }); }
       y = y0 + hCard;
