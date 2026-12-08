@@ -1308,7 +1308,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.38</span>
+  <span class="ver">v11.39</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -9680,7 +9680,8 @@ function ofChPdfDoc(jsPDF, o, F){
   const arT = !!k.arata_total && R.some(r => ofTotalRand(r, k.zile, k.per_u) != null);
   const val = arT || k.transport ? (ofValoare(k) || 0) : 0;
   const ment = [];
-  if(R.some(r => r.frecventa)) ment.push("Pretul include servisarea / intretinerea" + (toal ? " toaletelor" : "") + ": absorbtie, spalare, solutie biodegradabila, odorizare si hartie igienica.");
+  if(R.some(r => r.frecventa)) ment.push("Pretul include servisarea / intretinerea" + (toal ? " toaletelor" : "") + ": absorbtie, spalare, solutie biodegradabila, odorizare, hartie igienica" +
+    (R.some(r => r.frecventa && /lavoar/i.test(T([r.nume, r.tip, r.model, r.dotari].filter(Boolean).join(" ")))) ? " si reumplerea rezervorului lavoarului cu apa curata." : "."));   // v11.39 (cerut de Ovidiu, 08.12): la toaleta cu lavoar interior
   if(k.transport) ment.push("Transport: " + bani(k.transport) + " lei + TVA, pentru toate produsele" + (k.transport_avans !== false ? ", achitat integral in avans." : "."));
   if(k.livrare) ment.push("Livrarea se face la locatia stabilita, in minimum " + k.livrare + " zile lucratoare de la confirmare" + (k.transport && k.transport_avans !== false ? "a sumei de transport." : "."));
   if(k.minim_buc || k.minim_per) ment.push("Oferta este pentru" + (k.minim_buc ? " un minim de " + T(k.minim_buc) : "") + (k.minim_per ? (k.minim_buc ? "," : "") + " o perioada de " + T(k.minim_per) : "") + ".");
@@ -9816,7 +9817,7 @@ function ofChPdfDoc(jsPDF, o, F){
         const fr = OF_FR[r.frecventa] || r.frecventa; f("R5", 9.5, fr ? TX : MUT); d.text(fr ? T(fr) : "-", cS, mid);
         if(arT){ const tot = ofTotalRand(r, k.zile, k.per_u); f("R7", 10.5, NAV); d.text(tot != null ? bani(tot) + " lei" : "-", cV - 2, mid, { align: "right" }); }
         yp += rhP; d.setDrawColor(...LIN); d.setLineWidth(0.2); d.line(xP, yp, cV, yp); }); }
-      if(LA.length){ yp += 5; lab("Avantaje", xP, yp); f("R4", fsA, MUT); d.text(LA, xP, yp + 4.6, { lineHeightFactor: 1.32 }); }
+      if(LA.length){ yp += 5; lab("Avantaje", xP, yp); f("R4", fsA, TX);   /* v11.39: textul mai vizibil, ca „Va multumim…” */ d.text(LA, xP, yp + 4.6, { lineHeightFactor: 1.32 }); }
       y = y0 + hCard;
     };
     const areFisa = x => (arPoze && (F.img[x.g] || []).length) || (x.c && ((arTeh && x.c.dotari) || (arAv && x.c.descriere)));
