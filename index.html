@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.20</span>
+  <span class="ver">v11.22</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8571,7 +8571,10 @@ function ofRC(r){
   return o;
 }
 function ofpPozeImpl(pc){
-  const L = [], ad = i => { if(i && !L.includes(i.id) && L.length < 3) L.push(i.id); };
+  // v11.21 (cerut de Ovidiu, 08.12): cu model ales — pozele modelului în ordinea din Catalog produse (★ principala = mare, următoarele 3 mici)
+  // fără model: pozele tipului (dacă are), altfel ale categoriei — tot ★ mare + următoarele 3 mici
+  for(const id of [pc.mod, pc.tip, pc.cat]){ if(!id) continue; const M = catImg(id).slice(0, 4).map(i => i.id); if(M.length) return M; }
+  const L = [], ad = i => { if(i && !L.includes(i.id) && L.length < 4) L.push(i.id); };
   if(pc.mod) ad(catPrinc(pc.mod)); if(pc.tip) ad(catPrinc(pc.tip));
   if(!L.length){ const o = catPozaOferta(pc.mod || pc.tip || pc.cat); if(o) ad(o.img); }
   return L;
@@ -8640,7 +8643,7 @@ function ofpRender(){
   } else if(OFP.pas === 3){
     const noduri = [pc.mod, pc.tip, pc.cat, ...(NOM.accesoriu || []).filter(a => a.parinte === c.valoare && (pc.acc || []).includes(a.valoare)).map(a => a.id)].filter(Boolean);
     const vaz = new Set(), L = []; noduri.forEach(id => catImg(id).forEach(i => { if(!vaz.has(i.id)){ vaz.add(i.id); L.push({ i, de: ofpV(id) }); } }));
-    h = `<h4>Bifează pozele din ofertă (max. 3) — poza 1 e cea mare, 2 și 3 vin mici sub ea</h4>`;
+    h = `<h4>Bifează pozele din ofertă (max. 4) — poza 1 e cea mare, 2, 3 și 4 vin mici sub ea</h4>`;
     h += L.length ? `<div class="ofp-p">` + L.map(({ i, de }) => { const n = (pc.poze || []).indexOf(i.id) + 1;
       return `<div class="ofp-i${n ? " on" : ""}" onclick="ofpPoza(${i.id})" title="${esc((i.titlu || "") + " — " + de)}">${n ? `<span class="n">${n}</span>` : ""}<img src="${esc(catSrc(i))}" alt=""><div class="tt">${esc(i.titlu || de)}${i.principala ? " ★" : ""}</div></div>`; }).join("") + "</div>"
       : `<p class="muted">Produsul ales n-are poze în Catalog produse. Oferta iese fără poză — le poți pune din Stoc → Catalog produse.</p>`;
@@ -8671,7 +8674,7 @@ function ofpTip(id){ const pc = OFP.pc; pc.tip = id; const tv = ofpV(id);
 function ofpMod(id){ OFP.pc.mod = id; OFP.pozeAtinse = false; ofpRender(); }
 function ofpAcc(a, on){ const pc = OFP.pc; pc.acc = (pc.acc || []).filter(x => x !== a); if(on) pc.acc.push(a); ofpRender(); }
 function ofpPoza(iid){ const P = OFP.pc.poze = OFP.pc.poze || [], i = P.indexOf(iid); OFP.pozeAtinse = true;
-  if(i >= 0) P.splice(i, 1); else { if(P.length >= 3){ toast("Maxim 3 poze — scoate una întâi", true); return; } P.push(iid); } ofpRender(); }
+  if(i >= 0) P.splice(i, 1); else { if(P.length >= 4){ toast("Maxim 4 poze — scoate una întâi", true); return; } P.push(iid); } ofpRender(); }
 function ofpGata(){
   const pc = OFP.pc; if(!catNom(pc.cat)){ toast("Alege categoria", true); return; }
   if(!OFP.pozeAtinse && !(pc.poze || []).length) pc.poze = ofpPozeImpl(pc);
@@ -9455,7 +9458,7 @@ async function ofChRes(o){
   try{ if(!CAT.incarcat) await catDate(); }catch(e){ console.warn("catalog produse:", e); }
   if(k.poze !== false){ await ofPozeIa(R.filter(r => !r.pc).map(r => r.cat));   // v11.10: imaginile pe grupul de rânduri (img[g] = listă, prima = cea mare)
     for(const r of R){ const g = ofGrup(r); if(img[g]) continue;
-      if(r.pc){ const L = []; for(const iid of (r.pc.poze || []).slice(0, 3)){ const i = CAT.img.find(x => x.id === iid); if(!i) continue; const x = await ofImgData(await ofImgMic(await catImgData(i))); if(x) L.push(x); } if(L.length) img[g] = L; }
+      if(r.pc){ const L = []; for(const iid of (r.pc.poze || []).slice(0, 4)){ const i = CAT.img.find(x => x.id === iid); if(!i) continue; const x = await ofImgData(await ofImgMic(await catImgData(i))); if(x) L.push(x); } if(L.length) img[g] = L; }
       else if(r.cat){ const x = await ofImgData(ofPozaDe(r.cat)); if(x) img[g] = [x]; } } }
   const st = k.stampila !== false ? await ofImgData("pv/assets/docs/stampila_euro_ecologic.png") : null;
   return { ...F, img, st };
@@ -9550,7 +9553,7 @@ function ofChPdfDoc(jsPDF, o, F){
       f("R4", 10, TX); const Li = d.splitTextToSize(intro, CW); d.text(Li, M, y + 1, { lineHeightFactor: 1.38 }); y += Li.length * lh(10) * 1.045 + 6 * z;
     }
     const card = (x, gi, cuPret) => {
-      const c = x.c || {}, ims = arPoze ? (F.img[x.g] || []) : [], im = ims[0] || null, ex = ims.slice(1, 3), nume = T(c.titlu || x.V[0].nume);
+      const c = x.c || {}, ims = arPoze ? (F.img[x.g] || []) : [], im = ims[0] || null, ex = ims.slice(1, 4),   /* v11.21: până la 3 mici sub cea mare */ nume = T(c.titlu || x.V[0].nume);
       const dot = arTeh && c.dotari ? c.dotari.split("\n").map(s => s.trim()).filter(Boolean).map(cap) : [];
       const desc = arAv && c.descriere ? T(c.descriere).trim() : "";
       const imW = unul ? [66, 60, 54, 48, 42][niv] : [48, 46, 44, 40, 36][niv], imHmax = unul ? [96, 84, 72, 60, 50][niv] : [62, 58, 54, 48, 42][niv];
@@ -22654,7 +22657,7 @@ async function expExcel(D, an, luna, nz, lunaT, ultima, sufix){
       lin.forEach(([et, v]) => rand(et, v, "model"));   // v10.90: TOY PEK ca celelalte modele (gri la 0)
     };
     const LISTA = [
-      ["STOC TOTAL TOALETE", "TOALETA", { curte: "ÎN CURTE — TOTAL, DIN CARE:", modele: [["ARMAL", "ARMAL"], ["ARMAL XXL", "ARMAL XXL"], ["SATELIT", "SATELIT"], ["GLOBAL", "GLOBAL"], ["FRESH", "FRESH"], ["HANDY", "HANDY"], ["TOY PEK", "TOY PEK"], ["MONDO", "MONDO"], ["SEBACH", "SEBACH"]] }],
+      ["STOC TOTAL TOALETE", "TOALETA", { curte: "ÎN CURTE — TOTAL, DIN CARE:", modele: [["ARMAL", "ARMAL"], ["ARMAL XXL", "ARMAL XXL"], ["SATELLITE", "SATELLITE"], ["GLOBAL", "GLOBAL"], ["FRESH", "FRESH"], ["HANDY", "HANDY"], ["TOY PEK", "TOY PEK"], ["MONDO", "MONDO"], ["SEBACH", "SEBACH"]] }],
       ["STOC TOTAL PISOARE", "PISOARE", { modele: [["MICI", /MIC/i], ["MARI", /MAR/i]] }],
       ["STOC TOTAL LAVOARE", "LAVOAR", { modele: [["MICI", /45/], ["MARI", /80/]] }],
       ["STOC TOTAL GARDURI F2", "GARD", { imp: true }],
