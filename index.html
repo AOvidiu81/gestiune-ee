@@ -18,6 +18,52 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
+// v11.38 (cerut de Ovidiu, 08.12): numele fișierelor descărcate se scurtează singure, ca să încapă în folderele lungi
+// (ex. D:\...\00. CONTRACTE CLIENTI EE\CTR 2023 _ 1200\1294 HD_ ...\ are ~130 de caractere; Word nu salvează peste ~255 în total).
+// 1) prescurtări (Comuna→Com, Strada→Str, Numar→Nr…); 2) dacă tot e lung, se scurtează bucata cea mai lungă dintre „ - ”,
+// la margine de cuvânt — nu se ating începutul (ANEXA NR / PV _ data) și finalul (CTR_ …).
+const NUME_FIS_MAX = 115;   // cu tot cu extensia
+function numeFisScurt(n, max){
+  max = max || NUME_FIS_MAX; n = String(n == null ? "" : n);
+  const m = n.match(/^(.*?)(\.[A-Za-z0-9]{2,5})?$/); let b = m[1], ext = m[2] || "";
+  if((b + ext).length <= max) return n;
+  const PR = [[/\bcomuna\b/gi, "Com"], [/\bmunicipiul\b/gi, "Mun"], [/\borasul\b/gi, "Or"], [/\bsatul\b/gi, "Sat"], [/\bstrada\b/gi, "Str"],
+    [/\bstr\.\s*/gi, "Str "], [/\bbulevardul\b/gi, "Bd"], [/\bb-dul\b/gi, "Bd"], [/\bnumarul\b|\bnumar\b|\bnr\.\s*/gi, "Nr "], [/\bjudetul\b/gi, "Jud"],
+    [/\bblocul\b/gi, "Bl"], [/\bapartament(ul)?\b/gi, "Ap"], [/\bsocietatea\b/gi, "Soc"], [/\bconstruct(ii|ion)\b/gi, "Constr"], [/\basociatia\b/gi, "Asoc"]];
+  PR.forEach(([r, v]) => { b = b.replace(r, v); });
+  b = b.replace(/\s+/g, " ").replace(/\s+,/g, ",").trim();
+  // ordinea: întâi numele clientului (penultima bucată când ultima e „CTR_ …” — apare și în numele folderului), apoi locația, apoi restul
+  const seg = b.split(" - "), n0 = seg.length, ctr = /^CTR/i.test(seg[n0 - 1] || "");
+  const fix = i => i === 0 || i === n0 - 1 || (i === 1 && /^PV\b/i.test(seg[1])) || seg[i].length <= 4;
+  const ordine = []; if(ctr && n0 >= 4 && !fix(n0 - 2)) ordine.push(n0 - 2);
+  seg.map((x, i) => i).filter(i => !fix(i) && !ordine.includes(i)).sort((x, y) => seg[y].length - seg[x].length).forEach(i => ordine.push(i));
+  const lung = () => seg.filter(Boolean).join(" - ").length + ext.length;
+  const taie = (x, t) => { if(x.length <= t) return x; let c = x.slice(0, t + 1); const sp = c.lastIndexOf(" ");
+    c = sp >= Math.min(8, t) ? c.slice(0, sp) : c.slice(0, t); return c.replace(/[\s,.\-_\[]+$/, ""); };
+  const MIN = 14;
+  for(const k of ordine){ if(lung() <= max) break;
+    const t = seg[k].length - (lung() - max);
+    if(ctr && k === n0 - 2 && t < 10) seg[k] = "";   // clientul se scoate de tot (e deja în numele folderului) — locația rămâne întreagă
+    else seg[k] = taie(seg[k], Math.max(MIN, t)); }
+  for(let i = seg.length - 1; i >= 0; i--) if(!seg[i]) seg.splice(i, 1);
+  b = seg.join(" - ");
+  if(b.length + ext.length > max) b = b.slice(0, max - ext.length).replace(/[\s,.\-_]+$/, "");
+  return b + ext;
+}
+// orice descărcare (a.download, XLSX.writeFile, jsPDF save…) și fereastra „Salvare ca” din browser trec prin numeFisScurt
+(function(){
+  try{
+    const d = Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, "download");
+    if(d && d.set) Object.defineProperty(HTMLAnchorElement.prototype, "download", { configurable: true, enumerable: d.enumerable,
+      get(){ return d.get.call(this); }, set(v){ d.set.call(this, numeFisScurt(v)); } });
+    const sa = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function(k, v){ return sa.call(this, k, (this instanceof HTMLAnchorElement && String(k).toLowerCase() === "download") ? numeFisScurt(v) : v); };
+    if(window.showSaveFilePicker){ const sp = window.showSaveFilePicker.bind(window);
+      window.showSaveFilePicker = o => sp(o && o.suggestedName ? Object.assign({}, o, { suggestedName: numeFisScurt(o.suggestedName) }) : o); }
+  }catch(e){ console.warn("numeFisScurt", e); }
+})();
+</script>
+<script>
   /* Tema se pune inainte ca pagina sa se deseneze, altfel palpaie alb la fiecare
      deschidere. Alegerea sta in memoria browserului, pe calculatorul fiecaruia. */
   try{ document.documentElement.dataset.tema = localStorage.getItem("gee_tema") || "inchis"; }
@@ -1262,7 +1308,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.37</span>
+  <span class="ver">v11.38</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -5227,7 +5273,7 @@ async function actGenereazaAnexaPV(){
       const cl = actMajCuv(String(c.nume || "").replace(/[\s,.-]+(S\.?\s*R\.?\s*L\.?|S\.?\s*A\.?|P\.?F\.?A\.?|I\.?I\.?)\s*$/i, "").trim());
       return [String(a.anexa || "ANEXA").trim() + " - " + (rid ? "PV RIDICARE" : "PV") + " _ " + actD(a.data_livrarii || a.data_emitere || dOp), loc, a.jud || "", cl, "CTR_ " + (k.nr_ctr || "")]   // v8.52 (cerut de Ovidiu): fără data de la final — e deja după „PV _”
         .filter(x => String(x).trim()).join(" - ").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + ".docx";
-    })();
+    })().replace(/^(.*)$/, x => numeFisScurt(x));   // v11.38: scurtat ca să încapă în folder
     // v8.50 (cerut de Ovidiu, 09.11): fără salvare în arhivă — actul se descarcă / se deschide, îl verifici și îl salvezi tu unde trebuie
     const salvat = false;
     { const u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = nume; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
