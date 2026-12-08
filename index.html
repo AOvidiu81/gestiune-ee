@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.24</span>
+  <span class="ver">v11.26</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8381,11 +8381,25 @@ async function catImgData(i){   // poza din Catalog produse → data:image/... (
 }
 const ofPozaDe = k => (OF.pozeCat && OF.pozeCat[k]) || OF.poze[k] || "";
 const ofNr = o => "OF " + String(o.nr).padStart(3, "0") + " / " + o.an;
-const ofTotalRand = (r, zile) => (r.pe === "zi" && +r.buc > 0 && +zile > 0 && r.pret != null) ? Math.round(r.buc * zile * r.pret * 100) / 100 : null;
+// v11.25 (cerut de Ovidiu, 08.12): perioada în zile SAU luni (k.per_u = "luni"); la luni: preț / zi × 30 zile pe lună, preț / lună × nr. luni
+const ofTotalRand = (r, zile, u) => { const q = +zile, b = +r.buc; if(!(q > 0) || !(b > 0) || r.pret == null) return null;
+  const d = u === "luni" ? (r.pe === "zi" ? q * 30 : r.pe === "luna" ? q : null) : (r.pe === "zi" ? q : null);
+  return d == null ? null : Math.round(b * d * r.pret * 100) / 100; };
+const OF_NOTA_LUNI = "Valoarea pe perioada este orientativa: la calcul, 1 luna = 30 zile. Facturarea se face pe zilele calendaristice efective de inchiriere, conform contractului.";
+// v11.26 (cerut de Ovidiu, 08.12): perioadă exactă (primării / SICAP) — prima și ultima zi; zilele = calendaristice, inclusiv capetele
+const ofDt = z => { const [a, l, d] = String(z).split("-").map(Number); return new Date(a, l - 1, d); };
+const ofZileInt = (de, pana) => !de || !pana || pana < de ? null : Math.round((ofDt(pana) - ofDt(de)) / 864e5) + 1;
+const ofLuniInt = (de, pana) => { if(!de || !pana || pana < de) return ""; const a = ofDt(de), b = ofDt(pana); let m = 0;
+  while(true){ const x = new Date(a.getFullYear(), a.getMonth() + m + 1, a.getDate() - 1); if(x > b) break; m++; }
+  const r = new Date(a.getFullYear(), a.getMonth() + m, a.getDate()), z = Math.round((b - r) / 864e5) + 1;
+  return [m ? m + (m === 1 ? " luna" : " luni") : "", z > 0 ? z + (z === 1 ? " zi" : " zile") : ""].filter(Boolean).join(" si "); };
+const ofDRO = z => z ? z.slice(8, 10) + "." + z.slice(5, 7) + "." + z.slice(0, 4) : "";
+const ofPerLung = k => k.per_u === "interval" && k.per_de && k.per_pana ? k.zile + " zile (" + ofLuniInt(k.per_de, k.per_pana) + "), " + ofDRO(k.per_de) + " - " + ofDRO(k.per_pana) : ofPerT(k);
+const ofPerT = k => !k.zile ? "" : k.zile + " " + (k.per_u === "luni" ? (+k.zile === 1 ? "luna" : "luni") + " (" + (+k.zile * 30) + " zile)" : (+k.zile === 1 ? "zi" : "zile"));
 function ofValoare(k){   // valoarea ofertei = prima variantă a fiecărui produs (pe zile) + transportul
   if(k.fel === "eveniment") return k.total != null ? k.total : null;   // v8.88: la eveniment valoarea = totalul ofertat
   const vazut = new Set(); let s = 0;
-  (k.randuri || []).forEach(r => { const c = r.cat || r.nume; if(vazut.has(c)) return; vazut.add(c); s += ofTotalRand(r, k.zile) || 0; });
+  (k.randuri || []).forEach(r => { const c = r.cat || r.nume; if(vazut.has(c)) return; vazut.add(c); s += ofTotalRand(r, k.zile, k.per_u) || 0; });
   s += +k.transport || 0; return s ? Math.round(s * 100) / 100 : null;
 }
 async function ofLoad(){
@@ -8469,8 +8483,10 @@ function ofForm(id, copie){
       <div class="d2"><label>Locația</label><input id="of-loc" value="${esc(k.locatia || "")}" placeholder="ex. Deva / HD"></div></div>
     <h4>2. Produse și prețuri <span class="muted" style="text-transform:none;font-weight:400">(același produs pe mai multe rânduri = variante, ex. 1 / 2 / 3 servisări pe săptămână)</span></h4>
     <div id="of-rd"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" onclick="ofpDeschide()" title="Alegi pe pași: categoria → tipul, accesoriile și modelul → pozele → prețul (datele și pozele vin din Stoc → Catalog produse)">🧩 + Produs din catalog</button><button type="button" class="btn sm sec" onclick="ofRand({})" title="Un rând scris de mână, fără fișă din catalog (fără poză și date tehnice)">+ Rând scris de mână</button></div>
-    <div class="ofg" style="margin-top:10px"><div><label>Perioada — nr. zile</label><input id="of-zile" type="number" min="0" value="${esc(k.zile || "")}" placeholder="ex. 365" oninput="ofSuma()"></div>
-      <div style="align-self:end"><label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px;cursor:pointer"><input type="checkbox" id="of-tot" ${k.arata_total ? "checked" : ""} style="width:16px;height:16px;margin:0"> scrie valoarea totală (zile × buc. × preț)</label></div>
+    <div class="ofg" style="margin-top:10px"><div><label>Perioada</label><div style="display:flex;gap:6px"><input id="of-zile" type="number" min="0" value="${esc(k.zile || "")}" placeholder="${k.per_u === "luni" ? "ex. 12" : "ex. 365"}" oninput="ofPerSchimba()" style="flex:1;min-width:0"><select id="of-per-u" onchange="ofPerSchimba()" style="width:auto"><option value="zile">zile</option><option value="luni" ${k.per_u === "luni" ? "selected" : ""}>luni</option><option value="interval" ${k.per_u === "interval" ? "selected" : ""}>perioadă exactă</option></select></div>
+      <div id="of-per-int" style="display:${k.per_u === "interval" ? "flex" : "none"};gap:6px;margin-top:6px;align-items:center"><input type="date" id="of-per-de" value="${esc(k.per_de || "")}" onchange="ofPerSchimba()" title="Prima zi"><span>–</span><input type="date" id="of-per-pana" value="${esc(k.per_pana || "")}" onchange="ofPerSchimba()" title="Ultima zi"></div>
+      <div id="of-per-info" class="muted" style="font-size:12px;margin-top:3px"></div></div>
+      <div style="align-self:end"><label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px;cursor:pointer"><input type="checkbox" id="of-tot" ${k.arata_total ? "checked" : ""} style="width:16px;height:16px;margin:0"> scrie valoarea totală (perioada × buc. × preț)</label></div>
       <div class="d2 muted" id="of-suma" style="align-self:end;font-size:13px"></div>
       <div><label>Servisare la cerere (lei / buc.)</label><input id="of-svc" type="number" step="0.01" min="0" value="${k.sv_cerere ?? ""}"></div>
       <div><label>Preț eveniment (lei / zi / buc.)</label><input id="of-pev" type="number" step="0.01" min="0" value="${k.pret_ev ?? ""}"></div>
@@ -8497,7 +8513,7 @@ function ofForm(id, copie){
       <div style="flex:0"><button class="btn sec" onclick="ofSalveaza(false)">💾 Salvează</button></div>
       <div style="flex:0"><button class="btn" onclick="ofSalveaza(true)">📄 Salvează și vezi PDF</button></div></div></div>`;
   document.body.appendChild(w); feFereastra(w);
-  (k.randuri || []).forEach(ofRand); ofSuma();
+  (k.randuri || []).forEach(ofRand); if($("of-per-u")) ofPerSchimba(); else ofSuma();
   try{ if(!CAT.incarcat) catDate(); }catch(e){}
 }
 function ofRand(r){
@@ -8691,13 +8707,21 @@ function ofCiteste(){
   const v = i => $(i).value.trim(), n = i => v(i) === "" ? null : Math.round(+v(i) * 100) / 100, sm = v("of-semn").split("|");
   const randuri = [...$("of-rd").children].map(d => { const g = c => (d.querySelector(c) || { value: "" }).value.trim(), cat = g(".r-cat"), pc = d.dataset.pc ? JSON.parse(d.dataset.pc) : null, c = pc ? null : ofCat(cat), p = g(".r-pret");
     return { cat, ...(pc ? { pc } : {}), nume: g(".r-nume") || (c ? c.nume : pc ? ofpNume(pc) : ""), um: pc ? ofpUm(pc) : c ? c.um : "Bucata", buc: +g(".r-buc") || null, pret: p === "" ? null : Math.round(+p * 100) / 100, pe: g(".r-pe"), frecventa: g(".r-fr") }; }).filter(r => r.nume);
-  return { titlu: v("of-titlu"), locatia: v("of-loc"), randuri, zile: +v("of-zile") || null, arata_total: $("of-tot").checked, sv_cerere: n("of-svc"), pret_ev: n("of-pev"), transport: n("of-tr"), transport_avans: $("of-trav").checked,
+  return { titlu: v("of-titlu"), locatia: v("of-loc"), randuri, zile: +v("of-zile") || null, per_u: ($("of-per-u") && $("of-per-u").value) || "zile", per_de: $("of-per-de") && $("of-per-u").value === "interval" ? $("of-per-de").value || null : null, per_pana: $("of-per-pana") && $("of-per-u").value === "interval" ? $("of-per-pana").value || null : null, arata_total: $("of-tot").checked, sv_cerere: n("of-svc"), pret_ev: n("of-pev"), transport: n("of-tr"), transport_avans: $("of-trav").checked,
     minim_buc: v("of-minb"), minim_per: v("of-minp"), livrare: +v("of-liv") || null, valabil: +v("of-val") || null, plata: v("of-plata"), mentiuni: v("of-ment"),
     semnatar: { nume: sm[0], functie: sm[1], tel: sm[2] }, poze: $("of-poze").checked, tehnic: $("of-teh").checked, avantaje: $("of-av").checked, intro: faraDiac($("of-intro").value.trim()), orient: $("of-orient").value || null, stampila: $("of-stamp").checked };
 }
+function ofPerSchimba(){
+  const u = $("of-per-u").value, zi = $("of-zile"), box = $("of-per-int"), inf = $("of-per-info"); if(!zi) return;
+  box.style.display = u === "interval" ? "flex" : "none"; zi.readOnly = u === "interval"; zi.placeholder = u === "luni" ? "ex. 12" : "ex. 365";
+  if(u === "interval"){ const de = $("of-per-de").value, pa = $("of-per-pana").value, n = ofZileInt(de, pa); zi.value = n || "";
+    inf.textContent = n ? n + " zile calendaristice (" + ofLuniInt(de, pa) + ")" : de && pa ? "ultima zi e înaintea primei" : "alege prima și ultima zi"; }
+  else inf.textContent = u === "luni" && +zi.value ? "la calcul: " + (+zi.value * 30) + " zile (1 lună = 30 zile)" : "";
+  ofSuma();
+}
 function ofSuma(){
   const el = $("of-suma"); if(!el || !$("of-rd")) return; const k = ofCiteste(), val = ofValoare(k);
-  el.innerHTML = val ? `Valoarea ofertei: <b>${ftBani(val)} lei</b> + TVA = <b>${ftBani(val * (1 + OF_TVA))} lei</b>` : '<span class="muted">valoarea se calculează când pui bucăți, preț pe zi și numărul de zile</span>';
+  el.innerHTML = val ? `Valoarea ofertei: <b>${ftBani(val)} lei</b> + TVA = <b>${ftBani(val * (1 + OF_TVA))} lei</b>` : '<span class="muted">valoarea se calculează când pui bucăți, prețul (pe zi sau pe lună) și perioada</span>';
 }
 async function ofSalveaza(siPdf){
   const catre = $("of-catre").value.trim().toUpperCase(), k = ofCiteste(); if(!catre){ toast("Scrie către cine e oferta", true); return; }
@@ -8762,10 +8786,10 @@ function ofHtml(o){
   else if(k.poze !== false && cats.some(poza))
     B.push(`<div class="gal">${cats.filter(poza).slice(0, 4).map(c => `<figure><img src="${poza(c)}" alt=""><figcaption>${T(c.nume)}</figcaption></figure>`).join("")}</div><div class="inf" style="text-align:right">* imagini cu caracter informativ</div>`);
   B.push(`<div class="pt"><b><u>PRET:</u></b></div>`);
-  R.forEach(r => { const pe = OF_PE[r.pe], um = r.um || "Bucata", tot = k.arata_total ? ofTotalRand(r, k.zile) : null, fr = OF_FR[r.frecventa] || r.frecventa;
+  R.forEach(r => { const pe = OF_PE[r.pe], um = r.um || "Bucata", tot = k.arata_total ? ofTotalRand(r, k.zile, k.per_u) : null, fr = OF_FR[r.frecventa] || r.frecventa;
     B.push(`<div class="pr">Chirie 1 ${T(r.nume)}${r.buc && !tot ? ` <span class="q">[ ${r.buc} ${um === "ML" ? "ML" : "buc."} ]</span>` : ""}:<br><b>${ftBani(r.pret)} Lei</b>${pe ? " / " + pe : ""} / ${T(um)} + TVA` +
       (fr ? `<div class="sv">Frecventa de Servisare / Intretinere este de : <b>${T(fr)}</b>${/toalet/i.test(r.nume) ? " / toaleta" : ""}</div>` : "") +
-      (tot != null ? `<div class="vt">Valoare totala: ${k.zile} zile * ${r.buc} ${um === "ML" ? "ML" : "buc."} * ${ftBani(r.pret)} lei = <b>${ftBani(tot)} lei + TVA</b> (${ftBani(tot * (1 + OF_TVA))} lei cu TVA)</div>` : "") + `</div>`); });
+      (tot != null ? `<div class="vt">Valoare totala: ${k.per_u === "luni" && r.pe === "zi" ? (+k.zile * 30) + " zile (" + k.zile + (+k.zile === 1 ? " luna" : " luni") + ")" : ofPerT(k)} * ${r.buc} ${um === "ML" ? "ML" : "buc."} * ${ftBani(r.pret)} lei = <b>${ftBani(tot)} lei + TVA</b> (${ftBani(tot * (1 + OF_TVA))} lei cu TVA)</div>` : "") + `</div>`); });
   if(k.locatia) B.push(`<div class="lc">Locatia: ${T(k.locatia)}</div>`);
   if(R.some(r => r.frecventa)) B.push(`<div class="sv">Oferta include servicii de SERVISARE / INTRETINERE${toal && cats.length > 1 ? " [ toalete ecologice ]" : ""}:<br>absorbtie, spalare, solutie biodegradabila, odorizare si hartie igienica.</div>`);
   if(k.transport) B.push(`<div class="tr">Valoarea transportului${k.transport_avans !== false ? " se achita integral, in avans" : ""}: <b>${ftBani(k.transport)} lei + TVA</b>, pentru toate produsele.${k.livrare ? ` Dupa confirmare${k.transport_avans !== false ? "a sumei de transport" : ""}, livrarea se va efectua la locatia stabilita, in termen de minimum ${k.livrare} zile lucratoare.` : ""}</div>`);
@@ -8773,6 +8797,8 @@ function ofHtml(o){
   if(k.minim_buc || k.minim_per) B.push(`<div class="mn">Oferta este pentru${k.minim_buc ? " un minim de " + T(k.minim_buc) : ""}${k.minim_per ? (k.minim_buc ? "," : "") + " pentru o perioada de " + T(k.minim_per) : ""}.</div>`);
   if(k.sv_cerere != null) B.push(`<div class="ln">Servisare la cerere, in alte zile decat cele contractate: <b>${ftBani(k.sv_cerere)} lei + TVA</b> / 1 ${toal ? "toaleta" : "bucata"}</div>`);
   if(k.pret_ev != null) B.push(`<div class="ln">Valoare per ${toal ? "toaleta" : "bucata"} pentru eveniment: <b>${ftBani(k.pret_ev)} lei + TVA</b> / zi / 1 ${toal ? "toaleta" : "bucata"} - servisare zilnica</div>`);
+  if(k.per_u === "luni" && k.zile) B.push(`<div class="ln">${OF_NOTA_LUNI}</div>`);
+  if(k.per_u === "interval" && k.per_de && k.per_pana) B.push(`<div class="ln">Perioada de inchiriere: ${ofDRO(k.per_de)} - ${ofDRO(k.per_pana)} (${k.zile} zile calendaristice, ${ofLuniInt(k.per_de, k.per_pana)}).</div>`);
   (k.mentiuni || "").split("\n").filter(x => x.trim()).forEach(m => B.push(`<div class="ln">${T(m.trim())}</div>`));
   if(k.plata) B.push(`<div class="pl">${T(k.plata)}</div>`);
   if(k.valabil) B.push(`<div class="ln">Oferta este valabila ${k.valabil} zile de la data emiterii.</div>`);
@@ -9473,7 +9499,7 @@ function ofChPdfDoc(jsPDF, o, F){
   const toal = R.some(r => /toalet/i.test(r.nume)), unul = G.length === 1;
   const titlu = k.titlu || (unul ? (toal ? "toalete ecologice" : G[0].V[0].nume) : toal && G.every(x => /toalet|lavoar/i.test(x.V[0].nume)) ? "toalete ecologice" : "produse");
   const arPoze = k.poze !== false, arTeh = k.tehnic !== false, arAv = k.avantaje !== false;
-  const arT = !!k.arata_total && R.some(r => ofTotalRand(r, k.zile) != null);
+  const arT = !!k.arata_total && R.some(r => ofTotalRand(r, k.zile, k.per_u) != null);
   const val = arT || k.transport ? (ofValoare(k) || 0) : 0;
   const ment = [];
   if(R.some(r => r.frecventa)) ment.push("Pretul include servisarea / intretinerea" + (toal ? " toaletelor" : "") + ": absorbtie, spalare, solutie biodegradabila, odorizare si hartie igienica.");
@@ -9482,6 +9508,8 @@ function ofChPdfDoc(jsPDF, o, F){
   if(k.minim_buc || k.minim_per) ment.push("Oferta este pentru" + (k.minim_buc ? " un minim de " + T(k.minim_buc) : "") + (k.minim_per ? (k.minim_buc ? "," : "") + " o perioada de " + T(k.minim_per) : "") + ".");
   if(k.sv_cerere != null) ment.push("Servisare la cerere, in alte zile decat cele contractate: " + bani(k.sv_cerere) + " lei + TVA / " + (toal ? "toaleta." : "bucata."));
   if(k.pret_ev != null) ment.push("Pentru evenimente: " + bani(k.pret_ev) + " lei + TVA / zi / " + (toal ? "toaleta" : "bucata") + ", cu servisare zilnica.");
+  if(k.per_u === "luni" && k.zile) ment.push(OF_NOTA_LUNI);   // v11.25 (cerut de Ovidiu, 08.12)
+  if(k.per_u === "interval" && k.per_de && k.per_pana) ment.push("Perioada de inchiriere: " + ofDRO(k.per_de) + " - " + ofDRO(k.per_pana) + " (" + k.zile + " zile calendaristice, " + ofLuniInt(k.per_de, k.per_pana) + ").");   // v11.26
   (k.mentiuni || "").split("\n").map(x => x.trim()).filter(Boolean).forEach(m => ment.push(m));
   if(k.plata) ment.push(k.plata);
   if(k.valabil) ment.push("Oferta este valabila " + k.valabil + " zile de la data emiterii.");
@@ -9598,7 +9626,7 @@ function ofChPdfDoc(jsPDF, o, F){
       const xP = CX + pad, wP = CWc - 2 * pad;
       if(cuPret){
       const cQ = xP + wP * 0.40, cS = xP + wP * (arT ? 0.58 : 0.66), cV = xP + wP;
-      lab(x.V.length > 1 ? "Variante de pret" : "Pret", xP, yp + 1); lab("Cantitate", cQ, yp + 1, MUT, "right"); lab("Servisare", cS, yp + 1); if(arT) lab("Valoare " + k.zile + " zile", cV, yp + 1, MUT, "right");
+      lab(x.V.length > 1 ? "Variante de pret" : "Pret", xP, yp + 1); lab("Cantitate", cQ, yp + 1, MUT, "right"); lab("Servisare", cS, yp + 1); if(arT) lab("Valoare " + ofPerT(k), cV, yp + 1, MUT, "right");
       d.setDrawColor(...NAV); d.setLineWidth(0.4); d.line(xP, yp + 3, cV, yp + 3); yp += 3;
       x.V.forEach((r, ri) => {
         const um = /^ML$/i.test(r.um || "") ? "ML" : "buc.", mid = yp + rhP / 2 + 1.2;
@@ -9607,7 +9635,7 @@ function ofChPdfDoc(jsPDF, o, F){
         f("R4", 8.3, MUT); d.text("+ TVA / " + (OF_PE[r.pe] ? OF_PE[r.pe] + " / " : "") + um, xP + 2 + wp + 2, mid);
         if(r.buc){ f("R7", 10.5, TX); d.text(r.buc + " " + um, cQ, mid, { align: "right" }); } else { f("R4", 9, MUT); d.text("-", cQ, mid, { align: "right" }); }
         const fr = OF_FR[r.frecventa] || r.frecventa; f("R5", 9.5, fr ? TX : MUT); d.text(fr ? T(fr) : "-", cS, mid);
-        if(arT){ const tot = ofTotalRand(r, k.zile); f("R7", 10.5, NAV); d.text(tot != null ? bani(tot) + " lei" : "-", cV - 2, mid, { align: "right" }); }
+        if(arT){ const tot = ofTotalRand(r, k.zile, k.per_u); f("R7", 10.5, NAV); d.text(tot != null ? bani(tot) + " lei" : "-", cV - 2, mid, { align: "right" }); }
         yp += rhP; d.setDrawColor(...LIN); d.setLineWidth(0.2); d.line(xP, yp, cV, yp); }); }
       if(LA.length){ yp += 5; lab("Avantaje", xP, yp); f("R4", fsA, MUT); d.text(LA, xP, yp + 4.6, { lineHeightFactor: 1.32 }); }
       y = y0 + hCard;
@@ -9618,7 +9646,7 @@ function ofChPdfDoc(jsPDF, o, F){
       // tabelul de prețuri: toate produsele pe prima pagină; fișele tehnice vin după semnătură, pe pagini separate
       sectiune("Oferta de pret", y + 3); y += 9 * z;
       const cQ = CX + CWc * (arT ? 0.50 : 0.56), cP = CX + CWc * (arT ? 0.53 : 0.60), cS = CX + CWc * (arT ? 0.72 : 0.80), th = 13;
-      const antet = () => { lab("Produs", CX + 2, y); lab("Cant.", cQ, y, MUT, "right"); lab("Pret / U.M. + TVA", cP, y); lab("Servisare", cS, y); if(arT) lab("Valoare " + k.zile + " zile", CR - 2, y, MUT, "right");
+      const antet = () => { lab("Produs", CX + 2, y); lab("Cant.", cQ, y, MUT, "right"); lab("Pret / U.M. + TVA", cP, y); lab("Servisare", cS, y); if(arT) lab("Valoare " + ofPerT(k), CR - 2, y, MUT, "right");
         d.setDrawColor(...NAV); d.setLineWidth(0.45); d.line(CX, y + 2.2, CR, y + 2.2); y += 2.2; };
       antet();
       G.forEach((x, gi) => { const c = x.c || {}, im = arPoze ? (F.img[x.g] || [])[0] : null, rh = (x.V.length === 1 ? 12 : 8.5) * Math.max(z, 0.9);
@@ -9636,13 +9664,13 @@ function ofChPdfDoc(jsPDF, o, F){
           const pt = r.pret != null ? bani(r.pret) + " lei" : "-"; f("R8", 10.5, NAV); d.text(pt, cP, mid); const wp = d.getTextWidth(pt);
           f("R4", 7.5, MUT); d.text("/ " + (OF_PE[r.pe] ? OF_PE[r.pe] + " / " : "") + um, cP + wp + 1.5, mid);
           const fr = OF_FR[r.frecventa] || r.frecventa; f("R5", 9, fr ? TX : MUT); d.text(fr ? T(fr) : "-", cS, mid);
-          if(arT){ const tot = ofTotalRand(r, k.zile); f("R7", 10, NAV); d.text(tot != null ? bani(tot) + " lei" : "-", CR - 2, mid, { align: "right" }); } });
+          if(arT){ const tot = ofTotalRand(r, k.zile, k.per_u); f("R7", 10, NAV); d.text(tot != null ? bani(tot) + " lei" : "-", CR - 2, mid, { align: "right" }); } });
         y = yg + hG; d.setDrawColor(...LIN); d.setLineWidth(0.25); d.line(CX, y, CR, y); });
       f("R4", 7.8, MUT); d.text("Preturile nu includ TVA (" + Math.round(OF_TVA * 100) + "%)." + (G.some(x => x.V.length > 1) ? " La produsele cu mai multe randuri alegeti varianta dorita." : "") + (G.some(areFisa) ? " Datele tehnice sunt pe paginile urmatoare." : ""), CX, y + 4.5); y += 4;
     }
     if(val > 0){ const hT = 15; y += 6 * z; loc(hT + 2);
       const wB = 92, xB = CR - wB; d.setDrawColor(...NAV); d.setLineWidth(0.5); d.roundedRect(xB, y, wB, hT, 2, 2, "S");
-      lab("Valoare totala" + (k.zile ? " · " + k.zile + " zile" : "") + (k.transport ? " · cu transport" : ""), xB + 5, y + 5.2);
+      lab("Valoare totala" + (k.zile ? " · " + ofPerT(k) : "") + (k.transport ? " · cu transport" : ""), xB + 5, y + 5.2);
       const tv = bani(val) + " lei"; f("R8", 14, NAV); d.text(tv, xB + 5, y + 11.6); const wv = d.getTextWidth(tv); f("R5", 9, TX); d.text("+ TVA", xB + 5 + wv + 2, y + 11.6);
       f("R4", 8.3, MUT); d.text(bani(val * (1 + OF_TVA)) + " lei cu TVA", CR - 5, y + 11.6, { align: "right" });
       y += hT; }
