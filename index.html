@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.32</span>
+  <span class="ver">v11.33</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8549,7 +8549,7 @@ function ofForm(id, copie){
 
     <div class="of-sec"><div class="of-sh"><span class="n">4</span><b>Cum arată PDF-ul</b></div>
       <div class="of-g">
-        <div class="s8"><label>Semnează</label><select id="of-semn">${OF_SEMN.map(s => `<option value="${esc(s.join("|"))}" ${s[0] === sm.nume ? "selected" : ""}>${esc(s[0] + " — " + s[1] + ", " + s[2])}</option>`).join("")}</select></div>
+        <div class="s8"><label>Semnează <a href="#" onclick="event.preventDefault();semnMea()" style="text-transform:none;letter-spacing:0;font-weight:600;margin-left:8px" title="Vezi sau refă semnătura contului tău (cea pusă peste ștampilă în ofertă)">✍️ Semnătura mea</a></label><select id="of-semn">${OF_SEMN.map(s => `<option value="${esc(s.join("|"))}" ${s[0] === sm.nume ? "selected" : ""}>${esc(s[0] + " — " + s[1] + ", " + s[2])}</option>`).join("")}</select></div>
         <div class="s4"><label>Pagina</label><select id="of-orient" title="Cum se așază pagina PDF-ului"><option value="">📄 Vertical</option><option value="landscape" ${k.orient === "landscape" ? "selected" : ""}>🖼 Orizontal</option></select></div>
         <div class="s12"><label>Ce apare în PDF</label><div class="of-tgs">
           <label class="of-tg"><input type="checkbox" id="of-poze" ${k.poze === false ? "" : "checked"}> poze</label>
@@ -9520,6 +9520,45 @@ async function ofEvPdfBlob(o){ await cdLib(); return ofEvPdfDoc(window.jspdf.jsP
 // v11.28 (cerut de Ovidiu, 08.12): ștampila în ofertă = 30 mm diametru, ca pe hârtie. Imaginea se taie pe cerc (fără spațiul gol de sub el);
 // f = latura pătratului / diametrul cercului, ca să se deseneze exact OF_ST_MM.
 const OF_ST_MM = 30;
+// v11.33 (cerut de Ovidiu, 08.12): „✍️ Semnătura mea” în GestiuneEE — vezi / refaci semnătura contului cu care ești logat
+// (profiles.signature_url, aceeași ca în aplicația de PV-uri / Șofer EE); oferta o pune peste ștampilă.
+async function semnMea(){
+  if(!UTILIZATOR){ toast("Nu ești logat", true); return; }
+  document.getElementById("mod-semn")?.remove();
+  const m = document.createElement("div"); m.className = "modal on"; m.id = "mod-semn";
+  m.innerHTML = `<div class="box" style="max-width:640px"><h3 class="lux-cap cap-mut">✍️ Semnătura mea — ${esc(UTILIZATOR.full_name || UTILIZATOR.username || "")}</h3>
+    <div class="muted" style="font-size:12.5px;margin-bottom:8px">Asta apare în oferte peste ștampilă (și pe documentele în care semnezi). O schimbi doar dacă semnezi din nou mai jos și apeși „Salvează semnătura nouă”.</div>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:6px 0">Acum</div>
+    <div id="semn-acum" style="height:110px;border:1px solid var(--bd);border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fff"><span class="muted">se încarcă…</span></div>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:12px 0 6px">Semnătură nouă <span style="text-transform:none;letter-spacing:0;font-weight:400">(cu mouse-ul sau cu degetul)</span></div>
+    <canvas id="semn-pad" style="width:100%;height:200px;border:1px dashed var(--bd);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair;display:block"></canvas>
+    <div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px">
+      <div style="flex:1"><button class="btn sec" onclick="semnPadSterge()">↺ Șterge desenul</button></div>
+      <div style="flex:0"><button class="btn sec" onclick="closeModal('mod-semn')">Închide</button></div>
+      <div style="flex:0"><button class="btn" onclick="semnSalveaza()">💾 Salvează semnătura nouă</button></div></div></div>`;
+  m.addEventListener("mousedown", e => { if(e.target === m) closeModal("mod-semn"); });
+  document.body.appendChild(m); feFereastra(m, () => closeModal("mod-semn"));
+  // pad
+  const cv = $("semn-pad"), r = cv.getBoundingClientRect(), k = 2; cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k);
+  const g = cv.getContext("2d"); g.lineWidth = 2.4 * k; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#0b2a6b";
+  let jos = false, last = null; cv.dataset.gol = "1";
+  const pct = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height]; };
+  cv.onpointerdown = e => { jos = true; last = pct(e); cv.setPointerCapture(e.pointerId); g.beginPath(); g.arc(last[0], last[1], g.lineWidth / 2, 0, 7); g.fillStyle = g.strokeStyle; g.fill(); cv.dataset.gol = ""; };
+  cv.onpointermove = e => { if(!jos) return; const p = pct(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; };
+  cv.onpointerup = cv.onpointercancel = () => { jos = false; };
+  try{ const { data } = await db.from("profiles").select("signature_url").eq("id", UTILIZATOR.id).maybeSingle();
+    $("semn-acum").innerHTML = data && data.signature_url ? `<img src="${esc(data.signature_url)}" alt="" style="max-height:100px;max-width:95%">` : '<span class="muted">nu ai încă semnătură salvată</span>';
+  }catch(e){ $("semn-acum").innerHTML = '<span class="muted">nu am putut citi semnătura</span>'; }
+}
+function semnPadSterge(){ const cv = $("semn-pad"); if(!cv) return; cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); cv.dataset.gol = "1"; }
+async function semnSalveaza(){
+  const cv = $("semn-pad"); if(!cv || cv.dataset.gol){ toast("Semnează întâi în chenarul de jos", true); return; }
+  if(!confirm("Înlocuiești semnătura veche cu cea nouă?\nOfertele noi (și PDF-urile deschise de acum) vor avea semnătura nouă.")) return;
+  const url = cv.toDataURL("image/png");
+  const { error } = await db.from("profiles").update({ signature_url: url, signature_set: true }).eq("id", UTILIZATOR.id);
+  if(error){ toast("Nu s-a salvat: " + error.message, true); return; }
+  $("semn-acum").innerHTML = `<img src="${url}" alt="" style="max-height:100px;max-width:95%">`; semnPadSterge(); toast("Semnătura nouă e salvată");
+}
 // semnătura: se taie pe cerneală (fără marginile goale ale pătratului de semnat)
 async function ofInkCrop(x){
   if(!x) return x;
