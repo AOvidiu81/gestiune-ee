@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.28</span>
+  <span class="ver">v11.32</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8471,66 +8471,96 @@ function ofForm(id, copie){
   const sm = k.semnatar || { nume: OF_SEMN[0][0], functie: OF_SEMN[0][1], tel: OF_SEMN[0][2] };
   document.getElementById("mod-of")?.remove();
   const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-of"; w.dataset.id = nou ? "" : id;
-  w.innerHTML = `<div class="box" style="max-width:980px"><h3 class="lux-cap cap-mut">📝 ${nou ? "Ofertă nouă" : "Oferta " + esc(ofNr(o0))}</h3>
-    <style>#mod-of h4{margin:14px 0 4px}#mod-of .ofg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 10px}#mod-of .ofg .d2{grid-column:span 2}#mod-of .ofg .tot{grid-column:1/-1}
-      #mod-of .of-per{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-top:12px;background:var(--card2,var(--card))}
-      #mod-of .of-lab{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-bottom:6px}
-      #mod-of .of-seg{display:inline-flex;border:1px solid var(--bd);border-radius:9px;overflow:hidden;background:var(--card)}
-      #mod-of .of-seg button{border:0;border-right:1px solid var(--bd);background:transparent;padding:7px 14px;font-size:13px;cursor:pointer;color:var(--tx)}
+  w.innerHTML = `<div class="box" style="max-width:1000px"><h3 class="lux-cap cap-mut">📝 ${nou ? "Ofertă nouă" : "Oferta " + esc(ofNr(o0))}</h3>
+    <style>/* v11.29 (cerut de Ovidiu, 08.12): formularul ofertei refăcut — secțiuni în carduri, grilă unică de 12 coloane, aceeași înălțime la câmpuri */
+      #mod-of .box{background:var(--bg,#eef2f7)}
+      #mod-of .of-sec{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px 16px;margin-top:12px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+      #mod-of .of-sh{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+      #mod-of .of-sh .n{width:24px;height:24px;border-radius:50%;background:var(--acc,var(--g));color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 24px}
+      #mod-of .of-sh b{font-size:14.5px;color:var(--tx)}#mod-of .of-sh .h{font-size:12px;color:var(--mut);margin-left:auto;text-align:right}
+      #mod-of .of-g{display:grid;grid-template-columns:repeat(12,1fr);gap:12px 14px;align-items:end}
+      #mod-of .s2{grid-column:span 2}#mod-of .s3{grid-column:span 3}#mod-of .s4{grid-column:span 4}#mod-of .s5{grid-column:span 5}#mod-of .s6{grid-column:span 6}#mod-of .s7{grid-column:span 7}#mod-of .s8{grid-column:span 8}#mod-of .s12{grid-column:1/-1}
+      #mod-of label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:0 0 5px}
+      #mod-of label .muted{text-transform:none;letter-spacing:0;font-weight:400}
+      #mod-of input:not([type=checkbox]):not([type=hidden]),#mod-of select{height:38px;width:100%;min-width:0;box-sizing:border-box}
+      #mod-of textarea{width:100%;box-sizing:border-box;min-height:62px;resize:vertical}
+      #mod-of .of-sub{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:16px 0 8px;padding-top:12px;border-top:1px dashed var(--bd)}
+      #mod-of .of-tg{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 12px;border:1px solid var(--bd);border-radius:9px;font-size:13px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--tx);cursor:pointer;margin:0;background:var(--card);white-space:nowrap;box-sizing:border-box}
+      #mod-of .of-tg input{width:16px!important;height:16px!important;margin:0;accent-color:var(--acc,var(--g))}#mod-of .of-tg:has(input:checked){border-color:var(--acc,var(--g));background:rgba(37,99,235,.07)}
+      #mod-of .of-tgs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+      #mod-of .ofr{display:grid;grid-template-columns:1.5fr 1.8fr 64px 90px 120px 110px 38px;gap:8px;align-items:end;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card2,var(--card));margin-bottom:8px}
+      #mod-of .ofr input,#mod-of .ofr select,#mod-of .ofr .r-pcb{min-width:0;width:100%;height:38px}#mod-of .ofr > button{height:38px;padding:0}
+      #mod-of .of-add{display:flex;gap:8px;flex-wrap:wrap}
+      #mod-of .of-per{display:grid;grid-template-columns:1.55fr 1fr;gap:0;border:1px solid var(--bd);border-radius:12px;margin-top:14px;background:var(--card2,var(--card));overflow:hidden}
+      #mod-of .of-per > div{padding:14px 16px}
+      #mod-of .of-lab{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-bottom:8px}
+      #mod-of .of-seg{display:inline-flex;border:1px solid var(--bd);border-radius:9px;overflow:hidden;background:var(--card);height:38px}
+      #mod-of .of-seg button{border:0;border-right:1px solid var(--bd);background:transparent;padding:0 16px;font-size:13px;cursor:pointer;color:var(--tx)}
       #mod-of .of-seg button:last-child{border-right:0}#mod-of .of-seg button.on{background:var(--acc,var(--g));color:#fff;font-weight:600}
-      #mod-of .of-in{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}#mod-of .of-in input[type=number]{width:110px}#mod-of .of-in input[type=date]{width:150px}
-      #mod-of .of-in .suf{font-weight:600;font-size:13px}#mod-of .of-info{font-size:12.5px;color:var(--mut);margin-top:6px;min-height:16px}
-      #mod-of .of-val{border-left:1px solid var(--bd);padding-left:16px;display:flex;flex-direction:column;gap:4px}
-      #mod-of .of-val .v{font-size:21px;font-weight:700;color:var(--tx)}#mod-of .of-val .v span{font-size:13px;font-weight:500;color:var(--mut)}#mod-of .of-val .t{font-size:13px;color:var(--mut)}
-      #mod-of .of-chk{display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px;cursor:pointer;margin-top:auto;padding-top:6px}#mod-of .of-chk input{width:16px;height:16px;margin:0}
-      @media(max-width:760px){#mod-of .of-per{grid-template-columns:1fr}#mod-of .of-val{border-left:0;padding-left:0;border-top:1px solid var(--bd);padding-top:10px}}
-      #mod-of .ofr{display:grid;grid-template-columns:1.5fr 1.7fr 62px 84px 96px 104px 30px;gap:6px;align-items:end;margin-bottom:6px}#mod-of label{font-size:11px;margin:0}
-      #mod-of .ofr input,#mod-of .ofr select{min-width:0;width:100%}@media(max-width:760px){#mod-of .ofg{grid-template-columns:1fr 1fr}#mod-of .ofr{grid-template-columns:1fr 1fr}}</style>
-    <h4>1. Către cine</h4>
-    <div class="ofg"><div class="d2"><label>În atenția (client sau nume liber)</label><input id="of-catre" list="of-cli" value="${esc(copie ? "" : (o0 ? o0.catre : ""))}" placeholder="ex. PRIMARIA MUNICIPIULUI DEVA"><datalist id="of-cli">${CLI.map(c => `<option value="${esc(c.nume)}">`).join("")}</datalist></div>
-      <div><label>Categoria</label><select id="of-categ">${Object.keys(CAT_ET).map(c => `<option value="${c}" ${(o0 ? o0.categorie : "SOCIETATE") === c ? "selected" : ""}>${CAT_ET[c]}</option>`).join("")}</select></div>
-      <div><label>Data ofertei</label><input id="of-data" type="date" value="${nou ? today() : o0.data}"></div>
-      <div class="d2"><label>Titlul de sub „OFERTA” <span class="muted" style="text-transform:none">(gol = se pune singur)</span></label><input id="of-titlu" value="${esc(k.titlu || "")}" placeholder="ex. TOALETE ECOLOGICE / PRODUSE"></div>
-      <div class="d2"><label>Locația</label><input id="of-loc" value="${esc(k.locatia || "")}" placeholder="ex. Deva / HD"></div></div>
-    <h4>2. Produse și prețuri <span class="muted" style="text-transform:none;font-weight:400">(același produs pe mai multe rânduri = variante, ex. 1 / 2 / 3 servisări pe săptămână)</span></h4>
-    <div id="of-rd"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" onclick="ofpDeschide()" title="Alegi pe pași: categoria → tipul, accesoriile și modelul → pozele → prețul (datele și pozele vin din Stoc → Catalog produse)">🧩 + Produs din catalog</button><button type="button" class="btn sm sec" onclick="ofRand({})" title="Un rând scris de mână, fără fișă din catalog (fără poză și date tehnice)">+ Rând scris de mână</button></div>
-    <!-- v11.27 (cerut de Ovidiu, 08.12): perioada + valoarea într-un cadru separat, cu butoane Zile / Luni / Perioadă exactă -->
-    <div class="of-per">
-      <div><div class="of-lab">Perioada de închiriere</div>
-        <input type="hidden" id="of-per-u" value="${esc(k.per_u || "zile")}">
-        <div class="of-seg">${[["zile", "Zile"], ["luni", "Luni"], ["interval", "Perioadă exactă"]].map(([v, t]) => `<button type="button" data-u="${v}" class="${(k.per_u || "zile") === v ? "on" : ""}" onclick="$('of-per-u').value='${v}';ofPerSchimba()" title="${v === "zile" ? "Numărul de zile" : v === "luni" ? "Clienți noi / ofertă generală: 1 lună = 30 zile la calcul (cu notă în ofertă)" : "Primării / SICAP: prima și ultima zi, zile calendaristice exacte"}">${t}</button>`).join("")}</div>
-        <div class="of-in" id="of-per-nr"><input id="of-zile" type="number" min="0" value="${esc(k.zile || "")}" placeholder="${k.per_u === "luni" ? "ex. 12" : "ex. 365"}" oninput="ofPerSchimba()"><span class="suf" id="of-per-suf">${k.per_u === "luni" ? "luni" : "zile"}</span></div>
-        <div class="of-in" id="of-per-int" style="display:none"><span class="suf">de la</span><input type="date" id="of-per-de" value="${esc(k.per_de || "")}" onchange="ofPerSchimba()"><span class="suf">până la</span><input type="date" id="of-per-pana" value="${esc(k.per_pana || "")}" onchange="ofPerSchimba()"></div>
-        <div id="of-per-info" class="of-info"></div></div>
-      <div class="of-val"><div class="of-lab">Valoarea ofertei</div><div id="of-suma"></div>
-        <label class="of-chk"><input type="checkbox" id="of-tot" ${k.arata_total ? "checked" : ""}> afișează în PDF valoarea pe toată perioada</label></div>
-    </div>
-    <div class="of-lab" style="margin-top:12px">Alte prețuri și transport</div>
-    <div class="ofg">
-      <div><label>Servisare la cerere (lei / buc.)</label><input id="of-svc" type="number" step="0.01" min="0" value="${k.sv_cerere ?? ""}"></div>
-      <div><label>Preț eveniment (lei / zi / buc.)</label><input id="of-pev" type="number" step="0.01" min="0" value="${k.pret_ev ?? ""}"></div>
-      <div><label>Transport (lei, fără TVA)</label><input id="of-tr" type="number" step="0.01" min="0" value="${k.transport ?? ""}" oninput="ofSuma()"></div>
-      <div style="align-self:end"><label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px;cursor:pointer"><input type="checkbox" id="of-trav" ${k.transport_avans === false ? "" : "checked"} style="width:16px;height:16px;margin:0"> transportul se achită în avans</label></div></div>
-    <h4>3. Condiții</h4>
-    <div class="ofg"><div><label>Minim bucăți</label><input id="of-minb" value="${esc(k.minim_buc || "")}" placeholder="ex. 10 toalete ecologice"></div>
-      <div><label>Perioada minimă</label><input id="of-minp" value="${esc(k.minim_per || "")}" placeholder="ex. 90 de zile / 6 luni"></div>
-      <div><label>Livrare în (zile lucrătoare)</label><input id="of-liv" type="number" min="0" value="${esc(k.livrare || "")}" placeholder="ex. 4"></div>
-      <div><label>Oferta e valabilă (zile)</label><input id="of-val" type="number" min="0" value="${esc(k.valabil || "")}" placeholder="ex. 30"></div>
-      <div class="tot"><label>Plata</label><input id="of-plata" list="of-pl" value="${esc(k.plata ?? OF_PLATA[0])}"><datalist id="of-pl">${OF_PLATA.map(p => `<option value="${esc(p)}">`).join("")}</datalist></div>
-      <div class="tot"><label>Alte mențiuni <span class="muted" style="text-transform:none">(câte una pe rând; apar în ofertă)</span></label><textarea id="of-ment" rows="2" style="width:100%">${esc(k.mentiuni || "")}</textarea></div></div>
-    <h4>4. Cum arată PDF-ul</h4>
-    <div class="ofg"><div class="d2"><label>Semnează</label><select id="of-semn">${OF_SEMN.map(s => `<option value="${esc(s.join("|"))}" ${s[0] === sm.nume ? "selected" : ""}>${esc(s[0] + " — " + s[1] + ", " + s[2])}</option>`).join("")}</select></div>
-      <div class="d2" style="align-self:end;display:flex;gap:14px;flex-wrap:wrap">
-        <select id="of-orient" title="Cum se așază pagina PDF-ului" style="width:auto;min-width:0;padding:4px 8px"><option value="">📄 Vertical</option><option value="landscape" ${k.orient === "landscape" ? "selected" : ""}>🖼 Orizontal</option></select>
-        <label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px;cursor:pointer"><input type="checkbox" id="of-poze" ${k.poze === false ? "" : "checked"} style="width:16px;height:16px;margin:0"> poze</label>
-        <label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px;cursor:pointer"><input type="checkbox" id="of-teh" ${k.tehnic === false ? "" : "checked"} style="width:16px;height:16px;margin:0"> date tehnice</label>
-        <label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px;cursor:pointer"><input type="checkbox" id="of-av" ${k.avantaje === false ? "" : "checked"} style="width:16px;height:16px;margin:0"> avantaje</label>
-        <label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px;cursor:pointer"><input type="checkbox" id="of-stamp" ${k.stampila === false ? "" : "checked"} style="width:16px;height:16px;margin:0"> ștampila</label></div>
-      <div class="tot"><label>Textul de început <span class="muted" style="text-transform:none">(gol = „Vă mulțumim pentru interesul acordat…” se scrie singur, cu produsele și locația)</span></label><textarea id="of-intro" rows="2" style="width:100%">${esc(k.intro || "")}</textarea></div></div>
-    <div class="row" style="margin-top:16px;justify-content:flex-end"><div style="flex:1"></div>
-      <div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Renunță</button></div>
-      <div style="flex:0"><button class="btn sec" onclick="ofSalveaza(false)">💾 Salvează</button></div>
-      <div style="flex:0"><button class="btn" onclick="ofSalveaza(true)">📄 Salvează și vezi PDF</button></div></div></div>`;
+      #mod-of .of-in{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:nowrap}
+      #mod-of .of-in #of-zile{width:120px!important;flex:0 0 120px}#mod-of #of-per-de,#mod-of #of-per-pana{width:150px!important;flex:0 0 150px}
+      #mod-of .of-in .suf{font-size:13px;font-weight:600;color:var(--tx);white-space:nowrap}#mod-of .of-info{font-size:12.5px;color:var(--mut);margin-top:8px;min-height:17px}
+      #mod-of .of-val{border-left:1px solid var(--bd);background:var(--card);display:flex;flex-direction:column}
+      #mod-of .of-val .v{font-size:24px;font-weight:700;color:var(--tx);line-height:1.15}#mod-of .of-val .v span{font-size:13px;font-weight:500;color:var(--mut)}#mod-of .of-val .t{font-size:12.5px;color:var(--mut);margin-top:3px}
+      #mod-of .of-val .of-tg{margin-top:auto;align-self:flex-start;height:34px}
+      #mod-of .of-foot{display:flex;gap:8px;justify-content:flex-end;align-items:center;position:sticky;bottom:-18px;margin:14px -18px -18px;padding:12px 18px;background:var(--card);border-top:1px solid var(--bd);z-index:2}
+      #mod-of .of-foot .btn{height:38px}
+      @media(max-width:760px){#mod-of .of-g > div{grid-column:1/-1}#mod-of .ofr{grid-template-columns:1fr 1fr}#mod-of .of-per{grid-template-columns:1fr}#mod-of .of-val{border-left:0;border-top:1px solid var(--bd)}#mod-of .of-in{flex-wrap:wrap}}</style>
+
+    <div class="of-sec"><div class="of-sh"><span class="n">1</span><b>Către cine</b></div>
+      <div class="of-g">
+        <div class="s6"><label>În atenția <span class="muted">(client sau nume liber)</span></label><input id="of-catre" list="of-cli" value="${esc(copie ? "" : (o0 ? o0.catre : ""))}" placeholder="ex. PRIMARIA MUNICIPIULUI DEVA"><datalist id="of-cli">${CLI.map(c => `<option value="${esc(c.nume)}">`).join("")}</datalist></div>
+        <div class="s3"><label>Categoria</label><select id="of-categ">${Object.keys(CAT_ET).map(c => `<option value="${c}" ${(o0 ? o0.categorie : "SOCIETATE") === c ? "selected" : ""}>${CAT_ET[c]}</option>`).join("")}</select></div>
+        <div class="s3"><label>Data ofertei</label><input id="of-data" type="date" value="${nou ? today() : o0.data}"></div>
+        <div class="s6"><label>Titlul de sub „OFERTA” <span class="muted">(gol = se pune singur)</span></label><input id="of-titlu" value="${esc(k.titlu || "")}" placeholder="ex. TOALETE ECOLOGICE / PRODUSE"></div>
+        <div class="s6"><label>Locația</label><input id="of-loc" value="${esc(k.locatia || "")}" placeholder="ex. Deva / HD"></div>
+      </div></div>
+
+    <div class="of-sec"><div class="of-sh"><span class="n">2</span><b>Produse și prețuri</b><span class="h">același produs pe mai multe rânduri = variante (ex. 1 / 2 / 3 servisări pe săptămână)</span></div>
+      <div id="of-rd"></div>
+      <div class="of-add"><button type="button" class="btn sm" onclick="ofpDeschide()" title="Alegi pe pași: categoria → tipul, accesoriile și modelul → pozele → prețul (datele și pozele vin din Stoc → Catalog produse)">🧩 + Produs din catalog</button><button type="button" class="btn sm sec" onclick="ofRand({})" title="Un rând scris de mână, fără fișă din catalog (fără poză și date tehnice)">+ Rând scris de mână</button></div>
+      <div class="of-per">
+        <div><div class="of-lab">Perioada de închiriere</div>
+          <input type="hidden" id="of-per-u" value="${esc(k.per_u || "zile")}">
+          <div class="of-seg">${[["zile", "Zile"], ["luni", "Luni"], ["interval", "Perioadă exactă"]].map(([v, t]) => `<button type="button" data-u="${v}" class="${(k.per_u || "zile") === v ? "on" : ""}" onclick="$('of-per-u').value='${v}';ofPerSchimba()" title="${v === "zile" ? "Numărul de zile" : v === "luni" ? "Clienți noi / ofertă generală: 1 lună = 30 zile la calcul (cu notă în ofertă)" : "Primării / SICAP: prima și ultima zi, zile calendaristice exacte"}">${t}</button>`).join("")}</div>
+          <div class="of-in" id="of-per-nr"><input id="of-zile" type="number" min="0" value="${esc(k.zile || "")}" placeholder="${k.per_u === "luni" ? "ex. 12" : "ex. 365"}" oninput="ofPerSchimba()"><span class="suf" id="of-per-suf">${k.per_u === "luni" ? "luni" : "zile"}</span></div>
+          <div class="of-in" id="of-per-int" style="display:none"><span class="suf">de la</span><input type="date" id="of-per-de" value="${esc(k.per_de || "")}" onchange="ofPerSchimba()"><span class="suf">până la</span><input type="date" id="of-per-pana" value="${esc(k.per_pana || "")}" onchange="ofPerSchimba()"></div>
+          <div id="of-per-info" class="of-info"></div></div>
+        <div class="of-val"><div class="of-lab">Valoarea ofertei</div><div id="of-suma"></div>
+          <label class="of-tg"><input type="checkbox" id="of-tot" ${k.arata_total ? "checked" : ""}> afișează în PDF valoarea pe perioadă</label></div>
+      </div>
+      <div class="of-sub">Alte prețuri și transport</div>
+      <div class="of-g">
+        <div class="s3"><label>Servisare la cerere <span class="muted">(lei / buc.)</span></label><input id="of-svc" type="number" step="0.01" min="0" value="${k.sv_cerere ?? ""}"></div>
+        <div class="s3"><label>Preț eveniment <span class="muted">(lei / zi / buc.)</span></label><input id="of-pev" type="number" step="0.01" min="0" value="${k.pret_ev ?? ""}"></div>
+        <div class="s3"><label>Transport <span class="muted">(lei, fără TVA)</span></label><input id="of-tr" type="number" step="0.01" min="0" value="${k.transport ?? ""}" oninput="ofSuma()"></div>
+        <div class="s3"><label class="of-tg"><input type="checkbox" id="of-trav" ${k.transport_avans === false ? "" : "checked"}> transport achitat în avans</label></div>
+      </div></div>
+
+    <div class="of-sec"><div class="of-sh"><span class="n">3</span><b>Condiții</b></div>
+      <div class="of-g">
+        <div class="s3"><label>Minim bucăți</label><input id="of-minb" value="${esc(k.minim_buc || "")}" placeholder="ex. 10 toalete ecologice"></div>
+        <div class="s3"><label>Perioada minimă</label><input id="of-minp" value="${esc(k.minim_per || "")}" placeholder="ex. 90 de zile / 6 luni"></div>
+        <div class="s3"><label>Livrare în <span class="muted">(zile lucrătoare)</span></label><input id="of-liv" type="number" min="0" value="${esc(k.livrare || "")}" placeholder="ex. 4"></div>
+        <div class="s3"><label>Oferta e valabilă <span class="muted">(zile)</span></label><input id="of-val" type="number" min="0" value="${esc(k.valabil || "")}" placeholder="ex. 30"></div>
+        <div class="s12"><label>Plata</label><input id="of-plata" list="of-pl" value="${esc(k.plata ?? OF_PLATA[0])}"><datalist id="of-pl">${OF_PLATA.map(p => `<option value="${esc(p)}">`).join("")}</datalist></div>
+        <div class="s12"><label>Alte mențiuni <span class="muted">(câte una pe rând; apar în ofertă)</span></label><textarea id="of-ment" rows="2">${esc(k.mentiuni || "")}</textarea></div>
+      </div></div>
+
+    <div class="of-sec"><div class="of-sh"><span class="n">4</span><b>Cum arată PDF-ul</b></div>
+      <div class="of-g">
+        <div class="s8"><label>Semnează</label><select id="of-semn">${OF_SEMN.map(s => `<option value="${esc(s.join("|"))}" ${s[0] === sm.nume ? "selected" : ""}>${esc(s[0] + " — " + s[1] + ", " + s[2])}</option>`).join("")}</select></div>
+        <div class="s4"><label>Pagina</label><select id="of-orient" title="Cum se așază pagina PDF-ului"><option value="">📄 Vertical</option><option value="landscape" ${k.orient === "landscape" ? "selected" : ""}>🖼 Orizontal</option></select></div>
+        <div class="s12"><label>Ce apare în PDF</label><div class="of-tgs">
+          <label class="of-tg"><input type="checkbox" id="of-poze" ${k.poze === false ? "" : "checked"}> poze</label>
+          <label class="of-tg"><input type="checkbox" id="of-teh" ${k.tehnic === false ? "" : "checked"}> date tehnice</label>
+          <label class="of-tg"><input type="checkbox" id="of-av" ${k.avantaje === false ? "" : "checked"}> avantaje</label>
+          <label class="of-tg"><input type="checkbox" id="of-stamp" ${k.stampila === false ? "" : "checked"}> ștampila</label>
+          <label class="of-tg" title="Semnătura semnatarului, salvată în aplicația șoferilor (Șofer EE), pusă peste ștampilă"><input type="checkbox" id="of-semnimg" ${k.semnatura === false ? "" : "checked"}> semnătura</label></div></div>
+        <div class="s12"><label>Textul de început <span class="muted">(gol = „Vă mulțumim pentru interesul acordat…” se scrie singur, cu produsele și locația)</span></label><textarea id="of-intro" rows="2">${esc(k.intro || "")}</textarea></div>
+      </div></div>
+
+    <div class="of-foot"><button class="btn sec" onclick="this.closest('.modal').remove()">Renunță</button><button class="btn sec" onclick="ofSalveaza(false)">💾 Salvează</button><button class="btn" onclick="ofSalveaza(true)">📄 Salvează și vezi PDF</button></div></div>`;
   document.body.appendChild(w); feFereastra(w);
   (k.randuri || []).forEach(ofRand); if($("of-per-u")) ofPerSchimba(); else ofSuma();
   try{ if(!CAT.incarcat) catDate(); }catch(e){}
@@ -8728,7 +8758,7 @@ function ofCiteste(){
     return { cat, ...(pc ? { pc } : {}), nume: g(".r-nume") || (c ? c.nume : pc ? ofpNume(pc) : ""), um: pc ? ofpUm(pc) : c ? c.um : "Bucata", buc: +g(".r-buc") || null, pret: p === "" ? null : Math.round(+p * 100) / 100, pe: g(".r-pe"), frecventa: g(".r-fr") }; }).filter(r => r.nume);
   return { titlu: v("of-titlu"), locatia: v("of-loc"), randuri, zile: +v("of-zile") || null, per_u: ($("of-per-u") && $("of-per-u").value) || "zile", per_de: $("of-per-de") && $("of-per-u").value === "interval" ? $("of-per-de").value || null : null, per_pana: $("of-per-pana") && $("of-per-u").value === "interval" ? $("of-per-pana").value || null : null, arata_total: $("of-tot").checked, sv_cerere: n("of-svc"), pret_ev: n("of-pev"), transport: n("of-tr"), transport_avans: $("of-trav").checked,
     minim_buc: v("of-minb"), minim_per: v("of-minp"), livrare: +v("of-liv") || null, valabil: +v("of-val") || null, plata: v("of-plata"), mentiuni: v("of-ment"),
-    semnatar: { nume: sm[0], functie: sm[1], tel: sm[2] }, poze: $("of-poze").checked, tehnic: $("of-teh").checked, avantaje: $("of-av").checked, intro: faraDiac($("of-intro").value.trim()), orient: $("of-orient").value || null, stampila: $("of-stamp").checked };
+    semnatar: { nume: sm[0], functie: sm[1], tel: sm[2] }, poze: $("of-poze").checked, tehnic: $("of-teh").checked, avantaje: $("of-av").checked, intro: faraDiac($("of-intro").value.trim()), orient: $("of-orient").value || null, stampila: $("of-stamp").checked, semnatura: $("of-semnimg") ? $("of-semnimg").checked : true };
 }
 function ofPerSchimba(){
   const u = $("of-per-u").value || "zile", zi = $("of-zile"), inf = $("of-per-info"); if(!zi) return;
@@ -8877,7 +8907,8 @@ async function ofPdf(id){
       <span id="ofp-st" style="flex:1;color:#cfd6e4;font-size:12px">Pregătesc PDF-ul…</span>
       <button class="btn" id="ofp-b1" disabled onclick="ofPdfAct('print')">🖨 Tipărește</button>
       <button class="btn" id="ofp-b2" disabled onclick="ofPdfAct('pdf')" title="Salvează oferta ca fișier PDF, ca s-o trimiți clientului">💾 Salvează PDF în calculator</button></div>
-    <iframe id="ofp-fr" title="Oferta" style="width:100%;height:78vh;border:0;display:block;background:#525659"></iframe></div>`;
+    <iframe id="ofp-fr" title="Oferta" style="width:100%;flex:1 1 78vh;min-height:300px;border:0;display:block;background:#525659"></iframe></div>`;
+  { const bx = w.querySelector(".box"); bx.style.display = "flex"; bx.style.flexDirection = "column"; }   // v11.30: PDF-ul umple fereastra când o mărești (fără banda gri jos)
   document.body.appendChild(w); feFereastra(w);
   try{ OF.blob = await ofPdfBlob(o); }catch(e){ if($("ofp-st")) $("ofp-st").textContent = "PDF-ul n-a mers: " + (e.message || e); return; }
   if(!$("ofp-fr")) return;
@@ -9362,7 +9393,8 @@ function ofEvPdfDoc(jsPDF, o, F){
   const NAV = [27, 37, 80], RED = [227, 0, 15], TX = [26, 34, 51], MUT = [107, 117, 145], LIN = [222, 227, 236], PAL = [243, 245, 249], W = 297, H = 210;
   const T = s => faraDiac(s == null ? "" : String(s)), U = s => T(s).toUpperCase();
   const f = (n, sz, col) => { d.setFont(n, "normal"); d.setFontSize(sz); d.setTextColor(...(col || TX)); };
-  const lab = (t, x, y, col, al) => { f("R7", 7, col || MUT); d.setCharSpace(0.45); d.text(U(t), x, y, al ? { align: al } : undefined); d.setCharSpace(0); };
+  const lab = (t, x, y, col, al) => { f("R7", 7, col || MUT); const u = U(t), cs = 0.45;   // v11.32: la aliniere dreapta / centru se socotește și spațierea literelor (altfel textul ieșea din chenar)
+    const w = d.getTextWidth(u) + cs * Math.max(0, u.length - 1); d.setCharSpace(cs); d.text(u, al === "right" ? x - w : al === "center" ? x - w / 2 : x, y); d.setCharSpace(0); };
   const fit = (t, n, sz, max, min) => { let s = sz; f(n, s); while(s > (min || 7) && d.getTextWidth(t) > max){ s -= 0.5; d.setFontSize(s); } return s; };
   const ZL = ["Duminica", "Luni", "Marti", "Miercuri", "Joi", "Vineri", "Sambata"], LL = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
   const dz = z => new Date(z + "T00:00:00"), zi = z => z ? ZL[dz(z).getDay()] : "", dl = z => z ? +z.slice(8) + " " + LL[+z.slice(5, 7) - 1] + " " + z.slice(0, 4) : "-";
@@ -9488,6 +9520,28 @@ async function ofEvPdfBlob(o){ await cdLib(); return ofEvPdfDoc(window.jspdf.jsP
 // v11.28 (cerut de Ovidiu, 08.12): ștampila în ofertă = 30 mm diametru, ca pe hârtie. Imaginea se taie pe cerc (fără spațiul gol de sub el);
 // f = latura pătratului / diametrul cercului, ca să se deseneze exact OF_ST_MM.
 const OF_ST_MM = 30;
+// semnătura: se taie pe cerneală (fără marginile goale ale pătratului de semnat)
+async function ofInkCrop(x){
+  if(!x) return x;
+  try{ const im = new Image(); im.src = x.d; await im.decode();
+    const c0 = document.createElement("canvas"); c0.width = im.width; c0.height = im.height; const g = c0.getContext("2d"); g.drawImage(im, 0, 0);
+    const D = g.getImageData(0, 0, im.width, im.height).data; let a = im.width, b = im.height, c = -1, e = -1;
+    for(let y = 0; y < im.height; y += 2) for(let xx = 0; xx < im.width; xx += 2){ const i = (y * im.width + xx) * 4; if(D[i + 3] > 30 && Math.min(D[i], D[i + 1], D[i + 2]) < 200){ if(xx < a) a = xx; if(xx > c) c = xx; if(y < b) b = y; if(y > e) e = y; } }
+    if(c < 0) return x; const m = 6; a = Math.max(0, a - m); b = Math.max(0, b - m); c = Math.min(im.width - 1, c + m); e = Math.min(im.height - 1, e + m);
+    const W = c - a + 1, H = e - b + 1, c1 = document.createElement("canvas"); c1.width = W; c1.height = H; const g1 = c1.getContext("2d"); g1.drawImage(im, a, b, W, H, 0, 0, W, H);
+    const P = g1.getImageData(0, 0, W, H), q = P.data;   // fundal alb → transparent (dacă semnătura nu e deja transparentă)
+    for(let i = 0; i < q.length; i += 4){ const mn = Math.min(q[i], q[i + 1], q[i + 2]); if(mn > 225) q[i + 3] = 0; else if(mn > 170) q[i + 3] = Math.min(q[i + 3], Math.round((225 - mn) / 55 * 255)); }
+    g1.putImageData(P, 0, 0);
+    return { d: c1.toDataURL("image/png"), w: W, h: H, fmt: "PNG" };
+  }catch(err){ return x; }
+}
+// pune semnătura centrată pe ștampilă, puțin în jos-stânga, ușor transparentă (ca semnată peste ștampilă)
+function ofSemnPune(d, sg, cx, cy){
+  if(!sg) return; let w = 34, h = w * sg.h / sg.w; if(h > 17){ h = 17; w = h * sg.w / sg.h; }
+  let gs = false; try{ d.saveGraphicsState(); d.setGState(new d.GState({ opacity: 0.9 })); gs = true; }catch(e){}
+  d.addImage(sg.d, sg.fmt, cx - w / 2 - 3, cy - h / 2 + 2.5, w, h);
+  if(gs) try{ d.restoreGraphicsState(); }catch(e){}
+}
 async function ofStampCrop(st){
   if(!st) return st;
   try{ const im = new Image(); im.src = st.d; await im.decode();
@@ -9523,7 +9577,9 @@ async function ofChRes(o){
       if(r.pc){ const L = []; for(const iid of (r.pc.poze || []).slice(0, 4)){ const i = CAT.img.find(x => x.id === iid); if(!i) continue; const x = await ofImgData(await ofImgMic(await catImgData(i))); if(x) L.push(x); } if(L.length) img[g] = L; }
       else if(r.cat){ const x = await ofImgData(ofPozaDe(r.cat)); if(x) img[g] = [x]; } } }
   const st = k.stampila !== false ? await ofStampCrop(await ofImgData("pv/assets/docs/stampila_euro_ecologic.png")) : null;
-  return { ...F, img, st };
+  let sg = null;   // v11.31 (cerut de Ovidiu, 08.12): semnătura semnatarului (din Șofer EE) peste ștampilă
+  if(k.semnatura !== false){ try{ const r = await db.rpc("semnatura_dupa_nume", { p_nume: (k.semnatar || {}).nume || OF_SEMN[0][0] }); if(!r.error && r.data) sg = await ofInkCrop(await ofImgData(r.data)); }catch(e){ console.warn("semnatura:", e); } }
+  return { ...F, img, st, sg };
 }
 // v9.55 (cerut de Ovidiu, 18.11): oferta de chirie REFĂCUTĂ — A4 vertical: antet, client, text de început, fișa produsului (poză, date tehnice, prețuri, avantaje),
 // total, condiții, semnătură. Un produs = o pagină (se strânge până încape). Mai multe produse: tabel de prețuri pe pagina 1, fișele tehnice pe paginile următoare.
@@ -9564,7 +9620,8 @@ function ofChPdfDoc(jsPDF, o, F){
     let CX = M, CR = XR, CWc = CW;   // zona de conținut (la orizontal, pe pagina 1 e în dreapta benzii)
     const z = [1, 0.94, 0.88, 0.82, 0.76][niv];
     const f = (n, sz, col) => { d.setFont(n, "normal"); d.setFontSize(sz); d.setTextColor(...(col || TX)); };
-    const lab = (t, x, y, col, al) => { f("R7", 7, col || MUT); d.setCharSpace(0.5); d.text(U(t), x, y, al ? { align: al } : undefined); d.setCharSpace(0); };
+    const lab = (t, x, y, col, al) => { f("R7", 7, col || MUT); const u = U(t), cs = 0.5;   // v11.32: la aliniere dreapta / centru se socotește și spațierea literelor (altfel textul ieșea din chenar)
+      const w = d.getTextWidth(u) + cs * Math.max(0, u.length - 1); d.setCharSpace(cs); d.text(u, al === "right" ? x - w : al === "center" ? x - w / 2 : x, y); d.setCharSpace(0); };
     const lh = sz => sz * 0.3528 * 1.32;
     const fit = (t, n, sz, max, min) => { let s = sz; f(n, s); while(s > (min || 7) && d.getTextWidth(t) > max){ s -= 0.5; d.setFontSize(s); } return s; };
     let y = 0, semnBanda = false;
@@ -9592,8 +9649,8 @@ function ofChPdfDoc(jsPDF, o, F){
       const ys = JOS - 20; if(yl + 2 + Li.length * fi * 0.3528 * 1.38 + 4 <= ys - 6){ semnBanda = true;
         d.setDrawColor(...LIN); d.setLineWidth(0.35); d.line(xs, ys - 6, xs + SW - 6, ys - 6);
         lab("Cu stima", xs, ys); f("R8", 11.5, NAV); d.text(U(sm.nume || ""), xs, ys + 6.5); f("R4", 9, MUT); d.text(T(sm.functie || ""), xs, ys + 11.3); d.text(T(sm.tel || ""), xs, ys + 15.6);
-        if(F.st){ f("R8", 11.5); let tw = d.getTextWidth(U(sm.nume || "")); f("R4", 9); tw = Math.max(tw, d.getTextWidth(T(sm.functie || ""))); const sh = OF_ST_MM * (F.st.f || 1), sw = sh * F.st.w / F.st.h;
-          d.addImage(F.st.d, F.st.fmt, Math.min(xs + tw + 3, xs + SW - 4 - sw), ys - 10, sw, sh); } }
+        if(F.st || F.sg){ f("R8", 11.5); let tw = d.getTextWidth(U(sm.nume || "")); f("R4", 9); tw = Math.max(tw, d.getTextWidth(T(sm.functie || ""))); const sh = OF_ST_MM * ((F.st && F.st.f) || 1), sw = F.st ? sh * F.st.w / F.st.h : sh;
+          const X = Math.min(xs + tw + 3, xs + SW - 4 - sw), Y = ys - 10; if(F.st) d.addImage(F.st.d, F.st.fmt, X, Y, sw, sh); ofSemnPune(d, F.sg, X + sw / 2, Y + sh / 2); } }
       d.setDrawColor(...LIN); d.setLineWidth(0.4); d.line(xs + SW, 14, xs + SW, JOS);
       CX = xs + SW + 8; CR = XR; CWc = CR - CX; y = 18;
     } else {
@@ -9719,11 +9776,12 @@ function ofChPdfDoc(jsPDF, o, F){
         col.forEach(L => { d.setFillColor(...ACC); d.rect(xc, yy - 2.2, 1.5, 1.5, "F"); f("R4", fsC, TX); d.text(L, xc + 4.5, yy, { lineHeightFactor: 1.32 }); yy += L.length * lh(fsC) + 1; }); });
       y += hC; }
     if(semnBanda) d.__rest = JOS - y; else {
-    const hS = F.st ? 34 : 24; y += 7 * z + (ment.length ? extra / 2 : extra); loc(hS);
+    const hS = F.st || F.sg ? 34 : 24; y += 7 * z + (ment.length ? extra / 2 : extra); loc(hS);
     f("R4", 9, MUT); d.text(d.splitTextToSize("Pentru confirmarea comenzii sau pentru orice intrebare, ne puteti contacta la " + (T(sm.tel) || "0735 214 762") + " sau la hunedoara@eurowc.ro.", CWc * 0.5), CX, y + 6, { lineHeightFactor: 1.35 });
     const sx = CR; lab("Cu stima", sx, y + 3, MUT, "right"); f("R8", 11.5, NAV); d.text(U(sm.nume || ""), sx, y + 9.5, { align: "right" });
     f("R4", 9, MUT); d.text(T(sm.functie || ""), sx, y + 14.3, { align: "right" }); d.text(T(sm.tel || ""), sx, y + 18.6, { align: "right" });
-    if(F.st){ f("R8", 11.5); let tw = d.getTextWidth(U(sm.nume || "")); f("R4", 9); tw = Math.max(tw, d.getTextWidth(T(sm.functie || ""))); const sh = OF_ST_MM * (F.st.f || 1), sw = sh * F.st.w / F.st.h; d.addImage(F.st.d, F.st.fmt, sx - tw - sw - 2, y - 4, sw, sh); }
+    if(F.st || F.sg){ f("R8", 11.5); let tw = d.getTextWidth(U(sm.nume || "")); f("R4", 9); tw = Math.max(tw, d.getTextWidth(T(sm.functie || ""))); const sh = OF_ST_MM * ((F.st && F.st.f) || 1), sw = F.st ? sh * F.st.w / F.st.h : sh;
+      const X = sx - tw - sw - 2, Y = y - 4; if(F.st) d.addImage(F.st.d, F.st.fmt, X, Y, sw, sh); ofSemnPune(d, F.sg, X + sw / 2, Y + sh / 2); }
     y += hS; d.__rest = JOS - y; }
     if(!unul && G.some(areFisa)){ paginaNoua(); sectiune("Date tehnice si specificatii", y + 3); y += 9 * z; G.filter(areFisa).forEach((x, gi) => card(x, gi, false)); }
     const n = d.getNumberOfPages();
