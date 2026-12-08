@@ -1262,7 +1262,7 @@ try{ if(matchMedia("(max-width:760px)").matches && localStorage.getItem("ee-pc")
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.23</span>
+  <span class="ver">v11.24</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -15521,6 +15521,7 @@ function rrAfiseaza(){
     const ziR = d => RR_ZI_N[new Date(d + "T12:00:00").getDay()], deCl = {}; RR.cl.forEach(c => [c.client_key, rrKey(c)].filter(Boolean).forEach(k => deCl[k] ||= c));
     RR.vis.forEach(v0 => { if(!v0.extra || v0.in_avans) return; const s = ses[v0.session_id]; if(!s || s.w !== W) return; const v = { ...v0, s };
       if(!potrivesteVizita(v) || ziR(s.session_date) !== zi) return;
+      if(tr && !String(s.last_masina || "").split("+").includes(tr)) return;   // v11.24: doar pe traseul rutei în care s-a făcut
       const c = deCl[v.client_key || v.client_id] || { client: v.client_name, localitate: v.localitate, _orfan: true };
       if(rrNorm(c.ziua) === zi) return;   // punctul e chiar din ziua asta — e deja în listă
       if(q && !rrNorm([c.client, c.localitate, c.locatie, c.jud].join(" ")).includes(q)) return;
