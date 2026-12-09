@@ -251,6 +251,26 @@ function numeFisScurt(n, max){
   .subtab button{padding:7px 16px;border-radius:8px;border:1px solid var(--bd);background:none;color:inherit;cursor:pointer;font:inherit;font-size:14px}
   .subtab button.on{background:var(--g);border-color:var(--g);color:#fff}
   /* v10.16: Catalog produse */
+  /* v11.51: fereastra fișei „Date contract” — aspect de fișă client (ca PDF-ul) */
+  .cdx .cdx-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:6px 4px 12px;border-bottom:1px solid var(--bd);margin-bottom:12px}
+  .cdx-logo{display:flex;flex-direction:column;gap:4px;width:180px}.cdx-logo img{width:180px;height:auto;display:block}
+  .cdx-logo span{font-size:10px;font-weight:600;color:#1b2550;letter-spacing:.42em;white-space:nowrap}
+  .cdx-tt{text-align:right;display:flex;flex-direction:column;gap:3px}.cdx-tt b{font-size:24px;font-weight:800;color:#1b2550;letter-spacing:.02em}
+  .cdx-tt span{font-size:11px;font-weight:700;color:#1a5fb4;letter-spacing:.22em}.cdx-tt small{font-size:12px;color:var(--mut)}
+  .cdx-cl{display:flex;flex-direction:column;gap:3px;margin:0 4px 8px}.cdx-cl small{font-size:10.5px;font-weight:700;letter-spacing:.2em;color:var(--mut)}
+  .cdx-cl b{font-size:20px;font-weight:800;color:#1b2550}.cdx-cl div{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:3px}
+  .cdx-pill{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#1a5fb4;background:rgba(26,95,180,.11);padding:3px 10px;border-radius:12px}
+  .cdx-st{font-size:12.5px;font-weight:600;color:var(--mut)}.cdx-st.ok{color:#15803d}
+  .cdx-nota{margin:4px 4px 12px;font-size:12.5px;color:var(--mut);line-height:1.45}
+  .cdx-s{border:1px solid var(--bd);border-radius:12px;padding:12px 14px 14px;margin:0 0 12px;position:relative;background:var(--card)}
+  .cdx-s::before{content:"";position:absolute;left:-1px;top:14px;width:3px;height:22px;border-radius:3px;background:#1a5fb4}
+  .cdx-sh{display:flex;align-items:center;gap:9px;font-size:11.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#1b2550;margin-bottom:10px}
+  .cdx-n{width:24px;height:24px;border-radius:50%;background:#1b2550;color:#fff;font-size:10.5px;letter-spacing:0;display:flex;align-items:center;justify-content:center;flex:0 0 24px}
+  .cdx-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}.cdx-f{display:flex;flex-direction:column;gap:4px;min-width:0}.cdx-f.lat{grid-column:1/-1}
+  #mod-cd .cdx-f label{margin:0;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);white-space:normal}
+  #mod-cd .cdx-f input,#mod-cd .cdx-f textarea{width:100%;font-family:inherit;font-size:14px;padding:7px 10px;border-radius:8px}.cdx-f textarea{white-space:pre-wrap;resize:vertical}
+  .cdx-fix{padding:7px 0;font-weight:600;white-space:normal}
+  @media(max-width:700px){.cdx-g{grid-template-columns:1fr}.cdx .cdx-hd{flex-direction:column}.cdx-tt{text-align:left}}
   .ct-wrap{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:14px;align-items:start}
   @media(max-width:900px){.ct-wrap{grid-template-columns:1fr}}
   /* v11.46 (cerut de Ovidiu, 09.12): lista din Catalog produse — aspect mai curat; categoriile se deschid pe loc, fără salt în listă */
@@ -1322,7 +1342,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.50</span>
+  <span class="ver">v11.51</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -10127,12 +10147,26 @@ function cdVezi(id){
   const fol = x.stare === "folosita", cl = fol ? CLI.find(c => c.id === x.client_id) : null;
   document.getElementById("mod-cd")?.remove();
   const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-cd";
-  w.innerHTML = `<div class="box" style="max-width:760px"><h3 class="lux-cap cap-mut">Fișa „Date contract” — ${esc(cdNume(x))}</h3>
-    <p class="muted" style="margin:0 0 8px">${esc(CAT_ET[x.categorie] || x.categorie)}${x.felul === "eveniment" ? " · eveniment" : ""} · completată ${fmtD((x.completat_la || "").slice(0, 10))}. ${fol ? `<b>Client creat${cl ? ": " + esc(cl.nume) : ""}.</b> Poți corecta datele de mai jos (livrarea, contactele, produsele, perioada…) și apoi „🧾 Comandă nouă” le ia pe cele corectate. Datele firmei (nume, CUI, sediu, cont) se corectează în fișa clientului — butonul „👤 Fișa clientului”.` : `Verifică datele${x.ci_path ? " și copia CI" : ""}, apoi „Creează client” (se deschide fișa clientului completată — o mai poți corecta înainte de Salvează).`}</p>
-    <div id="cd-ed" style="display:grid;grid-template-columns:minmax(150px,34%) 1fr;gap:6px 10px;align-items:start">${L.map(([k, l]) => { const v = cdVal(k, R[k]), lung = v.length > 60 || /adresa|sediu|domiciliu|produse|eveniment|observatii|inregistrare/.test(k), fix = k === "semnatari" || k === "contacte_extra";
-      return `<label style="margin:6px 0 0;font-size:12.5px;white-space:normal">${esc(l)}</label>` + (fix ? `<div style="padding:7px 0;white-space:normal"><b>${esc(v) || '<span class="muted">—</span>'}</b>${v ? ' <span class="muted" style="font-size:11px">(se corectează în fișa clientului)</span>' : ""}</div>`
-        : lung ? `<textarea data-k="${k}" rows="${Math.min(5, Math.max(2, Math.ceil(v.length / 70)))}" style="width:100%;white-space:pre-wrap">${esc(/^(ci_expira|perioada_de|perioada_pana)$/.test(k) ? (R[k] || "") : v)}</textarea>`
-        : `<input data-k="${k}" ${/^(ci_expira|perioada_de|perioada_pana)$/.test(k) ? 'type="date"' : ""} value="${esc(/^(ci_expira|perioada_de|perioada_pana)$/.test(k) ? (R[k] || "") : v)}" style="width:100%">`); }).join("")}</div>
+  // v11.51 (cerut de Ovidiu, 09.12): fereastra arată ca fișa PDF — antet Euro Ecologic, clientul, secțiuni numerotate, câmpurile pe două coloane
+  const TIT = { "Date de identificare": "Date de identificare", "Reprezentare si semnatari": "Reprezentare și semnatari", "Contact si notificari": "Contact și notificări",
+    "Livrare si persoane de contact": "Livrare și persoane de contact", "Comanda": "Comanda", "Observatii": "Observații" };
+  const puse = new Set(), dt = k => /^(ci_expira|perioada_de|perioada_pana)$/.test(k);
+  const fld = (k, l) => { puse.add(k); const v = cdVal(k, R[k]), lat = CD_LAT.test(k), fix = k === "semnatari" || k === "contacte_extra", lung = v.length > 60 || /adresa|sediu|domiciliu|produse|eveniment|observatii|inregistrare|conditii/.test(k);
+    return `<div class="cdx-f${lat ? " lat" : ""}"><label>${esc(l)}</label>` + (fix ? `<div class="cdx-fix">${esc(v) || '<span class="muted">—</span>'}${v ? ' <span class="muted" style="font-size:11px">(se corectează în fișa clientului)</span>' : ""}</div>`
+      : lung ? `<textarea data-k="${k}" rows="${Math.min(5, Math.max(2, Math.ceil(v.length / 70)))}">${esc(v)}</textarea>`
+      : `<input data-k="${k}" ${dt(k) ? 'type="date"' : ""} value="${esc(dt(k) ? (R[k] || "") : v)}">`) + `</div>`; };
+  const ET = {}; L.forEach(([k, l]) => ET[k] = l);
+  let nrS = 0; const sect = (t, chei) => { const C = chei.filter(k => ET[k]); if(!C.length) return "";
+    return `<section class="cdx-s"><div class="cdx-sh"><span class="cdx-n">${String(++nrS).padStart(2, "0")}</span>${esc(t)}</div><div class="cdx-g">${C.map(k => fld(k, ET[k])).join("")}</div></section>`; };
+  let corp = CD_SECT.map(([t, chei]) => sect(TIT[t] || t, chei)).join("");
+  const rest = L.filter(([k]) => !puse.has(k)).map(([k]) => k); if(rest.length) corp += sect("Alte date", rest);
+  const cuSt = fol ? `<span class="cdx-st ok">✔ client creat${cl ? ": " + esc(cl.nume) : ""}</span>` : `<span class="cdx-st">✔ completată ${fmtD((x.completat_la || "").slice(0, 10))}</span>`;
+  w.innerHTML = `<div class="box cdx" style="max-width:920px"><h3 class="lux-cap cap-mut">Fișa client — ${esc(cdNume(x))}</h3>
+    <div class="cdx-hd"><div class="cdx-logo"><img src="icons/logo-ee-print.png" alt="Euro Ecologic"><span>ACOPERIRE NATIONALA</span></div>
+      <div class="cdx-tt"><b>FIȘĂ CLIENT</b><span>DATE PENTRU CONTRACT</span><small>Nr. FD-${String(x.id).padStart(4, "0")} · completată online ${fmtD((x.completat_la || "").slice(0, 10))}</small></div></div>
+    <div class="cdx-cl"><small>CLIENT</small><b>${esc(cdNume(x))}</b><div><span class="cdx-pill">${esc(CAT_ET[x.categorie] || x.categorie)}${x.felul === "eveniment" ? " · eveniment" : ""}</span>${cuSt}</div></div>
+    <p class="cdx-nota">${fol ? `Poți corecta datele de mai jos (livrarea, contactele, produsele, perioada…) și apoi <b>🧾 Comandă nouă</b> le ia pe cele corectate. Datele firmei (nume, CUI, sediu, cont) se corectează în fișa clientului — <b>👤 Fișa clientului</b>.` : `Verifică datele${x.ci_path ? " și copia CI" : ""}, apoi <b>Creează client</b> (se deschide fișa clientului completată — o mai poți corecta înainte de Salvează).`}</p>
+    <div id="cd-ed">${corp}</div>
     ${x.ci_path ? `<p style="margin:10px 0 0"><button class="btn sm sec" onclick="actVezi('${esc(x.ci_path)}')">🪪 Vezi copia CI</button></p>` : ""}
     <div class="row" style="margin-top:14px;justify-content:flex-end"><div style="flex:1"></div>
       <div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div>
@@ -10173,32 +10207,122 @@ async function cdPdfDate(id){
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nume; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   toast("PDF descărcat: " + nume);
 }
+// v11.51 (cerut de Ovidiu, 09.12): PDF-ul „Fișă client — date pentru contract”, desenat direct (jsPDF, fonturile Roboto și logo-ul din ofertă),
+// cu antet Euro Ecologic, secțiuni numerotate în chenare, două coloane, subsol cu datele firmei; fără diacritice (ca toate documentele)
+const CD_SECT = [
+  ["Date de identificare", ["nume","cnp","ci_serie","ci_numar","ci_emis_de","ci_expira","domiciliu","denumire","cui","nr_reg","inregistrare","sediu","iban","banca"]],
+  ["Reprezentare si semnatari", ["reprezentant","functie","semnatari"]],
+  ["Contact si notificari", ["telefon","email","email_efactura","notif_adresa","notif_atentie"]],
+  ["Livrare si persoane de contact", ["livrare_adresa","liv_reper","livrare_gps","contact_nume","contact_tel","contacte_extra"]],
+  ["Comanda", ["produse","sicap","eveniment","perioada_de","perioada_pana","perioada_text","conditii"]],
+  ["Observatii", ["observatii"]]];
+const CD_LAT = /^(sediu|domiciliu|denumire|inregistrare|semnatari|livrare_adresa|contacte_extra|produse|eveniment|conditii|observatii)$/;
+// câmpurile opționale goale nu mai apar (fișa rămâne pe o pagină); cele de bază apar cu „—” dacă lipsesc
+const CD_OPT = /^(email_efactura|notif_adresa|notif_atentie|liv_reper|livrare_gps|contacte_extra|semnatari|sicap|conditii|perioada_text|observatii|inregistrare|ci_emis_de)$/;
+function cdPdfDoc(jsPDF, x, F, ci){
+  const T = s => faraDiac(s == null ? "" : String(s)), U = s => T(s).toUpperCase();
+  const R = x.raspuns || {}, L = cdCampuri(x.categorie, x.felul), et = {}; L.forEach(([k, l]) => et[k] = l);
+  const d = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  [["R4", "Regular"], ["R5", "Medium"], ["R7", "Bold"], ["R8", "ExtraBold"]].forEach(([n, f]) => { d.addFileToVFS("Roboto-" + f + ".ttf", F.fonts[n]); d.addFont("Roboto-" + f + ".ttf", n, "normal"); });
+  const NAV = [27, 37, 80], ACC = [26, 95, 180], TX = [30, 38, 56], MUT = [110, 119, 140], LIN = [218, 223, 232], SOFT = [244, 247, 252];
+  const W = 210, H = 297, M = 16, XR = W - M, CW = XR - M, JOS = H - 18;
+  const f = (n, sz, c) => { d.setFont(n, "normal"); d.setFontSize(sz); if(c) d.setTextColor(...c); };
+  const sp = (t, x0, y0, cs, al) => { d.setCharSpace(cs); const w = d.getTextWidth(t) + cs * (t.length - 1); d.text(t, al === "right" ? x0 - w : x0, y0); d.setCharSpace(0); return w; };
+  const nume = U(cdNume(x)), nr = "FD-" + String(x.id).padStart(4, "0"), azi = fmtD(today()), compl = fmtD((x.completat_la || "").slice(0, 10));
+  let y = 0;
+  const antet = mic => {
+    d.setFillColor(...NAV); d.rect(0, 0, W, 2.2, "F"); d.setFillColor(...ACC); d.rect(0, 2.2, W, 0.8, "F");
+    if(mic){
+      if(F.logo) d.addImage(F.logo, "PNG", M, 8, 30, 30 * 300 / 1036);
+      f("R7", 8.5, NAV); sp("FISA CLIENT  ·  " + nume.slice(0, 60), XR, 13, 0.4, "right");
+      d.setDrawColor(...LIN); d.setLineWidth(0.3); d.line(M, 19, XR, 19); y = 26; return; }
+    const lw = 50, lh = lw * 300 / 1036;
+    if(F.logo) d.addImage(F.logo, "PNG", M, 11, lw, lh);
+    f("R5", 8, NAV); const t = "ACOPERIRE NATIONALA", w0 = d.getTextWidth(t); d.setCharSpace((lw - w0) / (t.length - 1)); d.text(t, M, 11 + lh + 4.6); d.setCharSpace(0);
+    f("R8", 22, NAV); d.text("FISA CLIENT", XR, 20, { align: "right" });
+    f("R7", 8.6, ACC); sp("DATE PENTRU CONTRACT", XR, 26, 1, "right");
+    f("R5", 8.6, MUT); d.text("Nr. " + nr + "   ·   " + azi, XR, 32, { align: "right" });
+    d.setDrawColor(...LIN); d.setLineWidth(0.35); d.line(M, 37.5, XR, 37.5);
+    // clientul: în stânga numele mare, în dreapta un chenar cu felul fișei
+    const bx = XR - 62;
+    f("R7", 6.8, MUT); sp("CLIENT", M, 45, 0.9);
+    f("R8", 16, NAV); let csz = 16; while(d.getTextWidth(nume) > bx - M - 6 && csz > 10.5){ csz -= 0.5; d.setFontSize(csz); }
+    const NL = d.splitTextToSize(nume, bx - M - 6).slice(0, 2); d.text(NL, M, 52.5, { lineHeightFactor: 1.12 });
+    let yc = 52.5 + (NL.length - 1) * csz * 0.3528 * 1.12 + 5.6;
+    const pill = T(CAT_ET[x.categorie] || x.categorie || "").toUpperCase() + (x.felul === "eveniment" ? "  ·  EVENIMENT" : "");
+    f("R7", 6.8); const pw = d.getTextWidth(pill) + 0.5 * pill.length + 6; d.setFillColor(232, 239, 250); d.roundedRect(M, yc - 3.6, pw, 5.2, 2.6, 2.6, "F");
+    f("R7", 6.8, ACC); sp(pill, M + 3, yc + 0.1, 0.5);
+    f("R4", 8.2, MUT); d.text("Completata online de client" + (compl ? " la " + compl : "") + "  ·  verificata la " + azi, M + pw + 4, yc + 0.1);
+    const bh = 22; d.setFillColor(...SOFT); d.setDrawColor(...LIN); d.setLineWidth(0.3); d.roundedRect(bx, 41, 62, bh, 2.2, 2.2, "FD");
+    d.setFillColor(...ACC); d.rect(bx, 44, 1, bh - 6, "F");
+    f("R7", 6.6, MUT); sp("PRIMITA DE", bx + 5, 46.5, 0.8);
+    f("R7", 9, NAV); d.text("SC EURO ECOLOGIC SRL", bx + 5, 51.6);
+    f("R4", 7.8, TX); d.text("Punct de lucru Hunedoara", bx + 5, 55.6);
+    f("R4", 7.8, MUT); d.text("hunedoara@eurowc.ro  ·  www.eurowc.ro", bx + 5, 59.4);
+    y = Math.max(yc + 6, 41 + bh + 6);
+  };
+  const subsol = () => { const n = d.getNumberOfPages();
+    for(let i = 1; i <= n; i++){ d.setPage(i); d.setDrawColor(...LIN); d.setLineWidth(0.3); d.line(M, H - 15, XR, H - 15);
+      f("R4", 6.6, MUT); d.text("Date furnizate de client prin formularul online Euro Ecologic, pentru redactarea contractului. Document intern.", M, H - 11.2);
+      d.text("SC EURO ECOLOGIC SRL  ·  J 2007 000205 190  ·  CUI RO 21311085  ·  Sediu: Str. M. Eminescu nr. 9, Vlahita, jud. Harghita  ·  www.eurowc.ro", M, H - 7.6);
+      f("R5", 7, NAV); d.text("Pagina " + i + " / " + n, XR, H - 7.6, { align: "right" }); } };
+  const pagNoua = () => { d.addPage(); antet(true); };
+  // un câmp = etichetă mică (litere rare) + valoarea; „—” când e gol
+  const PAD = 5, GAP = 7, FV = 9.4, LHV = FV * 0.3528 * 1.28;
+  const camp = (k, w) => { const v = T(cdVal(k, R[k])).trim();
+    f("R5", FV); const Lv = v ? d.splitTextToSize(v, w - 1) : ["—"];
+    return { k, et: U(et[k] || k), v, Lv, h: 3.9 + Lv.length * LHV + 1.6 }; };
+  const deseneazaCamp = (c, x0, y0) => { f("R7", 6.2, MUT); sp(c.et, x0, y0 + 2.5, 0.55);
+    f("R5", FV, c.v ? TX : [170, 176, 190]); d.text(c.Lv, x0, y0 + 3.9 + FV * 0.3528, { lineHeightFactor: 1.28 }); };
+  // o secțiune = capul (cerc cu numărul + titlu) + chenarul cu câmpurile; „cols” = 2 coloane (câmpurile late pe tot rândul) sau 1
+  const sectiune = (nrS, titlu, chei, x0, w, cols) => {
+    const wc = cols === 2 ? (w - 2 * PAD - GAP) / 2 : w - 2 * PAD, rows = []; let st = null;
+    chei.forEach(k => { const lat = cols === 1 || CD_LAT.test(k), c = camp(k, lat ? w - 2 * PAD : wc);
+      if(lat){ if(st){ rows.push([st]); st = null; } rows.push([c]); } else if(st){ rows.push([st, c]); st = null; } else st = c; });
+    if(st) rows.push([st]);
+    const rh = r => Math.max(...r.map(c => c.h)) + 1.3, hCap = 7.5;
+    return { h: hCap + 2.8 + rows.reduce((s, r) => s + rh(r), 0) + 1.2, des: y0 => {
+      const yt = y0 + 3.6; d.setFillColor(...NAV); d.circle(x0 + 3, yt - 1.1, 3, "F"); f("R7", 7.2, [255, 255, 255]); d.text(String(nrS).padStart(2, "0"), x0 + 3, yt + 0.15, { align: "center" });
+      f("R7", 8.4, NAV); const wt = sp(U(titlu), x0 + 8.5, yt + 0.1, 1); d.setDrawColor(...LIN); d.setLineWidth(0.3); if(x0 + 8.5 + wt + 4 < x0 + w) d.line(x0 + 8.5 + wt + 4, yt - 1.2, x0 + w, yt - 1.2);
+      let yb = y0 + hCap, yy = yb + 2.8; const inchide = yf => { d.setDrawColor(...LIN); d.setLineWidth(0.3); d.roundedRect(x0, yb, w, yf - yb, 2.4, 2.4, "S"); d.setFillColor(...ACC); d.rect(x0, yb + 3, 0.9, Math.min(8, yf - yb - 6), "F"); };
+      rows.forEach((r, ri) => { const h = rh(r);
+        if(yy + h > JOS){ inchide(yy + 1.2); pagNoua(); yb = y; yy = y + 2.8; }
+        if(ri){ d.setDrawColor(236, 239, 245); d.setLineWidth(0.2); d.line(x0 + PAD, yy - 0.7, x0 + w - PAD, yy - 0.7); }
+        r.forEach((c, ci) => deseneazaCamp(c, x0 + PAD + ci * (wc + GAP), yy)); yy += h; });
+      inchide(yy + 1.2); return yy + 1.2; } };
+  };
+  antet(false);
+  const S = CD_SECT.map(([t, chei]) => [t, chei.filter(k => et[k] && (!CD_OPT.test(k) || String(cdVal(k, R[k]) || "").trim()))]).filter(q => q[1].length);
+  let nrS = 0;
+  for(let i = 0; i < S.length; i++){
+    const [t, chei] = S[i];
+    // „Reprezentare” și „Contact” stau una lângă alta (câte o coloană)
+    if(/^Reprezentare/.test(t) && S[i + 1] && /^Contact/.test(S[i + 1][0])){
+      const wh = (CW - 6) / 2, a = sectiune(++nrS, t, chei, M, wh, 1), b = sectiune(++nrS, S[i + 1][0], S[i + 1][1], M + wh + 6, wh, 1);
+      if(y + Math.max(a.h, b.h) > JOS) pagNoua();
+      const y0 = y; const ya = a.des(y0); y = y0; const yb2 = b.des(y0); y = Math.max(ya, yb2) + 4.5; i++; continue; }
+    const sc = sectiune(++nrS, t, chei, M, CW, 2);
+    if(y + Math.min(sc.h, 30) > JOS) pagNoua();
+    y = sc.des(y) + 4.5;
+  }
+  // copia CI (PF): pagina următoare, cu același antet
+  if(ci){ pagNoua(); f("R7", 8.6, NAV); sp("ANEXA  ·  COPIA ACTULUI DE IDENTITATE", M, y + 2, 1.1); y += 8;
+    let iw = CW - 10, ih = ci.h * iw / ci.w; if(ih > JOS - y - 10){ ih = JOS - y - 10; iw = ci.w * ih / ci.h; }
+    d.setDrawColor(...LIN); d.setLineWidth(0.3); d.roundedRect(M, y, CW, ih + 10, 2.4, 2.4, "S"); d.addImage(ci.d, "JPEG", M + (CW - iw) / 2, y + 5, iw, ih); }
+  subsol();
+  d.setProperties({ title: "Fisa client - " + nume, author: "SC EURO ECOLOGIC SRL", subject: "Date pentru contract", creator: "GestiuneEE" });
+  return d;
+}
 async function cdPdfCompletat(x){
-  await cdLib();
-  const R = x.raspuns || {}, L = cdCampuri(x.categorie, x.felul);
-  const d = document.createElement("div");
-  d.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#141A2E;font-family:Arial,Helvetica,sans-serif;padding:34px 40px;box-sizing:border-box";
-  d.innerHTML = `<div style="border-bottom:3px solid #17275A;padding-bottom:10px;margin-bottom:12px"><div style="font-size:21px;font-weight:700;color:#17275A">Informații / date client pentru redactare contract</div>
-      <div style="font-size:12px;color:#5E6A82;margin-top:4px">${esc(CAT_ET[x.categorie] || "")}${x.felul === "eveniment" ? " · eveniment" : ""} · completată online de client la ${fmtD((x.completat_la || "").slice(0, 10))} · verificată ${fmtD(today())}<br>SC EURO-ECOLOGIC SRL · J2007000205190 · RO 21311085 · hunedoara@eurowc.ro</div></div>
-    <table style="width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;color:#141A2E">${L.map(([k, l]) => `<tr><td style="border:1px solid #9AA6BF;background:#EEF2FA;color:#141A2E;font-weight:700;width:34%;padding:5px 8px;vertical-align:top">${esc(l)}</td><td style="border:1px solid #9AA6BF;background:#fff;color:#141A2E;padding:5px 8px;white-space:pre-wrap">${esc(cdVal(k, R[k]))}</td></tr>`).join("")}</table>`;
-  document.body.appendChild(d);
-  try{
-    const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }), W = 210, H = 297;
-    const cv = await html2canvas(d, { scale: 2, backgroundColor: "#ffffff" });
-    let w = W, h = cv.height * W / cv.width; if(h > H){ w = w * H / h; h = H; }
-    pdf.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", (W - w) / 2, 0, w, h);
-    if(x.ci_path && !/\.pdf$/i.test(x.ci_path)){   // copia CI pe pagina a doua (Anexa CI)
-      const { data } = await db.storage.from("acte").createSignedUrl(x.ci_path, 120);
+  await cdLib(); const F = await ofEvRes();
+  let ci = null;   // copia CI (PF) pe pagina a doua, cu același antet
+  if(x.ci_path && !/\.pdf$/i.test(x.ci_path)){
+    try{ const { data } = await db.storage.from("acte").createSignedUrl(x.ci_path, 120);
       if(data && data.signedUrl){
         const img = await new Promise((ok, nu) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = nu; i.src = data.signedUrl; });
-        const c2 = document.createElement("canvas"); c2.width = img.width; c2.height = img.height; c2.getContext("2d").drawImage(img, 0, 0);
-        pdf.addPage(); pdf.setFontSize(14); pdf.text("Copia actului de identitate - " + cdNume(x).normalize("NFD").replace(/[\u0300-\u036f]/g, ""), 15, 18);
-        let iw = 180, ih = img.height * iw / img.width; if(ih > 250){ iw = iw * 250 / ih; ih = 250; }
-        pdf.addImage(c2.toDataURL("image/jpeg", 0.9), "JPEG", (W - iw) / 2, 26, iw, ih);
-      }
-    }
-    return pdf.output("blob");
-  } finally { d.remove(); }
+        const c2 = document.createElement("canvas"); c2.width = img.width; c2.height = img.height; const g = c2.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c2.width, c2.height); g.drawImage(img, 0, 0);
+        ci = { d: c2.toDataURL("image/jpeg", 0.9), w: img.width, h: img.height }; } }catch(e){ console.warn("copia CI:", e); } }
+  return cdPdfDoc(window.jspdf.jsPDF, x, F, ci).output("blob");
 }
 async function cdRedeschide(id){
   const { error } = await db.from("cereri_date").update({ stare: "trimisa", expira_la: new Date(Date.now() + 14 * 864e5).toISOString(), updated_at: new Date().toISOString() }).eq("id", id);
