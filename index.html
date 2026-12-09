@@ -1343,7 +1343,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.52</span>
+  <span class="ver">v11.53</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -19535,6 +19535,7 @@ function angDash(){
   $("ang-corp").innerHTML = `<div class="card noprint"><div class="row" style="align-items:center">
       <div style="flex:0"><button class="btn" onclick="angTab('nou')">+ Angajat nou</button></div>
       <div style="flex:0"><button class="btn sec" onclick="angIncarca()">Reîncarcă</button></div>
+      <div style="flex:0"><button class="btn sec" onclick="angRaportZileCO()" title="Excel: pe fiecare angajat activ — zilele de CO pe an, cuvenite, luate (cu datele), planificate, rămase și concediile medicale; a doua foaie = fiecare zi de concediu">📅 Raport zile concediu</button></div>
       ${adm ? '<div style="flex:0"><button class="btn sec" onclick="angRaportCO()" title="Excel: pe fiecare angajat activ — CO cuvenit, luat, rămas, ziua de CO (art. 150, pe brut) și valoarea CO rămas în mână (net)">📊 Raport CO rămas</button></div>' : ""}
       <div style="flex:0"><label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;margin:0;text-transform:none"><input type="checkbox" style="width:auto" ${ANG.inactivi ? "checked" : ""} onchange="ANG.inactivi=this.checked;angDeseneaza()"> arată și inactivii</label></div>
       <div><p class="muted" style="margin:0">Aici se țin datele angajaților — de aici le iau și aplicațiile șoferilor. Clic pe un rând = fișa lui. ${adm ? "Salariile le vezi doar tu (administrator)." : ""}</p></div></div>
@@ -19583,6 +19584,40 @@ async function xlsTabel(o){
   ws.headerFooter = { oddFooter: "&L" + faraDiac(o.titlu) + "&RPagina &P din &N" };
   if(o.extra) await o.extra(wb, { fill, B, FN, FS, RH });   // v10.65: foi în plus în același fișier
   const buf = await wb.xlsx.writeBuffer(); expDescarca(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), faraDiac(o.fisier));
+}
+// v11.53 (cerut de Ovidiu, 09.12): raportul zilelor de concediu — pe angajat: CO pe an, cuvenit, luat până azi (cu perioadele), planificat după azi,
+// rămas pe an, poate lua azi, CM; foaia a doua = fiecare zi de CO / CM din pontaj. Zilele vin din pontaj (cod CO / CM), anul curent.
+const angPerioade = Z => { const L = Z.slice().sort(), out = []; let a = null, b = null;
+  const urm = d => { const x = dtz(d); do x.setDate(x.getDate() + 1); while(x.getDay() === 0 || x.getDay() === 6); return ziLocala(x); };   // zilele lucrătoare la rând = o perioadă
+  L.forEach(d => { if(b && urm(b) === d) b = d; else { if(a) out.push([a, b]); a = b = d; } }); if(a) out.push([a, b]);
+  const f = d => d.slice(8) + "." + d.slice(5, 7); return out.map(([x, y]) => x === y ? f(x) : f(x) + "-" + f(y)).join(", "); };
+async function angRaportZileCO(){
+  const an = new Date().getFullYear(), azi = today(), act = ANG.L.filter(x => x.activ !== false); if(!act.length){ toast("Niciun angajat activ", true); return; }
+  const { data, error } = await db.from("pontaj_zile").select("sofer_id,cod,zi").gte("zi", an + "-01-01").lte("zi", an + "-12-31").in("cod", ["CO", "CM"]).order("zi");
+  if(error){ toast(error.message, true); return; }
+  const Z = {}; (data || []).forEach(r => { const o = Z[r.sofer_id] || (Z[r.sofer_id] = { CO: [], CM: [] }); o[r.cod].push(r.zi); });
+  const ZS = ["Duminica", "Luni", "Marti", "Miercuri", "Joi", "Vineri", "Sambata"], det = [], T = [0, 0, 0, 0, 0, 0, 0];
+  const rows = act.map(x => { const o = Z[x.id] || { CO: [], CM: [] }, k = angCO(x, o.CO.length), pana = o.CO.filter(d => d <= azi), dupa = o.CO.filter(d => d > azi);
+    o.CO.forEach(d => det.push([x.nume, fmtD(d), ZS[dtz(d).getDay()], "Concediu de odihna", d <= azi ? "efectuat" : "planificat"]));
+    o.CM.forEach(d => det.push([x.nume, fmtD(d), ZS[dtz(d).getDay()], "Concediu medical", d <= azi ? "efectuat" : "planificat"]));
+    const v = [k ? k.n : "", k ? k.alocat : "", k ? Math.round(k.cuvAzi * 10) / 10 : "", pana.length, dupa.length, k ? k.ramas : "", k ? k.poate : ""];
+    v.forEach((q, i) => { if(typeof q === "number") T[i] += q; });
+    return [x.nume, x.functie || "", ...v, angPerioade(o.CO) || "-", o.CM.length || "", angPerioade(o.CM)]; });
+  det.sort((a, b) => a[0].localeCompare(b[0]) || a[1].split("-").reverse().join("").localeCompare(b[1].split("-").reverse().join("")));
+  await xlsTabel({ titlu: "Raport zile concediu " + an + " - Depozit " + (depPrincipal() || ""), sub: "Generat " + fmtD(azi) + " din GestiuneEE · angajati activi · zilele din pontaj (CO / CM) · CO cuvenit proportional cu perioada de contract din an",
+    foaie: "Concedii " + an, fisier: "Raport_zile_concediu_" + an + "_" + azi + ".xlsx", xSplit: 1,
+    grupe: [{ de: 0, pana: 1, t: "Angajat", c: "4B5563" }, { de: 2, pana: 4, t: "CO cuvenit", c: "1D4ED8" }, { de: 5, pana: 6, t: "CO luat", c: "B45309" }, { de: 7, pana: 8, t: "CO ramas", c: "2E8B3C" }, { de: 9, pana: 9, t: "Perioade CO", c: "B45309" }, { de: 10, pana: 11, t: "Concediu medical", c: "6B7280" }],
+    cols: [{ h: "Angajat", w: 28, b: 1 }, { h: "Functie", w: 20 }, { h: "Zile CO / an (contract)", w: 9, al: "center", hf: "DBEAFE" }, { h: "CO cuvenit " + an, w: 9, al: "center", hf: "DBEAFE" }, { h: "Cuvenit pana azi", w: 9, al: "center", fmt: "0.0", hf: "DBEAFE" },
+      { h: "Luat pana azi", w: 8, al: "center", hf: "FDE7D3" }, { h: "Planificat (dupa azi)", w: 10, al: "center", hf: "FDE7D3" }, { h: "Ramas pe an", w: 8, al: "center", b: 1, hf: "DCFCE7" }, { h: "Poate lua azi", w: 8, al: "center", hf: "DCFCE7" },
+      { h: "Zile CO (perioade)", w: 40 }, { h: "Zile CM", w: 7, al: "center" }, { h: "Perioade CM", w: 24 }],
+    rows, total: ["TOTAL", "", ...T, "", "", ""],
+    note: ["CO cuvenit = zilele de CO pe an din contract, proportional cu perioada de contract din " + an + " (de la angajare / 1 ianuarie pana la 31 decembrie / incetare), rotunjit.",
+      "Ramas pe an = CO cuvenit - CO luat (efectuat + planificat). Poate lua azi = cuvenit pana azi (in jos) - luat.", "Zilele de concediu se trec in pontajul fiecarui angajat (cod CO / CM). Valoarea in lei a CO ramas e in raportul „Raport CO ramas”."],
+    extra: async (wb, H) => { const { fill, B, FN, FS, RH } = H, ws = wb.addWorksheet("Zile pe date", { views: [{ state: "frozen", ySplit: 1 }] });
+      const cols = [["Angajat", 34], ["Data", 16], ["Ziua", 16], ["Tip", 28], ["Stare", 16]]; ws.columns = cols.map(c => ({ width: c[1] }));
+      const hr = ws.getRow(1); cols.forEach((c, i) => { const q = hr.getCell(i + 1); q.value = c[0]; q.font = { name: FN, size: FS, bold: true }; q.fill = fill("E6F3EA"); q.border = B; q.alignment = { horizontal: "center", vertical: "middle" }; }); hr.height = 34;
+      det.forEach((d, j) => { const R = ws.getRow(j + 2); d.forEach((v, i) => { const q = R.getCell(i + 1); q.value = faraDiac(v); q.font = { name: FN, size: FS, color: i === 4 && v === "planificat" ? { argb: "FFB45309" } : undefined }; q.border = B; q.alignment = { vertical: "middle" }; if(j % 2) q.fill = fill("F7FAF8"); }); R.height = RH; });
+      ws.autoFilter = { from: "A1", to: "E1" }; ws.pageSetup = { orientation: "portrait", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "1:1" }; } });
 }
 // v9.13 / v10.60 / v10.62: raportul de sfârșit de an — CO rămas pe fiecare angajat activ: calculat pe BRUT (art. 150), afișat NET (× raportul net / brut din fișă)
 async function angRaportCO(){
