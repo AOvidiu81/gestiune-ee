@@ -1346,7 +1346,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.54</span>
+  <span class="ver">v11.55</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -19555,8 +19555,8 @@ function angDash(){
         ${(k => !k ? '<td colspan="5" class="muted">zilele de CO / an necompletate</td>' : `<td title="${k.n} zile / an întreg${k.partial ? " · proporțional: " + angCOz(k.exact) + " zile (contract în anul curent din " + fmtD(ziLocala(k.st)) + ")" : ""}">${k.alocat}${k.partial ? ` <span class="muted" style="font-size:11px">din ${k.n}</span>` : ""}</td><td>${angCOz(k.cuvAzi)}</td><td>${k.luat}</td><td><b${k.ramas < 0 ? ' style="color:#C0392B"' : ""}>${k.ramas}</b></td><td><b style="color:${k.poate > 0 ? "#2E8B3C" : "#C0392B"}">${k.poate}</b></td>`)(angCO(x, c.CO))}<td>${c.CM || ""}</td>
         <td>${x.program_start ? "birou " + afOra(x.program_start) + "–" + afOra(x.program_stop) : "din rute"}</td>
         ${adm ? `<td style="text-align:right">${lei(pv.salariu_baza)}</td><td style="text-align:right">${lei(pv.marire)}</td><td style="text-align:right">${lei(pv.transport_luna)}</td><td style="text-align:right">${lei(pv.alte_diurne)}</td>` +
-          ((k, B, Cn) => { const tt = B && Cn ? esc(pntBrutTit(B) + "\n× raport net / brut " + Cn.r.toFixed(4).replace(".", ",") + " = " + pntLei2(Cn.zi) + " net pe zi" + (k ? "\nCO rămas: " + k.ramas + " × " + pntLei2(Cn.zi) + " = " + pntLei2(k.ramas * Cn.zi) + " net (brut " + pntLei2(k.ramas * B.zi) + ")" : "")) : "Completează în fișă salariul BRUT și salariul de bază NET";
-            return `<td style="text-align:right;border-left:2px solid var(--bd)">${lei(pv.salariu_brut)}</td><td style="text-align:right" title="${tt}">${Cn ? pntLei2(Cn.zi) : ""}</td><td style="text-align:right" title="${tt}">${Cn && k ? `<b>${pntLei2(k.ramas * Cn.zi)}</b>` : ""}</td>`; })(angCO(x, c.CO), pntBrut(pv, today()), pntCOnet(pv, pntBrut(pv, today()))) : ""}
+          ((k, B, Cn) => { const tt = B && Cn ? esc(pntBrutTit(B) + "\n× raport net / brut " + Cn.r.toFixed(4).replace(".", ",") + " = " + pntLei2(Cn.zi) + " net pe zi" + (k ? "\nCO rămas: " + k.ramas + " × " + pntLei2(Cn.zi) + " = " + pntLei2(k.ramas * Cn.zi) + " net (brut " + pntLei2(k.ramas * B.zi) + ")" : "") + (Cn.est ? "\n≈ NET ESTIMAT: în fișă lipsește salariul de bază net — s-a luat brut × 0,585 (CAS 25%, CASS 10%, impozit 10%, fără deducere). Completează netul în fișă pentru suma exactă." : "")) : "Completează în fișă salariul BRUT și salariul de bază NET";
+            return `<td style="text-align:right;border-left:2px solid var(--bd)">${lei(pv.salariu_brut)}</td><td style="text-align:right" title="${tt}">${Cn ? (Cn.est ? "≈ " : "") + pntLei2(Cn.zi) : ""}</td><td style="text-align:right" title="${tt}">${Cn && k ? `<b>${Cn.est ? "≈ " : ""}${pntLei2(k.ramas * Cn.zi)}</b>` : ""}</td>`; })(angCO(x, c.CO), pntBrut(pv, today()), pntCOnet(pv, pntBrut(pv, today()))) : ""}
         <td>${x.apare_la_soferi ? "da" : '<span class="muted">nu</span>'}</td><td>${x.activ === false ? "INACTIV" : "ACTIV"}</td></tr>`; }).join("") +
     `</tbody></table></div><p class="muted" style="margin:10px 0 0">Pontajul pe zile, contul de acces și PIN-ul sunt în fișa fiecărui angajat (clic pe rând). Foile de parcurs, prezența la depozit și cererile făcute pe telefon sunt în filele de sus.</p></div><div class="card" id="pnt-sumar"></div>`;
   pntSumar();   // v8.59
@@ -19632,7 +19632,7 @@ async function angRaportCO(){
   const rows = act.map(x => { const pv = ANG.priv[x.id] || {}, c = ANG.co[x.id] || { CO: 0 }, k = angCO(x, c.CO), B = pntBrut(pv, today()), Cn = pntCOnet(pv, B); if(B) B0 = B;
     const vb = B && k ? r2(k.ramas * B.zi) : "", vn = Cn && k ? r2(k.ramas * Cn.zi) : "";
     if(vb !== "") T.b += vb; if(vn !== "") T.n += vn;
-    return [x.nume, x.functie || "", k ? k.alocat : "", k ? k.luat : c.CO, k ? k.ramas : "", B ? B.brut : "", +pv.salariu_baza || "", Cn ? r2(Cn.r * 10000) / 10000 : "",
+    return [x.nume, x.functie || "", k ? k.alocat : "", k ? k.luat : c.CO, k ? k.ramas : "", B ? B.brut : "", +pv.salariu_baza || (Cn && Cn.est ? "estimat (brut x 0,585)" : ""), Cn ? r2(Cn.r * 10000) / 10000 : "",
       B ? r2(B.media) : "", B ? r2(B.minim) : "", B ? r2(B.zi) : "", Cn ? r2(Cn.zi) : "", vb, vn]; });
   await xlsTabel({ titlu: "Raport CO ramas " + an + " - Depozit " + (depPrincipal() || ""), sub: "Generat " + fmtD(today()) + " din GestiuneEE · angajati activi · calculat pe brut, platit net · valori estimative", foaie: "CO ramas " + an, fisier: "Raport_CO_ramas_" + an + "_" + today() + ".xlsx", xSplit: 1,
     grupe: [{ de: 0, pana: 4, t: "Angajat si zile CO", c: "4B5563" }, { de: 5, pana: 7, t: "Salariu (contract)", c: "1D4ED8" }, { de: 8, pana: 11, t: "Ziua de CO - art. 150 Codul muncii", c: "1D4ED8" }, { de: 12, pana: 13, t: "Valoare CO ramas", c: "2E8B3C" }],
@@ -19833,7 +19833,8 @@ function pntZiBrut(pv, luna){
 }
 const pntZiTit = Z => !Z ? "" : "Brut " + pntLei2(Z.brut) + " / " + Z.zl + " zile lucrătoare în lună = " + pntLei2(Z.ziB) + " brut\n× raport net / brut " + Z.rap.toFixed(4).replace(".", ",") + " (" + pntLei2(Z.net) + " / " + pntLei2(Z.brut) + ")\n= " + pntLei2(Z.ziN) + " net pe zi";
 // CO după art. 150, în mână: ziua de CO brut × raport
-const pntCOnet = (pv, B) => { const r = pntRap(pv); return B && r ? { r, zi: B.zi * r } : null; };
+// v11.55 (cerut de Ovidiu, 09.12): fără salariul NET în fișă (ex. Ana-Maria) — se estimează netul din brut, fără deducere (× 0,585), marcat „≈”
+const pntCOnet = (pv, B) => { const r0 = pntRap(pv), r = r0 || (B && B.brut ? .585 : null); return B && r ? { r, zi: B.zi * r, est: !r0 } : null; };
 // v10.59 (cerut de Ovidiu, 28.11): brut → net, fără deducere personală: − CAS 25% − CASS 10% − impozit 10% din (brut − CAS − CASS) = brut × 0,585
 const pntNetDinBrut = b => { const cas = b * .25, cass = b * .10; return b - cas - cass - (b - cas - cass) * .10; };
 const pntBrutTit = B => !B ? "" : "Brut " + pntLei2(B.brut) + " × 3 luni / " + B.z3 + " zile lucrătoare (" + B.L.map(x => LUNI[x.luna - 1].slice(0, 3) + " " + x.z).join(", ") + ") = " + pntLei2(B.media) +
