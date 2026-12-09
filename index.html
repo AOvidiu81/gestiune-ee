@@ -1322,7 +1322,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.47</span>
+  <span class="ver">v11.48</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -9687,11 +9687,20 @@ async function ofChRes(o){
     for(const r of R){ const g = ofGrup(r); if(img[g]) continue;
       if(r.pc){ const L = []; for(const iid of (r.pc.poze || []).slice(0, 4)){ const i = CAT.img.find(x => x.id === iid); if(!i) continue; const x = await ofImgData(await ofImgMic(await catImgData(i))); if(x) L.push(x); } if(L.length) img[g] = L; }
       else if(r.cat){ const x = await ofImgData(ofPozaDe(r.cat)); if(x) img[g] = [x]; } } }
+  // v11.48 (cerut de Ovidiu, 09.12): pozele accesoriilor bifate (★ din Catalog produse), pentru rândul „Accesorii incluse” din fișă
+  const acc = {};
+  if(k.poze !== false) for(const r of R){ const g = ofGrup(r); if(acc[g] || !r.pc || !(r.pc.acc || []).length) continue;
+    const c = catNom(r.pc.cat); if(!c) continue; const L = [];
+    for(const v of r.pc.acc){ const a = (NOM.accesoriu || []).find(x => x.parinte === c.valoare && x.valoare === v), i = a ? catPrinc(a.id) : null; if(!i) continue;
+      try{ const x = await ofImgData(await ofImgMic(await catImgData(i), 500)); if(x) L.push({ ...x, et: OF_ACC_SCURT[v.toUpperCase()] || faraDiac(v).toLowerCase() }); }catch(e){ console.warn("accesoriu:", e); } }
+    if(L.length) acc[g] = L.slice(0, 3); }
   const st = k.stampila !== false ? await ofStampCrop(await ofImgData("pv/assets/docs/stampila_euro_ecologic.png")) : null;
   let sg = null;   // v11.31 (cerut de Ovidiu, 08.12): semnătura semnatarului (din Șofer EE) peste ștampilă
   if(k.semnatura !== false){ try{ const r = await db.rpc("semnatura_dupa_nume", { p_nume: (k.semnatar || {}).nume || OF_SEMN[0][0] }); if(!r.error && r.data) sg = await ofInkCrop(await ofImgData(r.data)); }catch(e){ console.warn("semnatura:", e); } }
-  return { ...F, img, st, sg };
+  return { ...F, img, acc, st, sg };
 }
+const OF_ACC_SCURT = { "DOZATOR SAPUN": "Dozator sapun", "DISPENSER PROSOP TIP Z": "Dispenser prosoape", "DISPENCER PROSOP TIP Z": "Dispenser prosoape",
+  "DISPENCER HARTIE IG. JUMBO": "Hartie igienica Jumbo", "DISPENSER HARTIE IG. JUMBO": "Hartie igienica Jumbo" };
 // v9.55 (cerut de Ovidiu, 18.11): oferta de chirie REFĂCUTĂ — A4 vertical: antet, client, text de început, fișa produsului (poză, date tehnice, prețuri, avantaje),
 // total, condiții, semnătură. Un produs = o pagină (se strânge până încape). Mai multe produse: tabel de prețuri pe pagina 1, fișele tehnice pe paginile următoare.
 function ofChPdfDoc(jsPDF, o, F){
@@ -9826,10 +9835,15 @@ function ofChPdfDoc(jsPDF, o, F){
       f("R4", 8.5); const SL = sub ? d.splitTextToSize(sub, wT).slice(0, 2) : [], hS2 = SL.length > 1 ? (SL.length - 1) * 3.6 : 0;
       const imHm = ex.length ? imHmax * 0.7 : imHmax;
       let imH = 0, imWr = 0; if(im){ imWr = Math.min(imW, imHm * im.w / im.h); imH = imWr * im.h / im.w; }
-      let hEx = 0, exD = []; if(im && ex.length){ const ew = (imW - 3 * (ex.length - 1)) / ex.length, hm = imHmax * 0.27;   // v11.10: pozele 2 și 3, mici, sub cea mare
-        exD = ex.map(e => { let w = ew, h = w * e.h / e.w; if(h > hm){ h = hm; w = h * e.w / e.h; } return { e, w, h }; }); hEx = 3 + Math.max(...exD.map(q => q.h)); }
       const hDreapta = hNume + hN2 + hS2 + (dot.length ? hD + 3 : 0);
-      const hSus = Math.max(hDreapta, imH ? imH + hEx + 4 : 0);
+      // v11.48 (cerut de Ovidiu, 09.12): coloana din stânga folosește locul gol de lângă datele tehnice, dar NU face fișa mai înaltă
+      // (oferta rămâne pe aceeași pagină): întâi rândul „Accesorii incluse” (pozele accesoriilor), apoi, la 1–2 poze mici, pozele cresc cât e loc
+      const exDe = hm => { const ew = (imW - 3 * (ex.length - 1)) / ex.length; const D = ex.map(e => { let w = ew, h = w * e.h / e.w; if(h > hm){ h = hm; w = h * e.w / e.h; } return { e, w, h }; }); return { D, h: 3 + Math.max(...D.map(q => q.h)) }; };
+      let hEx = 0, exD = []; if(im && ex.length){ const q = exDe(imHmax * 0.27); exD = q.D; hEx = q.h; }   // v11.10: pozele 2 și 3, mici, sub cea mare
+      const acL = im ? ((F.acc || {})[x.g] || []) : [], hL0 = im ? imH + hEx + 4 : 0;
+      let hAc = 0, acB = 0; if(acL.length){ const lib = hDreapta - hL0 - 13.5; acB = Math.min(17, lib); if(acB >= 10) hAc = 13.5 + acB; else acB = 0; }
+      if(im && ex.length && ex.length <= 2){ const lib = hDreapta - (hL0 + hAc); if(lib > 1){ const q = exDe(imHmax * 0.27 + lib); exD = q.D; hEx = q.h; } }
+      const hSus = Math.max(hDreapta, imH ? imH + hEx + 4 + hAc : 0);
       const fsA = [8.6, 8.4, 8.2, 8, 7.8][niv];
       f("R4", fsA); let LA = desc ? d.splitTextToSize(desc, CWc - 2 * pad) : []; const maxA = unul ? [99, 99, 12, 9, 6][niv] : [99, 12, 9, 7, 5][niv];
       if(LA.length > maxA){ LA = LA.slice(0, maxA); LA[maxA - 1] = LA[maxA - 1].replace(/[\s,;.]*\S*$/, "") + " ..."; }
@@ -9842,7 +9856,15 @@ function ofChPdfDoc(jsPDF, o, F){
       if(im){ d.addImage(im.d, im.fmt, CX + pad + (imW - imWr) / 2, y0 + pad + 1, imWr, imH);
         if(exD.length){ const tw = exD.reduce((s, q) => s + q.w, 0) + 3 * (exD.length - 1); let xe = CX + pad + (imW - tw) / 2; const ye = y0 + pad + 1 + imH + 3, hmx = hEx - 3;
           exD.forEach(q => { d.addImage(q.e.d, q.e.fmt, xe, ye + (hmx - q.h) / 2, q.w, q.h); xe += q.w + 3; }); }
-        f("R4", 6.5, MUT); d.text(exD.length ? "* imagini cu caracter informativ" : "* imagine cu caracter informativ", CX + pad + imW / 2, y0 + pad + imH + hEx + 4, { align: "center" }); }
+        f("R4", 6.5, MUT); d.text(exD.length ? "* imagini cu caracter informativ" : "* imagine cu caracter informativ", CX + pad + imW / 2, y0 + pad + imH + hEx + 4, { align: "center" });
+        if(hAc){ const ya = y0 + pad + imH + hEx + 4 + 5.5, xa = CX + pad, n = 3, gap = 2.5, bw = (imW - gap * (n - 1)) / n, xs0 = xa + (imW - (bw * acL.length + gap * (acL.length - 1))) / 2;
+          lab("Accesorii incluse", xa, ya, MUT, null, 6.6); d.setDrawColor(...LIN); d.setLineWidth(0.25); f("R7", 6.6); d.line(xa + d.getTextWidth("ACCESORII INCLUSE") + 0.5 * 16 + 2, ya - 1, xa + imW, ya - 1);
+          // numele accesoriilor: aceeași mărime la toate (se micșorează puțin dacă e nevoie), apoi trec pe 2 rânduri
+          let fzA = 6.3; f("R4", fzA); while(fzA > 5.4 && acL.some(a => d.getTextWidth(a.et) > bw + 1)){ fzA -= 0.15; d.setFontSize(fzA); }
+          acL.forEach((a, ai) => { const bx = xs0 + ai * (bw + gap), by = ya + 2; d.setFillColor(255, 255, 255); d.setDrawColor(...LIN); d.setLineWidth(0.3); d.roundedRect(bx, by, bw, acB, 1.6, 1.6, "FD");
+            const p = 1.5, mw = bw - 2 * p, mh = acB - 2 * p; let w = mw, h = w * a.h / a.w; if(h > mh){ h = mh; w = h * a.w / a.h; }
+            d.addImage(a.d, a.fmt, bx + (bw - w) / 2, by + (acB - h) / 2, w, h); f("R4", fzA, TX);
+            d.text(d.splitTextToSize(a.et, bw + 1).slice(0, 2), bx + bw / 2, by + acB + 2.9, { align: "center", lineHeightFactor: 1.1 }); }); } }
       let yy = y0 + pad + 4.5; f("R8", nsz, NAV); d.text(NL, xT, yy, { lineHeightFactor: 1.15 }); yy += hN2;
       if(SL.length){ f("R4", 8.5, MUT); d.text(SL, xT, yy + 4.8, { lineHeightFactor: 1.2 }); }
       yy += hNume + hS2 + (SL.length ? 2.8 : 0);
