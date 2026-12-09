@@ -1322,7 +1322,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.46</span>
+  <span class="ver">v11.47</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -15756,8 +15756,9 @@ function rrAfiseaza(){
     if((ms || sf) && !v) return;
     if(vz === "da" && !v) return;
     if(vz === "nu" && v) return;
-    const coduri = RR_WEEKS.map(w => { for(const k of chei) if(cw[k] && cw[k][w]) return { k: cw[k][w], m: true };
-      const x = viziteDe(chei, w)[0]; return { k: x ? rrCod(x) : "", m: false }; });
+    const coduri = RR_WEEKS.map(w => { const x = viziteDe(chei, w)[0];   // v11.47: și vizita, pentru informarea la mouse over
+      for(const k of chei) if(cw[k] && cw[k][w]) return { k: cw[k][w], m: true, x };
+      return { k: x ? rrCod(x) : "", m: false, x }; });
     rows.push({ c, v, coduri });
   });
   // vizite din saptamana aleasa care nu se mai potrivesc cu niciun punct (punct modificat/sters)
@@ -15890,10 +15891,14 @@ function rrAfiseaza(){
       return `<tr${rrCls ? ` class="${rrCls}"` : ""}${rrAzi ? ` title="${v.leave_time ? "Finalizat (ruta de azi)" : "În lucru — sosit, încă neplecat (ruta de azi)"}"` : ""}>` + cap.map(h => `<td>${cel[h]}</td>`).join("") +
         coduri.map((x, j) => {
           const stil = x.m ? "color:var(--amb)" : "";
-          const tit = x.m ? ' title="Cod salvat / corectat manual"' : "";
+          // v11.47 (cerut de Ovidiu, 09.12): la mouse over — ziua și data vizitei, recuperare / la cerere / în avans; „(Vi)” când e făcută în altă zi decât a punctului
+          const vi = x.x && x.x.s ? x.x : null, zV = vi ? RR_ZI_N[new Date(vi.s.session_date + "T12:00:00").getDay()] : "", alta = vi && c.ziua && zV !== rrNorm(c.ziua);
+          const info = vi ? [zV.charAt(0) + zV.slice(1).toLowerCase() + " " + fmtD(vi.s.session_date), vi.obs ? (OBS[vi.obs] || vi.obs) : "", vi.extra === "RECUPERARE" ? "recuperare (vizită extra)" : vi.extra ? "la cerere (vizită extra)" : "", vi.in_avans ? "făcută în avans" : "", alta ? "nu în ziua punctului (" + String(c.ziua).toLowerCase() + ")" : ""].filter(Boolean).join(" · ") : "";
+          const tit = (x.m || info) ? ` title="${esc([x.m ? "Cod salvat / corectat manual" : "", info ? "Vizita: " + info : ""].filter(Boolean).join("\n"))}"` : "";
+          const zs = alta && x.k ? ` <span style="color:var(--amb);font-weight:600">(${RR_ZI_S[zV] || zV.slice(0, 2)})</span>` : "";
           if(RR_WEEKS[j] === W && !av)
             return `<td><input value="${esc(x.k)}" data-i="${i}" onchange="rrSalveazaCod(this)" onkeydown="rrCodTasta(event, this)"${tit} style="width:84px;padding:3px 6px;font-size:12px;${stil}"></td>`;
-          return `<td style="font-size:12px;white-space:nowrap;${stil}"${tit}>${esc(x.k)}</td>`;
+          return `<td style="font-size:12px;white-space:nowrap;${stil}${info ? ";cursor:help" : ""}"${tit}>${esc(x.k)}${zs}</td>`;
         }).join("") + "</tr>";
     }).join("") + "</tbody>";
 }
