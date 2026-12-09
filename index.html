@@ -253,18 +253,32 @@ function numeFisScurt(n, max){
   /* v10.16: Catalog produse */
   .ct-wrap{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:14px;align-items:start}
   @media(max-width:900px){.ct-wrap{grid-template-columns:1fr}}
-  .ct-st{margin:0;max-height:calc(100vh - 220px);overflow:auto;padding:10px}
-  .ct-cauta input{width:100%;margin-bottom:8px}
-  .ct-r{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;cursor:pointer;border:1px solid transparent}
-  .ct-r:hover{background:rgba(127,127,127,.08)} .ct-r.sel{border-color:var(--g);background:rgba(127,127,127,.10)}
-  .ct-r .nm{flex:1;min-width:0;font-size:13.5px;overflow-wrap:anywhere} .ct-r.niv1 .nm{font-weight:700;font-size:14px}
-  .ct-r.niv2{margin-left:26px} .ct-r .nr{font-size:11px;color:var(--mut);white-space:nowrap}
-  .ct-g{margin:6px 0 2px 32px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
-  .ct-tg{background:none;border:0;color:inherit;cursor:pointer;width:16px;padding:0;font-size:12px}
-  .ct-th{width:34px;height:34px;flex:0 0 34px;border-radius:6px;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:14px;
-    background:repeating-conic-gradient(rgba(127,127,127,.14) 0 25%,transparent 0 50%) 0 0/10px 10px}
-  .ct-th.mare{width:42px;height:42px;flex-basis:42px} .ct-th img{max-width:100%;max-height:100%;object-fit:contain}
-  .ct-th.gol{opacity:.45} .ct-th.mostenit img{opacity:.45}
+  /* v11.46 (cerut de Ovidiu, 09.12): lista din Catalog produse — aspect mai curat; categoriile se deschid pe loc, fără salt în listă */
+  .ct-st{margin:0;max-height:calc(100vh - 220px);overflow:auto;padding:0 8px 10px;scroll-behavior:auto}
+  .ct-cauta{position:sticky;top:0;z-index:2;background:var(--card,#fff);padding:10px 2px 8px;margin:0 -2px 4px;border-bottom:1px solid var(--bd)}
+  .ct-cauta input{width:100%;margin:0;padding-left:30px;border-radius:9px;background:rgba(127,127,127,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23889' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E") no-repeat 9px 50%}
+  .ct-cat{border:1px solid transparent;border-radius:11px;margin:3px 0;transition:background .15s,border-color .15s}
+  .ct-cat.desc{background:rgba(127,127,127,.045);border-color:var(--bd);padding-bottom:6px}
+  .ct-r{position:relative;display:flex;align-items:center;gap:9px;padding:5px 8px;border-radius:9px;cursor:pointer;border:1px solid transparent;transition:background .12s}
+  .ct-r:hover{background:rgba(127,127,127,.09)}
+  .ct-r.sel{background:rgba(127,127,127,.12);border-color:var(--g)}
+  .ct-r.sel::before{content:"";position:absolute;left:-1px;top:7px;bottom:7px;width:3px;border-radius:3px;background:var(--g)}
+  .ct-r .nm{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere;line-height:1.25}
+  .ct-r.niv1{padding:7px 8px} .ct-r.niv1 .nm{font-weight:700;font-size:13.5px;letter-spacing:.02em}
+  .ct-r .nm small{display:block;font-weight:400;font-size:11px;color:var(--mut);letter-spacing:0;margin-top:1px}
+  .ct-r.niv2{margin:1px 6px 1px 34px}
+  .ct-r .nr{display:flex;gap:4px;align-items:center;white-space:nowrap}
+  .ct-bd{font-size:10.5px;line-height:1;padding:3px 6px;border-radius:9px;background:rgba(127,127,127,.12);color:var(--mut);font-weight:600}
+  .ct-bd.ok{background:rgba(34,139,84,.14);color:#1f8a52} .ct-bd.lip{background:transparent;border:1px dashed var(--bd)}
+  .ct-g{margin:8px 0 3px 42px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);display:flex;align-items:center;gap:8px}
+  .ct-g::after{content:"";flex:1;height:1px;background:var(--bd);margin-right:10px}
+  .ct-tg{flex:0 0 22px;height:22px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:6px;color:var(--mut);cursor:pointer;padding:0;transition:background .12s}
+  .ct-tg:hover{background:rgba(127,127,127,.16);color:inherit}
+  .ct-tg svg{transition:transform .18s} .ct-cat.desc .ct-tg svg{transform:rotate(90deg)}
+  .ct-th{width:34px;height:34px;flex:0 0 34px;border-radius:7px;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:14px;
+    background:var(--card) repeating-conic-gradient(rgba(127,127,127,.10) 0 25%,transparent 0 50%) 0 0/10px 10px}
+  .ct-th.mare{width:42px;height:42px;flex-basis:42px} .ct-th img{max-width:92%;max-height:92%;object-fit:contain}
+  .ct-th.gol{opacity:.4} .ct-th.mostenit img{opacity:.45}
   .ct-tip{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--g);color:#fff;vertical-align:2px;margin-right:4px}
   .ct-poze{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
   .ct-p{border:1px solid var(--bd);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
@@ -1308,7 +1322,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.45</span>
+  <span class="ver">v11.46</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -3729,12 +3743,15 @@ function catThumb(id, cls){ const o = catPozaOferta(id), own = catPrinc(id);
   if(!o) return `<span class="ct-th ${cls||""} gol" title="Fără poză">📷</span>`;
   return `<span class="ct-th ${cls||""}${own?"":" mostenit"}" title="${own?"Poza principală":"Fără poză proprie — în ofertă intră poza de la "+esc(o.de.valoare)}"><img src="${esc(catSrc(o.img))}" alt=""></span>`; }
 function catRand(r, niv){ const n = catImg(r.id).length;
-  return `<div class="ct-r niv${niv}${CAT.sel===r.id?" sel":""}" onclick="catAlege(${r.id})">${catThumb(r.id)}<span class="nm">${esc(r.valoare)}</span><span class="nr">${n?n+" poz"+(n===1?"ă":"e"):""}${CAT.fise[r.id]&&CAT.fise[r.id].descriere?" · ✎":""}</span></div>`; }
+  return `<div class="ct-r niv${niv}${CAT.sel===r.id?" sel":""}" onclick="catAlege(${r.id})">${catThumb(r.id)}<span class="nm">${esc(r.valoare)}</span><span class="nr">${n?`<span class="ct-bd">${n} ${n===1?"poză":"poze"}</span>`:`<span class="ct-bd lip" title="Fără poză proprie">0 poze</span>`}${CAT.fise[r.id]&&CAT.fise[r.id].descriere?`<span class="ct-bd ok" title="Are descriere">✓ descr.</span>`:""}</span></div>`; }
 function renderCatalog(){
   const g = $("cat-grid"); if(!g) return;
   const P = NOM.produs||[], q = CAT.q.trim().toLowerCase();
   if(CAT.sel == null || !catNom(CAT.sel)){ CAT.sel = P.length ? P[0].id : null; }
   const selR = catNom(CAT.sel), selCat = selR ? (selR.tip === "produs" ? selR.valoare : selR.parinte) : null;
+  if(!CAT.initDesch && selCat){ const pc = P.find(x => x.valoare === selCat); if(pc) CAT.desch.add(pc.id); CAT.initDesch = true; }
+  // v11.46: lista rămâne unde era (nu mai sare sus la deschiderea unei categorii / la alegerea unui produs)
+  const stV = g.querySelector(".ct-st"), scV = stV ? stV.scrollTop : 0, wY = window.scrollY;
   const fara = P.reduce((s,p) => s + [p, ...(NOM.model||[]).filter(x=>x.parinte===p.valoare), ...(NOM.model_fizic||[]).filter(x=>x.parinte===p.valoare)].filter(x => !catPozaOferta(x.id)).length, 0);
   let st = `<div class="card ct-st"><div class="ct-cauta"><input placeholder="caută produs…" value="${esc(CAT.q)}" oninput="CAT.q=this.value;renderCatalog();const i=document.querySelector('.ct-cauta input');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>`;
   st += P.map(p => {
@@ -3742,13 +3759,18 @@ function renderCatalog(){
     const T = sub("model"), M = sub("model_fizic"), A = sub("accesoriu");
     const potr = x => !q || x.valoare.toLowerCase().includes(q);
     if(q && !potr(p) && ![...T,...M,...A].some(potr)) return "";
-    const deschis = q || CAT.desch.has(p.id) || selCat === p.valoare;
+    const deschis = !!q || CAT.desch.has(p.id);
     const grup = (eti, L) => L.length ? `<div class="ct-g">${eti}</div>` + L.filter(x => !q || potr(p) || potr(x)).map(x => catRand(x, 2)).join("") : "";
-    return `<div class="ct-cat"><div class="ct-r niv1${CAT.sel===p.id?" sel":""}" onclick="catAlege(${p.id})"><button class="ct-tg" onclick="event.stopPropagation();CAT.desch.has(${p.id})?CAT.desch.delete(${p.id}):CAT.desch.add(${p.id});renderCatalog()">${deschis?"▾":"▸"}</button>${catThumb(p.id,"mare")}<span class="nm">${esc(p.valoare)}</span><span class="nr">${catImg(p.id).length||""}</span></div>`
+    const nT = [T.length && T.length + (T.length === 1 ? " tip" : " tipuri"), M.length && M.length + (M.length === 1 ? " model" : " modele"), A.length && A.length + (A.length === 1 ? " accesoriu" : " accesorii")].filter(Boolean).join(" · ");
+    const nP = catImg(p.id).length;
+    return `<div class="ct-cat${deschis?" desc":""}"><div class="ct-r niv1${CAT.sel===p.id?" sel":""}" onclick="catAlege(${p.id})"><button class="ct-tg" title="${deschis?"Închide":"Deschide"}" onclick="event.stopPropagation();catDeschide(${p.id})"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg></button>${catThumb(p.id,"mare")}<span class="nm">${esc(p.valoare)}${nT?`<small>${nT}</small>`:""}</span><span class="nr">${nP?`<span class="ct-bd">${nP} ${nP===1?"poză":"poze"}</span>`:""}</span></div>`
       + (deschis ? grup("Tipuri", T) + grup("Modele", M) + grup("Accesorii", A) : "") + `</div>`;
   }).join("") + (fara ? `<p class="muted" style="margin:10px 4px 0;font-size:12px">${fara} produse (categorii / tipuri / modele) n-au încă nicio poză.</p>` : "") + `</div>`;
   g.innerHTML = `<div class="ct-wrap">${st}<div id="ct-fisa">${catFisaHtml(selR)}</div></div>`;
+  const stN = g.querySelector(".ct-st"); if(stN) stN.scrollTop = scV; if(Math.abs(window.scrollY - wY) > 1) window.scrollTo(0, wY);
 }
+// v11.46: triunghiul deschide / închide categoria pe loc; lista nu se mișcă (rămâne la poziția de dinainte)
+function catDeschide(id){ CAT.desch.has(id) ? CAT.desch.delete(id) : CAT.desch.add(id); renderCatalog(); }
 function catFisaHtml(r){
   if(!r) return `<div class="card"><p class="muted">Nu există produse. Adaugă-le întâi în Stoc → Produse.</p></div>`;
   const cale = r.tip === "produs" ? esc(r.valoare) : `<a href="#" onclick="event.preventDefault();catAlege(${(NOM.produs||[]).find(x=>x.valoare===r.parinte)?.id||0})">${esc(r.parinte)}</a> › ${esc(r.valoare)}`;
@@ -3849,7 +3871,7 @@ async function catSalveazaVal(id){
   const { data, error } = await db.from("catalog_fise").upsert({ nom_id: id, descriere: f.descriere || null, caracteristici: car, updated_at: new Date().toISOString() }).select().single();
   if(error){ toast(error.message, true); return; } CAT.fise[id] = data; renderCatalog(); toast("Caracteristicile salvate");
 }
-function catAlege(id){ if(!id) return; CAT.sel = id; const r = catNom(id); if(r && r.tip === "produs") CAT.desch.add(id); renderCatalog(); }
+function catAlege(id){ if(!id) return; CAT.sel = id; const r = catNom(id); if(r){ const pc = r.tip === "produs" ? r : (NOM.produs||[]).find(x => x.valoare === r.parinte); if(pc) CAT.desch.add(pc.id); } renderCatalog(); }
 // micșorează la max 1200 px pe latura mare; PNG / WEBP rămân PNG (păstrează transparența), JPG rămâne JPG
 function catPregateste(file){
   return new Promise((res, rej) => {
