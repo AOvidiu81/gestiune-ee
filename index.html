@@ -1322,7 +1322,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.49</span>
+  <span class="ver">v11.50</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8372,7 +8372,7 @@ function cdRender(){
       const cl = x.stare === "folosita" ? CLI.find(c => c.id === x.client_id) : null;
       const st = x.stare === "folosita" ? `<span class="muted">client creat${cl ? ": <b>" + esc(cl.nume) + "</b>" : ""}</span>` : x.stare === "completata" ? `<b style="color:var(--t-ok,#15803d)">✔ completată ${fmtD((x.completat_la || "").slice(0, 10))}</b>` : exp ? `<span style="color:var(--red)">expirată</span>` : `<span class="muted">așteaptă clientul (până la ${fmtD(x.expira_la.slice(0, 10))})</span>`;
       return `<tr><td>${fmtD(x.created_at.slice(0, 10))}</td><td><b>${esc(cdNume(x))}</b></td><td>${esc(CAT_ET[x.categorie] || x.categorie)}${x.felul === "eveniment" ? " · eveniment" : ""}</td><td>${st}</td><td style="white-space:nowrap">` +
-        (x.stare === "folosita" ? `<button class="btn sm" onclick="comandaDinFisa(${x.id})" title="Comandă nouă AMPLASARE completată cu livrarea, contactele, produsele, igienizarea și perioada din fișă">🧾 Comandă nouă</button> ` : x.stare === "completata" ? `<button class="btn sm" onclick="cdVezi(${x.id})">Vezi / creează client</button> ` : `<button class="btn sm sec" onclick="cdTrimiteFer(${x.id})">📤 Trimite</button> ${exp ? `<button class="btn sm sec" onclick="cdPrelungeste(${x.id})">Prelungește</button> ` : ""}`) +
+        (x.stare === "folosita" ? `<button class="btn sm sec" onclick="cdVezi(${x.id})" title="Deschide fișa: vezi și corectezi datele (livrare, contacte, produse, perioada), apoi Comandă nouă">👁 Vezi fișa</button> <button class="btn sm" onclick="comandaDinFisa(${x.id})" title="Comandă nouă AMPLASARE completată cu livrarea, contactele, produsele, igienizarea și perioada din fișă">🧾 Comandă nouă</button> ` : x.stare === "completata" ? `<button class="btn sm" onclick="cdVezi(${x.id})">Vezi / creează client</button> ` : `<button class="btn sm sec" onclick="cdTrimiteFer(${x.id})">📤 Trimite</button> ${exp ? `<button class="btn sm sec" onclick="cdPrelungeste(${x.id})">Prelungește</button> ` : ""}`) +
         (x.stare === "folosita" ? "" : `<button class="btn sm sec" onclick="cdAnuleaza(${x.id})" title="Anulează fișa (linkul nu mai merge)">✕</button>`) + `</td></tr>`; }).join("") + "</table></div>";
 }
 // v8.17 (cerut de Ovidiu, 08.11): ferestrele făcute din cod au și ele ‒ minimizează · ☐ mărește · ✕ închide, se mută de bara
@@ -10123,9 +10123,12 @@ const cdVal = (k, v) => k === "contacte_extra" ? (Array.isArray(v) ? v.map(c => 
 function cdVezi(id){
   const x = CD.find(y => y.id === id); if(!x) return;
   const R = x.raspuns || {}, L = cdCampuri(x.categorie, x.felul);
+  // v11.50 (cerut de Ovidiu, 09.12): fișa se deschide și după ce clientul e creat — corectezi datele și pornești Comanda nouă de aici
+  const fol = x.stare === "folosita", cl = fol ? CLI.find(c => c.id === x.client_id) : null;
+  document.getElementById("mod-cd")?.remove();
   const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-cd";
   w.innerHTML = `<div class="box" style="max-width:760px"><h3 class="lux-cap cap-mut">Fișa „Date contract” — ${esc(cdNume(x))}</h3>
-    <p class="muted" style="margin:0 0 8px">${esc(CAT_ET[x.categorie] || x.categorie)}${x.felul === "eveniment" ? " · eveniment" : ""} · completată ${fmtD((x.completat_la || "").slice(0, 10))}. Verifică datele${x.ci_path ? " și copia CI" : ""}, apoi „Creează client” (se deschide fișa clientului completată — o mai poți corecta înainte de Salvează).</p>
+    <p class="muted" style="margin:0 0 8px">${esc(CAT_ET[x.categorie] || x.categorie)}${x.felul === "eveniment" ? " · eveniment" : ""} · completată ${fmtD((x.completat_la || "").slice(0, 10))}. ${fol ? `<b>Client creat${cl ? ": " + esc(cl.nume) : ""}.</b> Poți corecta datele de mai jos (livrarea, contactele, produsele, perioada…) și apoi „🧾 Comandă nouă” le ia pe cele corectate. Datele firmei (nume, CUI, sediu, cont) se corectează în fișa clientului — butonul „👤 Fișa clientului”.` : `Verifică datele${x.ci_path ? " și copia CI" : ""}, apoi „Creează client” (se deschide fișa clientului completată — o mai poți corecta înainte de Salvează).`}</p>
     <div id="cd-ed" style="display:grid;grid-template-columns:minmax(150px,34%) 1fr;gap:6px 10px;align-items:start">${L.map(([k, l]) => { const v = cdVal(k, R[k]), lung = v.length > 60 || /adresa|sediu|domiciliu|produse|eveniment|observatii|inregistrare/.test(k), fix = k === "semnatari" || k === "contacte_extra";
       return `<label style="margin:6px 0 0;font-size:12.5px;white-space:normal">${esc(l)}</label>` + (fix ? `<div style="padding:7px 0;white-space:normal"><b>${esc(v) || '<span class="muted">—</span>'}</b>${v ? ' <span class="muted" style="font-size:11px">(se corectează în fișa clientului)</span>' : ""}</div>`
         : lung ? `<textarea data-k="${k}" rows="${Math.min(5, Math.max(2, Math.ceil(v.length / 70)))}" style="width:100%;white-space:pre-wrap">${esc(/^(ci_expira|perioada_de|perioada_pana)$/.test(k) ? (R[k] || "") : v)}</textarea>`
@@ -10133,12 +10136,16 @@ function cdVezi(id){
     ${x.ci_path ? `<p style="margin:10px 0 0"><button class="btn sm sec" onclick="actVezi('${esc(x.ci_path)}')">🪪 Vezi copia CI</button></p>` : ""}
     <div class="row" style="margin-top:14px;justify-content:flex-end"><div style="flex:1"></div>
       <div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div>
-      <div style="flex:0"><button class="btn sec" onclick="cdRedeschide(${x.id})" title="Clientul poate corecta din același link">Redeschide linkul</button></div>
-      <div style="flex:0"><button class="btn sec" onclick="cdSalveazaCorecturi(${x.id})" title="Păstrează corecturile în fișă (fără să creezi clientul acum)">💾 Salvează corecturile</button></div>
+      ${fol ? (cl ? `<div style="flex:0"><button class="btn sec" onclick="document.getElementById('mod-cd')?.remove();openClient(${cl.id})" title="Datele firmei (nume, CUI, sediu, cont, semnatari) — în fișa clientului">👤 Fișa clientului</button></div>` : "")
+        : `<div style="flex:0"><button class="btn sec" onclick="cdRedeschide(${x.id})" title="Clientul poate corecta din același link">Redeschide linkul</button></div>`}
+      <div style="flex:0"><button class="btn sec" onclick="cdSalveazaCorecturi(${x.id})" title="Păstrează corecturile în fișă${fol ? "" : " (fără să creezi clientul acum)"}">💾 Salvează corecturile</button></div>
       <div style="flex:0"><button class="btn sec" onclick="cdPdfDate(${x.id})" title="Salvează corecturile și face PDF-ul cu datele clientului (cu copia CI la PF) — îl salvezi în folderul clientului">📄 PDF date client</button></div>
-      <div style="flex:0"><button class="btn" onclick="cdSalveazaCorecturi(${x.id}, true)">Creează client</button></div></div></div>`;
+      ${fol ? `<div style="flex:0"><button class="btn" onclick="cdSalveazaComanda(${x.id})" title="Salvează corecturile și deschide Comanda nouă AMPLASARE cu datele din fișă">🧾 Comandă nouă</button></div>`
+        : `<div style="flex:0"><button class="btn" onclick="cdSalveazaCorecturi(${x.id}, true)">Creează client</button></div>`}</div></div>`;
   document.body.appendChild(w); feFereastra(w);
 }
+// v11.50: din fereastra fișei (client deja creat) — salvează corecturile, închide fereastra, pornește Comanda nouă cu datele corectate
+async function cdSalveazaComanda(id){ if(await cdSalveazaCorecturi(id) === false) return; document.getElementById("mod-cd")?.remove(); comandaDinFisa(id); }
 // v8.22 (cerut de Ovidiu, 08.11): datele fișei se corectează direct în fereastră; „Creează client” ia valorile corectate
 async function cdSalveazaCorecturi(id, creeaza){
   const x = CD.find(y => y.id === id); if(!x) return;
@@ -10147,7 +10154,7 @@ async function cdSalveazaCorecturi(id, creeaza){
     if(k === "produse" && v !== cdVal(k, R[k])) R.produse_lista = null;   // textul produselor rescris de mână
     R[k] = v; });
   const { error } = await db.from("cereri_date").update({ raspuns: R, updated_at: new Date().toISOString() }).eq("id", id);
-  if(error){ toast(error.message, true); return; }
+  if(error){ toast(error.message, true); return false; }
   x.raspuns = R;
   if(creeaza) cdCreeazaClient(id); else toast("Corecturile au fost salvate în fișă");
 }
