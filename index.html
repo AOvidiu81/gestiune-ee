@@ -1346,7 +1346,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.61</span>
+  <span class="ver">v11.62</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -10227,7 +10227,7 @@ async function cdPrevizualizare(id){
   w.innerHTML = `<div class="box" style="max-width:900px;width:900px;padding:0"><h3 class="lux-cap cap-mut" style="margin:0">Previzualizare — ${esc(CDP.fisier)}</h3>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;background:#16233c;color:#e6ebf4;font-size:13px">
       <span id="cdp-st" style="flex:1;color:#cfd6e4;font-size:12px">Pregătesc PDF-ul…</span>
-      <button class="btn sec" onclick="this.closest('.modal').remove()" title="Înapoi la fișă, ca să mai corectezi">✎ Înapoi la fișă</button>
+      <button class="btn sec" style="background:#dfe5ee;color:#16233c;border-color:#dfe5ee;font-weight:600" onmouseover="this.style.background='#fff'" onmouseout="this.style.background='#dfe5ee'" onclick="this.closest('.modal').remove()" title="Înapoi la fișă, ca să mai corectezi">✎ Înapoi la fișă</button>
       <button class="btn" id="cdp-b1" disabled onclick="cdPrevAct('print')">🖨 Tipărește</button>
       <button class="btn" id="cdp-b2" disabled onclick="cdPrevAct('pdf')" title="Păstrează corecturile în fișă și salvează PDF-ul (în folderul clientului)">💾 Salvează PDF</button></div>
     <iframe id="cdp-fr" title="Fișa client" style="width:100%;flex:1 1 78vh;min-height:300px;border:0;display:block;background:#525659"></iframe></div>`;
@@ -10283,7 +10283,8 @@ function cdPdfDoc(jsPDF, x, F, ci){
   const NAV = [27, 37, 80], ACC = [232, 119, 34], TX = [30, 38, 56], MUT = [110, 119, 140], LIN = [218, 223, 232], SOFT = [253, 248, 243];
   const W = 210, H = 297, M = 16, XR = W - M, CW = XR - M, JOS = H - 18;
   const f = (n, sz, c) => { d.setFont(n, "normal"); d.setFontSize(sz); if(c) d.setTextColor(...c); };
-  const sp = (t, x0, y0, cs, al) => { d.setCharSpace(cs); const w = d.getTextWidth(t) + cs * (t.length - 1); d.text(t, al === "right" ? x0 - w : x0, y0); d.setCharSpace(0); return w; };
+  // v11.62 (cerut de Ovidiu, 10.12): lățimea se măsoară FĂRĂ spațierea literelor (jsPDF o adăuga deja) — altfel textul aliniat la dreapta ieșea mai la stânga
+  const sp = (t, x0, y0, cs, al) => { d.setCharSpace(0); const w = d.getTextWidth(t) + cs * (t.length - 1); d.setCharSpace(cs); d.text(t, al === "right" ? x0 - w : x0, y0); d.setCharSpace(0); return w; };
   const nume = U(cdNume(x)), nr = "FD-" + String(x.id).padStart(4, "0"), azi = fmtD(today()), compl = fmtD((x.completat_la || "").slice(0, 10));
   let y = 0;
   const antet = mic => {
@@ -10292,9 +10293,22 @@ function cdPdfDoc(jsPDF, x, F, ci){
       if(F.logo) d.addImage(F.logo, "PNG", M, 8, 30, 30 * 300 / 1036);
       f("R7", 8.5, NAV); sp("FISA CLIENT  ·  " + nume.slice(0, 60), XR, 13, 0.4, "right");
       d.setDrawColor(...LIN); d.setLineWidth(0.3); d.line(M, 19, XR, 19); y = 26; return; }
+    // v11.62 (cerut de Ovidiu, 10.12): sub banda portocalie — categoriile de produse, ca la ofertă (cele cerute de client mai mari, în albastru)
+    { const CAT_B = [["CONTAINERE", /container|birou/i], ["TOALETE ECOLOGICE", /toalet|wc|clasic|mondo|handy|dizabil/i], ["LAVOARE", /lavoar|spalator/i], ["PISOARE", /pisoar/i],
+        ["GARDURI", /gard|panou/i], ["CORDOANE", /cordon|barier/i], ["GENERATOARE", /generator/i]];
+      const txt = T([R.produse, R.produse_obs, Array.isArray(R.produse_lista) ? R.produse_lista.map(p => (p && (p.produs || p.nume)) || p).join(" ") : ""].filter(Boolean).join(" "));
+      const pe = re => re.test(re === CAT_B[2][1] ? txt.replace(/lavoar\s*int\w*\.?/gi, "") : txt);   // „toaleta cu lavoar interior” rămâne la toalete
+      const cs = 0.55, MARE = 1.2; let fs = 8.4;
+      const lat = sz => CAT_B.map(([t, re]) => { const on = pe(re); f(on ? "R8" : "R7", on ? sz * MARE : sz); return { t, on, w: d.getTextWidth(t) + cs * (t.length - 1) }; });
+      let Lc = lat(fs); const tot = () => Lc.reduce((a, q) => a + q.w, 0);
+      while(fs > 5.5 && CW - tot() < 4 * (Lc.length - 1)){ fs -= 0.2; Lc = lat(fs); }
+      const gap = (CW - tot()) / (Lc.length - 1); let xc = M;
+      Lc.forEach((q, i) => { f(q.on ? "R8" : "R7", q.on ? fs * MARE : fs, q.on ? NAV : [128, 138, 158]); d.setCharSpace(cs); d.text(q.t, xc, 8.6); d.setCharSpace(0);
+        if(i < Lc.length - 1){ d.setFillColor(165, 174, 192); d.circle(xc + q.w + gap / 2, 8.6 - fs * 0.3528 * 0.36, 0.5, "F"); }
+        xc += q.w + gap; }); }
     const lw = 50, lh = lw * 300 / 1036;
-    if(F.logo) d.addImage(F.logo, "PNG", M, 11, lw, lh);
-    f("R5", 8, NAV); const t = "ACOPERIRE NATIONALA", w0 = d.getTextWidth(t); d.setCharSpace((lw - w0) / (t.length - 1)); d.text(t, M, 11 + lh + 4.6); d.setCharSpace(0);
+    if(F.logo) d.addImage(F.logo, "PNG", M, 13.5, lw, lh);
+    f("R5", 8, NAV); const t = "ACOPERIRE NATIONALA", w0 = d.getTextWidth(t); d.setCharSpace((lw - w0) / (t.length - 1)); d.text(t, M, 13.5 + lh + 4.6); d.setCharSpace(0);
     f("R8", 22, NAV); d.text("FISA CLIENT", XR, 20, { align: "right" });
     f("R7", 8.6, ACC); sp("DATE PENTRU CONTRACT", XR, 26, 1, "right");
     f("R5", 8.6, MUT); d.text("Nr. " + nr + "   ·   " + azi, XR, 32, { align: "right" });
@@ -10324,7 +10338,7 @@ function cdPdfDoc(jsPDF, x, F, ci){
       f("R5", 7, NAV); d.text("Pagina " + i + " / " + n, XR, H - 7.6, { align: "right" }); } };
   const pagNoua = () => { d.addPage(); antet(true); };
   // un câmp = etichetă mică (litere rare) + valoarea; „—” când e gol
-  const PAD = 5, GAP = 7, FV = 9.4, LHV = FV * 0.3528 * 1.28;
+  const PAD = 5, GAP = 7; let FV = 9.4, LHV = FV * 0.3528 * 1.28;   // v11.62: FV se alege mai jos (cât de mare încape pe o pagină)
   const camp = (k, w) => { const v = T(cdVal(k, R[k])).trim();
     f("R5", FV); const Lv = v ? d.splitTextToSize(v, w - 1) : ["—"];
     return { k, et: U(et[k] || k), v, Lv, h: 3.9 + Lv.length * LHV + 1.6 }; };
@@ -10349,6 +10363,14 @@ function cdPdfDoc(jsPDF, x, F, ci){
   };
   antet(false);
   const S = CD_SECT.map(([t, chei]) => [t, chei.filter(k => et[k] && (!CD_OPT.test(k) || String(cdVal(k, R[k]) || "").trim()))]).filter(q => q[1].length);
+  // v11.62 (cerut de Ovidiu, 10.12): valorile completate de client cât mai mari (12 → 9,4), cât timp fișa rămâne pe O pagină
+  const inalt = () => { let yy = y;
+    for(let i = 0; i < S.length; i++){ const [t, chei] = S[i];
+      if(/^Reprezentare/.test(t) && S[i + 1] && /^Contact/.test(S[i + 1][0])){ const wh = (CW - 6) / 2;
+        yy += Math.max(sectiune(0, t, chei, M, wh, 1).h, sectiune(0, S[i + 1][0], S[i + 1][1], M + wh + 6, wh, 1).h) + 4.5; i++; continue; }
+      yy += sectiune(0, t, chei, M, CW, 2).h + 4.5; }
+    return yy - 4.5; };
+  for(const fv of [12, 11.5, 11, 10.5, 10, 9.4]){ FV = fv; LHV = FV * 0.3528 * 1.28; if(inalt() <= JOS) break; }
   let nrS = 0;
   for(let i = 0; i < S.length; i++){
     const [t, chei] = S[i];
