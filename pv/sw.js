@@ -2,7 +2,7 @@
 // offline completa dupa prima incarcare. La fiecare modificare a
 // aplicatiei, creste CACHE_VERSION ca telefoanele sa preia noua versiune.
 
-const CACHE_VERSION = 'pv-euro-ecologic-v104';
+const CACHE_VERSION = 'pv-euro-ecologic-v105';
 const APP_SHELL = [
   './',
   'index.html',
@@ -35,6 +35,9 @@ const APP_SHELL = [
   'assets/docs/header.png',
   'assets/docs/footer.png',
   'assets/docs/stampila_euro_ecologic.png',
+  'assets/docs/stampila_30mm.png',
+  'assets/docs/header_certificari.png',
+  'assets/docs/logo_ee.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/maskable-192.png',

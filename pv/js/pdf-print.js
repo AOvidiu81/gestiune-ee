@@ -26,6 +26,34 @@ import { generateDocumentPdfBlob, downloadPdf, shareOrDownloadPdf } from './pdf-
 
 const NA = 'N/A';
 
+// v105 (cerut de Ovidiu, 10.12): antetul ca la oferte — siglele de certificare, logo-ul cu „ACOPERIRE NATIONALA”
+// întins pe lățimea lui, linia albastră și dedesubt categoriile de produse (categoria PV-ului mai mare, în albastru)
+const PV_CATEG = [['CONTAINERE', /container|birou|cabin/i], ['TOALETE ECOLOGICE', /toalet|wc|clasic|mondo|handy|dizabil/i], ['LAVOARE', /lavoar|spalator/i], ['PISOARE', /pisoar/i],
+  ['GARDURI', /gard|panou/i], ['CORDOANE', /cordon|barier/i], ['GENERATOARE', /generator/i]];
+function categoriiPv(model) {
+  const txt = [model.productModel, model.categorii].filter(Boolean).join(' ');
+  return PV_CATEG.map(([t, re]) => ({ t, on: re.test(txt) }));
+}
+// v105 (cerut de Ovidiu, 10.12): stampila (30 mm, ca la oferta) + semnatura soferului = strat peste chenare;
+// chenarele raman neschimbate, stampila poate trece peste linii daca e nevoie
+function stampLayer(stamp, sig, where) {
+  if (!stamp && !sig) return '';
+  return `<div class="doc-stamp-layer doc-stamp-layer-${where}">${stamp ? '<img class="doc-stamp-layer-img" src="assets/docs/stampila_30mm.png" alt="" />' : ''}${sig ? `<img class="doc-stamp-layer-sig" src="${sig}" alt="" />` : ''}</div>`;
+}
+function headerHtml(model) {
+  const C = categoriiPv(model || {});
+  return `
+    <div class="doc-header doc-header-v2">
+      <div class="doc-header-top">
+        <img class="doc-header-cert" src="assets/docs/header_certificari.png" alt="" />
+        <div class="doc-header-logo"><img src="assets/docs/logo_ee.png" alt="Euro Ecologic" /><div class="doc-header-acoperire">ACOPERIRE NATIONALA</div></div>
+      </div>
+      <div class="doc-header-rule"></div>
+      <div class="doc-categ">${C.map((c, i) => `${i ? '<span class="doc-categ-dot"></span>' : ''}<span class="${c.on ? 'on' : ''}">${c.t}</span>`).join('')}</div>
+    </div>`;
+}
+
+
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -215,7 +243,8 @@ function pageOnePv({ model, driver, isPreview, depotEmail, depotPhone, beneficia
   // Observatiile libere ale soferului au propria caseta mai jos
   // (doc-observatii-sofer) si apar doar daca soferul chiar a scris ceva.
   const mentiuni = [];
-  if (model.mentiuneComanda) mentiuni.push(model.mentiuneComanda);   // s29: SUPLIMENTARE / REDUCERE / EVENIMENT + anexa
+  if (model.mentiuneComanda) mentiuni.push(model.mentiuneComanda);   // s29: SUPLIMENTARE / REDUCERE / EVENIMENT + anexa (anexa doar la contractele noastre)
+  if (model.mentiuneCant) mentiuni.push(model.mentiuneCant);   // v105: „Incepand cu data de … sunt / raman pe locatie X …”
   if (model.secureAreaNoPhoto) mentiuni.push('ZONA SECURIZATA / FOTO INTERZIS');
   if (showMissingPersonnelNote) mentiuni.push('LIPSA PERSONAL');
   const valueClass = (v) => {
@@ -228,12 +257,9 @@ function pageOnePv({ model, driver, isPreview, depotEmail, depotPhone, beneficia
 
   return `
   <section class="doc-page">
-    <div class="doc-header">
-      <img class="doc-header-img" src="assets/docs/header.png" alt="" />
-      <div class="doc-header-rule"></div>
-    </div>
+    ${headerHtml(model)}
     ${isPreview ? '<div class="doc-preview-badge">PREVIEW</div>' : ''}
-    <h1 class="doc-title">PROCES VERBAL DE: ${esc(processTypeUpper)}${/^PRELUARE$/i.test(model.mentiuneComanda || '') ? ' [ PRELUARE ]' : ''}</h1>
+    <h1 class="doc-title">PROCES VERBAL DE: ${esc(processTypeUpper)}${/^PRELUARE$/i.test(model.mentiuneComanda || '') ? ' [ PRELUARE ]' : ''}${(/^(SUPLIMENTARE|REDUCERE)/i.exec(model.mentiuneComanda || '') || [])[1] ? ' ( ' + esc(/^(SUPLIMENTARE|REDUCERE)/i.exec(model.mentiuneComanda)[1].toUpperCase()) + ' )' : ''}</h1>
     <div class="doc-subtitle">Emis de depozit ${esc(model.depotName)}</div>
     <div class="doc-meta-line">Nr. document: <strong>${esc(displayPvNumber(model.pvNumber))}</strong>&nbsp;&nbsp;&nbsp;Data: <strong>${esc(dt.date)}</strong>&nbsp;&nbsp;&nbsp;Ora: <strong>${esc(dt.hour)}</strong></div>
 
@@ -260,7 +286,7 @@ function pageOnePv({ model, driver, isPreview, depotEmail, depotPhone, beneficia
       </div>
       <div class="doc-box doc-box-obs">
         <div class="doc-box-title center">Mentiuni:</div>
-        ${mentiuni.length ? mentiuni.map((m) => `<div class="doc-value-missing doc-bold">${esc(m)}</div>`).join('') : '<div>-</div>'}
+        ${mentiuni.length ? mentiuni.map((m) => m === model.mentiuneCant ? `<div class="doc-mentiune-cant">${esc(m)}</div>` : `<div class="doc-value-missing doc-bold">${esc(m)}</div>`).join('') : '<div>-</div>'}
       </div>
     </div>
 
@@ -307,7 +333,7 @@ function pageOnePv({ model, driver, isPreview, depotEmail, depotPhone, beneficia
     <table class="doc-table doc-parties-table">
       <tr><td>PRESTATOR</td><td class="right">BENEFICIAR</td></tr>
       <tr>
-        <td><strong>${esc(COMPANY_INFO.name)}</strong></td>
+        <td class="doc-stamp-anchor"><strong>${esc(COMPANY_INFO.name)}</strong>${stampLayer(stampAvailable, driverSignatureUrl, 'p1')}</td>
         <td class="right"><strong>${esc((model.clientName || 'DENUMIRE BENEFICIAR').toUpperCase())}</strong></td>
       </tr>
     </table>
@@ -325,10 +351,7 @@ function pageTwoAviz({ model, depotEmail, depotPhone, beneficiarySignatureUrl, d
 
   return `
   <section class="doc-page">
-    <div class="doc-header">
-      <img class="doc-header-img" src="assets/docs/header.png" alt="" />
-      <div class="doc-header-rule"></div>
-    </div>
+    ${headerHtml(model)}
 
     <div class="doc-row-2 doc-aviz-parties">
       <div class="doc-box doc-furnizor">
@@ -400,8 +423,7 @@ function pageTwoAviz({ model, depotEmail, depotPhone, beneficiarySignatureUrl, d
         <tr class="doc-signature-row">
           <td class="center">
             <div class="doc-stamp-slot">
-              ${driverSignatureUrl ? `<img class="doc-stamp-signature" src="${driverSignatureUrl}" alt="" />` : ''}
-              ${stampAvailable ? `<img class="doc-stamp-img" src="assets/docs/stampila_euro_ecologic.png" alt="" />` : '<div class="doc-stamp-missing">STAMPILA<br/>LIPSA</div>'}
+              ${stampAvailable ? stampLayer(true, driverSignatureUrl, 'p2') : '<div class="doc-stamp-missing">STAMPILA<br/>LIPSA</div>'}
             </div>
           </td>
           <td>
@@ -428,10 +450,7 @@ function pageTwoAviz({ model, depotEmail, depotPhone, beneficiarySignatureUrl, d
 function photoPage({ model, index, photoUrl, depotEmail, depotPhone, pageIndex, pageTotal }) {
   return `
   <section class="doc-page">
-    <div class="doc-header">
-      <img class="doc-header-img" src="assets/docs/header.png" alt="" />
-      <div class="doc-header-rule"></div>
-    </div>
+    ${headerHtml(model)}
     <div class="doc-annex-title">${esc(anexaFotoTitle(model, index))}</div>
     <div class="doc-annex-photo-frame">
       <img src="${photoUrl}" alt="" />

@@ -223,6 +223,8 @@ export async function openProcessVerbalForm({ driver, car, depot, processType, p
       beneficiaryAbsentFromLocation: false,
       secureAreaNoPhoto: false,
       seriiPunct: [],        // s30: seriile de la client (din comanda) — butoane deasupra campurilor de serie
+      mentiuneCant: '',   // v105: „Incepand cu data de … sunt / raman pe locatie …” (din comanda)
+      categoriiComanda: '',   // v105: produsele comenzii, pentru banda cu categorii din antet
       mentiuneComanda: '',   // s29: "SUPLIMENTARE - ANEXA NR 1-S1" (din comanda), apare la Mentiuni pe PV
       productEntries: [newProductEntry()],
       confirmationPhotos: [], // { rawBlob, previewUrl, gps, gpsAddress, time, serii } — v92: GPS / ora / seriile pe fiecare poza
@@ -658,6 +660,8 @@ export async function openProcessVerbalForm({ driver, car, depot, processType, p
         anyField = true;
       }
       if (parsed.mentiune) { state.mentiuneComanda = parsed.mentiune; anyField = true; }
+      if (parsed.cantText) state.mentiuneCant = parsed.cantText;   // v105
+      if (parsed.productText) state.categoriiComanda = [parsed.productText, ...((parsed.extraProducts || []).map((p) => p.text || ''))].join(' ');   // v105
       if (Array.isArray(parsed.seriiPunct) && parsed.seriiPunct.length) { state.seriiPunct = parsed.seriiPunct; anyField = true; }   // s30
       if (Array.isArray(parsed.aux) && parsed.aux.length) {
         const first = state.productEntries[0];
@@ -751,6 +755,8 @@ export async function openProcessVerbalForm({ driver, car, depot, processType, p
         observatii: state.observatii.trim(),
         secureAreaNoPhoto: state.secureAreaNoPhoto,
         mentiuneComanda: state.mentiuneComanda,
+        mentiuneCant: state.mentiuneCant,
+        categorii: state.categoriiComanda,
         confirmationPhotoUrls: annotatedPhotoUrls,
         gps: state.gps,
         confirmationTime: state.confirmationTime,

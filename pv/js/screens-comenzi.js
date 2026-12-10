@@ -100,6 +100,22 @@ function locatiile(c) {
   return [...m.values()];
 }
 
+// v105 (cerut de Ovidiu, 10.12): la Mentiuni pe PV — „Incepand cu data de 10.12.2026 raman pe locatie 1 toaleta.”
+// Cantitatea vine din baza (comenzi_active_cant: anexele locatiei la contractele noastre, comenzile adresei la exterior).
+// Comanda pe mai multe locatii → nu se scrie (nu stim pe care). Ridicare → doar cand nu mai ramane nimic.
+const CANT_UM = { toalete: ['toaleta', 'toalete'], containere: ['container', 'containere'], garduri: ['gard', 'garduri'] };
+function cantLocatieText(c) {
+  const n = Number(c.cant_loc), um = CANT_UM[c.camp_loc];
+  if (!um || !Number.isFinite(n) || n < 0 || !c.data) return '';
+  if (Array.isArray(c.locatii) && c.locatii.length > 1) return '';
+  const t = c.tip_miscare || '', z = String(c.data).slice(0, 10).split('-').reverse().join('.');
+  const buc = (k) => k === 1 ? '1 ' + um[0] : k + ' ' + um[1];
+  if (/^(AMPLASARE|SUPLIMENTARE)$/.test(t)) return n > 0 ? `Incepand cu data de ${z} ${n === 1 ? 'este' : 'sunt'} pe locatie ${buc(n)}.` : '';
+  if (t === 'REDUCERE') return n > 0 ? `Incepand cu data de ${z} ${n === 1 ? 'ramane' : 'raman'} pe locatie ${buc(n)}.` : `Incepand cu data de ${z} nu mai raman ${um[1]} pe locatie.`;
+  if (t === 'RIDICARE') return n === 0 ? `Incepand cu data de ${z} nu mai raman ${um[1]} pe locatie.` : '';
+  return '';
+}
+
 function prefillDin(c, items) {
   const address = [c.jud ? `Jud. ${String(c.jud).toUpperCase()}` : '', c.loc, c.sat].filter(Boolean).join(', ');
   // v95 (cerut de Ovidiu, 30.10): „La Contract” = doar numarul contractului (fara data); anexa doar unde se face act
@@ -117,6 +133,7 @@ function prefillDin(c, items) {
     productQty: Math.abs(Number(c.buc) || 0),
     productText: [c.produs, c.model].filter(Boolean).join(' '),
     // Seriile trecute in GestiuneEE la amplasare (fara prefixul fix "EE-" al campului)
+    cantText: cantLocatieText(c),   // v105
     mentiune: /^SPONSORIZARE-/.test(c.tip_miscare || '') ? 'SPONSORIZARE' : TIP_PV[c.tip_miscare] && TIP_PV[c.tip_miscare] !== c.tip_miscare ? c.tip_miscare + (c.anexa ? ' - ' + c.anexa : '') : '',   // s29; v94: SPONSORIZARE
     aux: String(c.accesorii || '').split(',').map((x) => x.trim()).filter(Boolean),   // s28: accesoriile comenzii -> Elemente auxiliare
     series: (Array.isArray(c.serii) ? c.serii : []).map((s) => String((s && s.serie) || '').trim().replace(/^EE-?\s*/i, '')).filter(Boolean),
@@ -176,6 +193,13 @@ async function citesteDinCloud() {
       rows.forEach((r) => { if (l.has(r.id)) r.locatii = l.get(r.id); });
     }
   } catch (e) { /* fara locatii: comanda ramane pe adresa principala */ }
+  try {
+    const rc = await supabase.rpc('comenzi_active_cant');   // v105 (cerut de Ovidiu, 10.12): cate bucati sunt / raman pe locatie dupa miscare
+    if (!rc.error) {
+      const q = new Map((rc.data || []).map((x) => [x.id, x]));
+      rows.forEach((r) => { const x = q.get(r.id); if (x && x.cant != null) { r.cant_loc = x.cant; r.camp_loc = x.camp || ''; } });
+    }
+  } catch (e) { /* fara cantitatea de pe locatie */ }
   await MetaRepo.set(CACHE_KEY, { rows, at: new Date().toISOString() });
   return rows;
 }
