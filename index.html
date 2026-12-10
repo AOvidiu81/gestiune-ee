@@ -1346,7 +1346,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.59</span>
+  <span class="ver">v11.61</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -9506,7 +9506,23 @@ function ofEvPdfDoc(jsPDF, o, F){
   // v8.98: banda din stânga pe alb (cerut de Ovidiu), despărțită de conținut printr-o linie; doar o dungă roșie sus
   const SW = 84; d.setFillColor(...RED); d.rect(0, 0, W, 2.2, "F");
   d.setDrawColor(...LIN); d.setLineWidth(0.45); d.line(SW, 14, SW, H - 14);
-  if(F.logo){ const lw = 56, lh = lw * 300 / 1036; d.addImage(F.logo, "PNG", 12, 16, lw, lh); }
+  if(F.logo){ const lw = 56, lh = lw * 300 / 1036; d.addImage(F.logo, "PNG", 12, 16, lw, lh);
+    // v11.60 (cerut de Ovidiu, 10.12): antetul ca la oferta de chirie — „ACOPERIRE NATIONALA” sub logo, întins pe lățimea lui
+    { const t = "ACOPERIRE NATIONALA"; f("R5", 8.6, NAV); const w0 = d.getTextWidth(t); d.setCharSpace(Math.max(0, (lw - w0) / (t.length - 1))); d.text(t, 12, 16 + lh + 5.2); d.setCharSpace(0); } }
+  // v11.60: sus, sub dunga roșie — categoriile de produse la distanțe egale (ca la oferta de chirie); categoriile din ofertă mai mari, în albastru
+  { const CAT_B = [["CONTAINERE", /container/i], ["TOALETE ECOLOGICE", /toalet|wc|cabina.*toalet/i], ["LAVOARE", /lavoar|spalator/i], ["PISOARE", /pisoar/i],
+      ["GARDURI", /gard|panou/i], ["CORDOANE", /cordon|barier/i], ["GENERATOARE", /generator/i]];
+    const nm = (k.randuri || []).map(r => T([r.nume, r.produs].filter(Boolean).join(" ")));
+    const pe = re => nm.some(x => re.test(x) && !(re !== CAT_B[1][1] && /toalet/i.test(x)));
+    const x0 = 12, x1 = W - 12, cs = 0.55, MARE = 1.2, yb = 8.2; let fs = 8.8;
+    const lat = sz => CAT_B.map(([t, re]) => { const on = pe(re); f(on ? "R8" : "R7", on ? sz * MARE : sz); return { t, on, w: d.getTextWidth(t) + cs * (t.length - 1) }; });
+    let L = lat(fs); const tot = () => L.reduce((a, q) => a + q.w, 0);
+    while(fs > 5.5 && x1 - x0 - tot() < 4 * (L.length - 1)){ fs -= 0.2; L = lat(fs); }
+    const gap = (x1 - x0 - tot()) / (L.length - 1); let x = x0; d.setCharSpace(cs);
+    L.forEach((q, i) => { f(q.on ? "R8" : "R7", q.on ? fs * MARE : fs, q.on ? NAV : [128, 138, 158]); d.text(q.t, x, yb);
+      if(i < L.length - 1){ d.setFillColor(165, 174, 192); d.circle(x + q.w + gap / 2, yb - fs * 0.3528 * 0.36, 0.5, "F"); }
+      x += q.w + gap; });
+    d.setCharSpace(0); }
   f("R8", 27, NAV); d.text("OFERTA", 12, 58);
   f("R8", 17, RED); d.setCharSpace(0.6); d.text("EVENIMENT", 12.4, 66.5); d.setCharSpace(0);
   let y = 82; [["Numarul ofertei", T(ofNr(o))], ["Data", dl(o.data)], [k.depozit ? "Livrat din depozit" : "Punct de lucru", U(k.depozit || k.emitent || "HUNEDOARA")]].forEach(([a, b]) => {
@@ -18638,6 +18654,18 @@ async function spPorneste(m, calc){
   if(calc) return { coada, minus };
   RUTE_COADA = coada; rUrmator();
 }
+// v11.61 (cerut de Ovidiu, 10.12 — BALTUR SIB, reducere): comanda din exterior pe O SINGURĂ locație, unde clientul are deja
+// punct de rută (și codul punctului nu acoperă și alte adrese) → suplimentarea / reducerea / ridicarea merg direct pe punct,
+// cu cantitatea socotită din comenzile locației (ca la anexe), fără fereastra pe locații. Mai multe locații → rămâne fereastra.
+function extLocUnic(m){
+  if(!m || m.anexa_id || !/^(SUPLIMENTARE|REDUCERE|RIDICARE|DAUNA|FURT)$/.test(m.tip_miscare || "")) return false;
+  const L = extLocuri(m); if(L.length !== 1) return false;
+  const k = extCheie(L[0].jud, L[0].loc, L[0].sat), nr = p => (/^C(\d+)/.exec(String((p && p.client_key) || "")) || [])[1];
+  const laAdr = (PCT || []).filter(p => nr(p) && extNorm(p.client) === extNorm(m.client) && extCheie(p.jud, p.localitate, p.locatie) === k);
+  if(!laAdr.length) return false;
+  const baze = new Set(laAdr.map(nr));
+  return (PCT || []).filter(p => baze.has(nr(p))).every(p => extCheie(p.jud, p.localitate, p.locatie) === k);
+}
 async function spreRute(id, calc){   // v7.20: calc = doar calculează punctele (pentru „✓ Închide ridicarea”), fără formulare
   const m = MISC.find(x => x.id === id); if(!m) return;
   if(livrExterior(m)){ if(calc) return { nu: "comandă livrată din depozitul " + m.depozit + " — fără punct de rută la tine" }; toast(svLoc(m) ? "Servisarea o face depozitul " + m.depozit + " — fără puncte de rută la tine. Treci data și starea pe locații când primești confirmarea." : "Comanda e livrată din depozitul " + m.depozit + " — nu se face punct de rută la tine (rămân Facturare și Raport lună)", true); if(VER && VER.f === "rt") VER.form = false; return; }
@@ -18655,7 +18683,7 @@ async function spreRute(id, calc){   // v7.20: calc = doar calculează punctele 
   // dacă există deja puncte pe locații A..-NN-.. se deschide direct tabelul; dacă există puncte simple, merge ca înainte)
   // v6.26: comanda din exterior (fără anexă) — mai multe locații: fereastra cu „+ acum” / „− acum” pe fiecare locație
   if(!PL_SARI && !m.anexa_id && extCamp(m.produs) && ["AMPLASARE","SUPLIMENTARE","EVENIMENT-A","REDUCERE","RIDICARE","EVENIMENT-R","DAUNA","FURT","PRELUARE","PREDARE"].includes(m.tip_miscare) &&   // v10.21
-     ((Array.isArray(m.locatii) && m.locatii.length) || Math.abs(+m.buc || 0) > 1 || NEG.test(m.tip_miscare))){
+     ((Array.isArray(m.locatii) && m.locatii.length) || Math.abs(+m.buc || 0) > 1 || NEG.test(m.tip_miscare)) && !extLocUnic(m)){   // v11.61
     if(calc) return { nu: "comandă din exterior — scade punctul din „→ Rute” (fereastra pe locații)", rute: true }; RUTE_MID = id; await pePorneste(m); return;
   }
   // v7.24: locația aleasă pe comanda cu anexă (miscari.locatii[0].anexa)
