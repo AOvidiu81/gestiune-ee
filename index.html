@@ -10298,13 +10298,13 @@ function cdPdfDoc(jsPDF, x, F, ci){
         ["GARDURI", /gard|panou/i], ["CORDOANE", /cordon|barier/i], ["GENERATOARE", /generator/i]];
       const txt = T([R.produse, R.produse_obs, Array.isArray(R.produse_lista) ? R.produse_lista.map(p => (p && (p.produs || p.nume)) || p).join(" ") : ""].filter(Boolean).join(" "));
       const pe = re => re.test(re === CAT_B[2][1] ? txt.replace(/lavoar\s*int\w*\.?/gi, "") : txt);   // „toaleta cu lavoar interior” rămâne la toalete
-      const cs = 0.55, MARE = 1.2; let fs = 8.4;
+      const cs = 0.45, MARE = 1.12; let fs = 6.6;   // mai mică decât la ofertă (cerut de Ovidiu, 10.12)
       const lat = sz => CAT_B.map(([t, re]) => { const on = pe(re); f(on ? "R8" : "R7", on ? sz * MARE : sz); return { t, on, w: d.getTextWidth(t) + cs * (t.length - 1) }; });
       let Lc = lat(fs); const tot = () => Lc.reduce((a, q) => a + q.w, 0);
       while(fs > 5.5 && CW - tot() < 4 * (Lc.length - 1)){ fs -= 0.2; Lc = lat(fs); }
       const gap = (CW - tot()) / (Lc.length - 1); let xc = M;
-      Lc.forEach((q, i) => { f(q.on ? "R8" : "R7", q.on ? fs * MARE : fs, q.on ? NAV : [128, 138, 158]); d.setCharSpace(cs); d.text(q.t, xc, 8.6); d.setCharSpace(0);
-        if(i < Lc.length - 1){ d.setFillColor(165, 174, 192); d.circle(xc + q.w + gap / 2, 8.6 - fs * 0.3528 * 0.36, 0.5, "F"); }
+      Lc.forEach((q, i) => { f(q.on ? "R8" : "R7", q.on ? fs * MARE : fs, q.on ? NAV : [128, 138, 158]); d.setCharSpace(cs); d.text(q.t, xc, 8.2); d.setCharSpace(0);
+        if(i < Lc.length - 1){ d.setFillColor(165, 174, 192); d.circle(xc + q.w + gap / 2, 8.2 - fs * 0.3528 * 0.36, 0.4, "F"); }
         xc += q.w + gap; }); }
     const lw = 50, lh = lw * 300 / 1036;
     if(F.logo) d.addImage(F.logo, "PNG", M, 13.5, lw, lh);
