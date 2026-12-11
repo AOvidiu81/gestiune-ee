@@ -8022,7 +8022,7 @@ function riRender(){
   const seInchid = new Set(); planuri.forEach((p, k) => { if(p && p.ultima && P.R[k].anexa) p.anexeLoc.forEach(i => seInchid.add(i)); });
   P.R.forEach((o, k) => {
     const r = o.r, p = planuri[k];
-    const cap = P.R.length > 1 ? ` — ${Math.abs(+r.buc || 0)} ${esc(prodN(r.produs || "", r.buc))}${p ? " · " + esc(p.a.anexa || "") : ""}` : "";
+    const cap = P.R.length > 1 ? ` — ${Math.abs(+r.buc || 0)} ${esc(prodN(r.produs || "", r.buc))}${r.model ? " " + esc(r.model) : ""}${p ? " · " + esc(p.a.anexa || "") : ""}` : "";   // v11.63: și modelul (HABAU: CLASIC / CU LAVOAR INTERIOR)
     // 2. punctul de rută
     let rt = "";
     if(o.calc.coada){
@@ -8065,6 +8065,12 @@ function riRender(){
           p.c.activ === false ? "e deja inactiv" : alteCtr.length ? "nu se poate: mai are contracte active — " + alteCtr.map(x => esc(x.nr_ctr)).join(", ") : alteAnexe.length ? "nu se poate: contractul mai are anexe active" : "nu se șterge; îl poți reactiva din „Contracte și anexe clienți”") : "");
     } else if(p) inch = `<div class="ri-r muted">Nu e ultima ridicare${p.ramanSer ? " — mai rămân " + p.ramanSer + " buc. la client" : ""}: anexa rămâne activă.</div>`;
     else inch = `<div class="ri-r muted">Comandă fără anexă — nu are anexă de închis${o.ser.length ? "; seriile bifate de mai sus trec în „ridicată”" : ""}.</div>`;
+    // v11.63 (cerut de Ovidiu, 11.12): întotdeauna se vede ce anexe rămân active pe contract după închidere
+    if(p && p.k){ const seIn = new Set([...seInchid, ...(p.ultima && o.anexa ? p.anexeLoc : [])]);
+      const act = ANX.filter(x => x.contract_id === p.k.id && (x.linie_id || x.id) === x.id && anexaActiva(x) && !seIn.has(x.id));
+      inch += `<div class="ri-r" style="margin-top:6px;padding:6px 8px;border-radius:6px;background:${act.length ? "rgba(217,119,6,.08)" : "rgba(46,139,60,.08)"}">📄 Pe contractul <b>${esc(p.k.nr_ctr || "")}</b> ` +
+        (act.length ? `rămân active <b>${act.length}</b> ${act.length === 1 ? "anexă" : "anexe"}: ` + act.map(x => `<b>${esc(x.anexa || "anexă")}</b> ${esc([x.produs, x.model].filter(Boolean).join(" "))} <span class="muted">(${esc([x.loc, x.sat].filter(Boolean).join(", "))})</span>`).join("; ")
+          : `<b>nu mai rămâne nicio anexă activă</b> după închidere — contractul poate trece pe FINALIZAT.`) + `</div>`; }
     H.push(`<div class="ri-s"><h4>2. Punct de rută${cap}</h4>${rt}</div><div class="ri-s"><h4>3. Serii</h4>${se}</div><div class="ri-s"><h4>4. Închidere</h4>${inch}</div>`);
   });
   $("ri-corp").innerHTML = H.join("");
@@ -14620,9 +14626,12 @@ async function loadAtentie(){
   { const dela = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
     const { data: rm } = await db.from("miscari").select("*").in("tip_miscare", ["RIDICARE", "REDUCERE", "EVENIMENT-R", "SPONSORIZARE-R"]).or("pv_facut_de.not.is.null,pv.in.(V,W)").gte("data", dela).limit(2000);   // v11.63: și PV-urile pe hârtie
     const rand = [];
-    (rm || []).forEach(m => {
-      if(!MISC.some(x => x.id === m.id)) MISC.push(m);
-      let L = riDeFacut(m) || [];
+    (rm || []).forEach(m => { if(!MISC.some(x => x.id === m.id)) MISC.push(m); });
+    // v11.63 (HABAU, 11.12): comanda cu mai multe produse (grup_id) apare o singură dată, cu toate produsele
+    const capGr = m => m.grup_id && m.grup_id !== m.id && (rm || []).some(x => x.id === m.grup_id);
+    const dinGr = m => (rm || []).filter(x => x.id === m.id || (m.grup_id === m.id && x.grup_id === m.id));
+    (rm || []).filter(m => !capGr(m)).forEach(m => {
+      let L = [...new Set(dinGr(m).flatMap(x => riDeFacut(x) || []))];
       // v11.63 (PRISMA PLAZA, 11.12): PV pe hârtie (alt depozit / la sediu) → doar dacă anexa a rămas deschisă
       if(!m.pv_facut_de){ L = m.anexa_id ? L.filter(t => /^anexa/.test(t)) : []; }
       else if(!m.anexa_id){   // comanda din exterior (punct C…): riDeFacut nu le vede
@@ -14634,7 +14643,8 @@ async function loadAtentie(){
       }
       if(!L.length) return;
       const loc = Array.isArray(m.locatii) && m.locatii[0] ? [m.locatii[0].localitate, m.locatii[0].locatie].filter(Boolean).join(", ") : [m.loc, m.sat].filter(Boolean).join(", ");
-      rand.push({ id: "ri" + m.id, ri: m.id, ctx: L.join("|"), v: [m.id, fmtD(m.data), m.tip_miscare, m.client || "", loc, Math.abs(+m.buc || 0) + " " + (m.produs || ""), "PV " + (m.pv_facut_de || ""), L.join(" · ")] });
+      const bucT = dinGr(m).map(x => Math.abs(+x.buc || 0) + " " + [x.produs, x.model].filter(Boolean).join(" ")).join(" + ");
+      rand.push({ id: "ri" + m.id, ri: m.id, ctx: L.join("|"), v: [m.id, fmtD(m.data), m.tip_miscare, m.client || "", loc, bucT, m.pv_facut_de ? "PV " + m.pv_facut_de : "PV pe hârtie" + (m.depozit && m.depozit !== depPrincipal() ? " (" + m.depozit + ")" : ""), L.join(" · ")] });
     });
     add("rid_de_inchis", "Ridicări de închis (după PV)",
       "Șoferul a făcut PV-ul în aplicație. „✓ Închide” deschide fereastra în care confirmi dintr-un pas: PV = V, punctul de rută scăzut + RT, seriile din PV legate de comandă (ce rămâne la client se vede acolo).",
