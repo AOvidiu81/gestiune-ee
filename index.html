@@ -1346,7 +1346,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.62</span>
+  <span class="ver">v11.63</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -7908,12 +7908,12 @@ function riDeFacut(r){
   const L = [], ev = r.tip_miscare === "EVENIMENT-R";
   if(!pvV) L.push("PV-ul e făcut pe telefon — citește-l și pune PV = V");
   if(!ev && r.anexa_id && !livrExterior(r) && r.rt !== "V") L.push("punctul de rută (scade / INACTIV) + RT = V");
-  if(r.anexa_id && !livrExterior(r)){
+  if(r.anexa_id){   // v11.63 (PRISMA PLAZA, 11.12): și când a ridicat alt depozit (ex. Craiova) — anexa e a noastră, trebuie închisă
     const a = ANX.find(x => x.id === r.anexa_id), loc = serLocIds(r.anexa_id);
     const fin = ev || !!(a && a.tip_anexa === "R" && /FINAL/i.test(a.anexa || ""));
     const ser = SER.filter(x => x.stare === "LA CLIENT" && (x.miscare_ridicare_id === r.id || (fin && loc.includes(x.anexa_id))));
     if(ser.length) L.push("seriile de confirmat ca ridicate: " + ser.map(x => x.serie || "fără serie").join(", "));
-    if(fin && a){ const b = ANX.find(x => x.id === (a.linie_id || a.id)) || a; if(anexaActiva(b) || anexaActiva(a)) L.push("anexa → RIDICARE (ultima ridicare)"); }
+    if(fin && a){ const b = ANX.find(x => x.id === (a.linie_id || a.id)) || a; if(anexaActiva(b) || anexaActiva(a) || [a, b].some(x => x.activ !== false && stRid(x.status) && !x.data_ridicarii)) L.push("anexa → RIDICARE (ultima ridicare)"); }
   }
   return L.length ? L : null;
 }
@@ -7989,7 +7989,8 @@ function riPlan(o){
   const k = CTR.find(x => x.id === a.contract_id) || null, c = k ? CLI.find(x => x.id === k.client_id) || null : null;
   // v10.13 (găsit de Ovidiu la PRISMA PLAZA, 24.11): altă linie de la aceeași adresă se închide doar dacă are serii ridicate —
   // ridicarea gardului (anexa 2) nu mai închide toaleta fără serii (anexa 1)
-  const anexeLoc = ANX.filter(x => loc.includes(x.id) && anexaActiva(x) && (x.id === a.id || (x.linie_id || x.id) === (a.linie_id || a.id) || (areSerie(x.produs) && serLoc.some(s => s.anexa_id === x.id)))).map(x => x.id);
+  // v11.63 (PRISMA PLAZA, 11.12): și anexele trecute pe RIDICARE fără data ridicării (ex. -R FINAL creată direct pe RIDICARE) primesc data
+  const anexeLoc = ANX.filter(x => loc.includes(x.id) && (anexaActiva(x) || (x.activ !== false && stRid(x.status) && !x.data_ridicarii)) && (x.id === a.id || (x.linie_id || x.id) === (a.linie_id || a.id) || (areSerie(x.produs) && serLoc.some(s => s.anexa_id === x.id)))).map(x => x.id);
   return { a, k, c, loc, ultima, ramanSer, anexeLoc, anexaDeja: !anexeLoc.length };
 }
 function riCiteste(){
@@ -14617,12 +14618,14 @@ async function loadAtentie(){
   // v9.47 (cerut de Ovidiu, 18.11): RIDICĂRI DE ÎNCHIS — comenzile de ridicare / reducere cu PV făcut de șofer în aplicație,
   // dar încă neînchise (PV de citit, punctul de rută / RT, serii nelegate de comandă) → „✓ Închide” deschide direct fereastra de închidere.
   { const dela = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
-    const { data: rm } = await db.from("miscari").select("*").in("tip_miscare", ["RIDICARE", "REDUCERE", "EVENIMENT-R", "SPONSORIZARE-R"]).not("pv_facut_de", "is", null).gte("data", dela).limit(2000);
+    const { data: rm } = await db.from("miscari").select("*").in("tip_miscare", ["RIDICARE", "REDUCERE", "EVENIMENT-R", "SPONSORIZARE-R"]).or("pv_facut_de.not.is.null,pv.in.(V,W)").gte("data", dela).limit(2000);   // v11.63: și PV-urile pe hârtie
     const rand = [];
     (rm || []).forEach(m => {
       if(!MISC.some(x => x.id === m.id)) MISC.push(m);
       let L = riDeFacut(m) || [];
-      if(!m.anexa_id){   // comanda din exterior (punct C…): riDeFacut nu le vede
+      // v11.63 (PRISMA PLAZA, 11.12): PV pe hârtie (alt depozit / la sediu) → doar dacă anexa a rămas deschisă
+      if(!m.pv_facut_de){ L = m.anexa_id ? L.filter(t => /^anexa/.test(t)) : []; }
+      else if(!m.anexa_id){   // comanda din exterior (punct C…): riDeFacut nu le vede
         L = [];
         if(!["V", "W"].includes(m.pv || "-")) L.push("PV de citit (PV = V)");
         if(m.tip_miscare !== "EVENIMENT-R" && m.rt !== "V") L.push("punctul de rută + RT");
@@ -14693,6 +14696,15 @@ async function loadAtentie(){
                      return { id: "a" + a.id, go: "openAnexa(" + a.id + ");atLum('ma-dx')", ctx: a.data_expirare + "/" + (a.status || ""),
                               v: [a.anexa || "", numeClient(c), [a.loc, a.sat].filter(Boolean).join(", "),
                                   fmtD(a.data_expirare), ziDiff(azi, a.data_expirare)] }; }));
+
+  // v11.63 (PRISMA PLAZA, 11.12): anexă pe RIDICARE / EVENIMENT-R fără data ridicării → în Raport lună apare cu −buc în fiecare zi
+  add("anx_rid_fara_data", "Anexe ridicate fără data ridicării",
+      "Anexa e pe RIDICARE, dar nu are data ridicării — în Raport lună apare în fiecare zi (cu −bucățile la -R FINAL). Deschide anexa și pune data ridicării (aceeași ca la anexa principală / comanda de ridicare).",
+      ["Anexă", "Client", "Locație", "Produs", "Cant.", "Status"],
+      ANX.filter(a => a.activ !== false && stRid(a.status) && !a.data_ridicarii)
+         .map(a => { const c = CTR.find(x => x.id === a.contract_id) || {};
+                     return { id: "a" + a.id, go: "openAnexa(" + a.id + ");atLum('ma-drid')", ctx: a.status || "",
+                              v: [a.anexa || "", numeClient(c), [a.loc, a.sat].filter(Boolean).join(", "), a.produs || "", a.cant || 0, a.status || ""] }; }));
 
   add("anx_fara_pret", "Anexe active fără preț",
       "Nu intră în facturare, pentru că valoarea se calculează din preț × cantitate × zile.",
