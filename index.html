@@ -1346,7 +1346,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.65</span>
+  <span class="ver">v11.66</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -2944,7 +2944,7 @@ function numeFisScurt(n, max){
   <input type="file" id="arh-fis" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="arhFisier(this.files[0])">
   <div style="margin-top:10px"><label>Numele fișierului</label><input id="arh-nume"></div>
   <div class="row" style="justify-content:flex-end;margin-top:12px">
-    <div style="flex:0"><button class="btn sec" onclick="arhSchimbaRad()" title="Alege din nou folderul 00. CONTRACTE CLIENTI EE">Folderul arhivei…</button></div>
+    <div style="flex:0"><button class="btn sec" onclick="arhSchimbaRad()" title="Alege din nou folderul 1. Contracte Clienti EuroEcologic (G:\My Drive\EuroEcologic SYNC)">Folderul arhivei…</button></div>
     <div style="flex:0"><button class="btn sec" onclick="closeModal('mod-arh')">Renunță</button></div>
     <div style="flex:0"><button class="btn" onclick="arhActSalveaza()">Salvează în arhivă</button></div>
   </div>
@@ -3422,11 +3422,11 @@ async function lagArhDeFacut(){
 }
 async function lagArhRad(alege){
   if(!window.showDirectoryPicker) return null;
-  let h = null; try{ const d = await ARH_DB(); h = await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("la-rad"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){}
+  let h = null; try{ const d = await ARH_DB(); h = await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("la-rad-sync"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){}
   if(h && !alege){ let p = await h.queryPermission({ mode: "readwrite" }); if(p !== "granted") p = await h.requestPermission({ mode: "readwrite" }); if(p === "granted") return h; }
-  if(!alege && !confirm("Alege O SINGURĂ DATĂ folderul arhivei Lipsă acces, de pe PC, sincronizat cu Google Drive\n(ex. un folder „LIPSA ACCES” în contul euroecologic.hunedoara).\n\nAcolo se fac singure folderele: „2026” → „01. IANUARIE - LA”.")) return null;
+  if(!alege && !confirm("Alege O SINGURĂ DATĂ folderul arhivei Lipsă acces, de pe PC, sincronizat cu Google Drive\n(„3. Lipsa Acces Locatii” din G:\\My Drive\\EuroEcologic SYNC, contul euroecologic.hunedoara).\n\nAcolo se fac singure folderele: „2026” → „01. IANUARIE - LA”.")) return null;
   try{ h = await showDirectoryPicker({ id: "ee-la-arhiva", mode: "readwrite" }); }catch(e){ return null; }
-  const d = await ARH_DB(); await new Promise(ok => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(h, "la-rad"); t.oncomplete = ok; t.onerror = ok; });
+  const d = await ARH_DB(); await new Promise(ok => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(h, "la-rad-sync"); t.oncomplete = ok; t.onerror = ok; });
   toast("Folderul arhivei Lipsă acces: " + h.name); return h;
 }
 async function lagArhDeschide(){
@@ -3437,7 +3437,7 @@ async function lagArhDeschide(){
     <div style="flex:0"><button class="btn" id="laarh-go" disabled onclick="lagArhiveaza()">🗄 Arhivează acum</button></div><div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div></div></div>`;
   document.body.appendChild(w); if(typeof feFereastra === "function") feFereastra(w);
   let S; try{ S = await lagArhDeFacut(); }catch(e){ $("laarh-b").innerHTML = '<p style="color:var(--red)">Nu pot calcula: ' + esc(e.message || e) + "</p>"; return; }
-  LAG.arh = S; const nf = g => g.R.length, h = await (async () => { try{ const d = await ARH_DB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("la-rad"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } })();
+  LAG.arh = S; const nf = g => g.R.length, h = await (async () => { try{ const d = await ARH_DB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("la-rad-sync"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } })();
   $("laarh-b").innerHTML = `<p style="margin:0 0 8px">Fișierele Lipsă acces din bază: <b>${lagMb(S.tot)}</b> (prag ${LAG_ARH_MB} MB). Folderul arhivei: ${h ? "<b>" + esc(h.name) + "</b>" : '<span style="color:var(--red)">neales — îl alegi la primul „Arhivează”</span>'}</p>` +
     `<table class="tbl" style="width:100%"><thead><tr><th>Luna</th><th>Fișe</th><th>Mărime</th><th>Se arhivează?</th></tr></thead><tbody>` +
     (S.toate.length ? S.toate.map(g => `<tr><td>${zi2(g.luna + 1)}. ${LAG_LUNI_MARI[g.luna]} ${g.an}</td><td>${nf(g)}</td><td>${lagMb(g.b)}</td><td>${g.motiv ? '<b style="color:#b42318">DA</b> — ' + esc(g.motiv) : '<span class="muted">nu încă</span>'}</td></tr>`).join("") : '<tr><td colspan="4" class="muted">Nicio fișă nearhivată.</td></tr>') + "</tbody></table>" +
@@ -5336,20 +5336,20 @@ async function actGenereazaAnexaPV(){
 // aplicația găsește folderul clientului după numărul contractului (CTR <an> _ <interval>\<nr> HD_ NUME) și salvează acolo:
 // actele generate (📄 Contract, 📄 Anexă + PV) și actele semnate (📎 Act semnat). Doar Chrome / Edge pe PC (File System Access).
 const ARH_DB = () => new Promise((ok, nu) => { const r = indexedDB.open("ee-arhiva", 1); r.onupgradeneeded = () => r.result.createObjectStore("h"); r.onsuccess = () => ok(r.result); r.onerror = () => nu(r.error); });
-async function arhGet(){ try{ const d = await ARH_DB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("rad"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } }
-async function arhSet(h){ const d = await ARH_DB(); await new Promise(ok => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(h, "rad"); t.oncomplete = ok; t.onerror = ok; }); }
+async function arhGet(){ try{ const d = await ARH_DB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("rad-sync"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } }
+async function arhSet(h){ const d = await ARH_DB(); await new Promise(ok => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(h, "rad-sync"); t.oncomplete = ok; t.onerror = ok; }); }
 let ARH_CACHE = null, ARH_REFUZ = false;   // nr contract → folderul clientului; ARH_REFUZ = a renunțat la alegere în sesiunea asta
 async function arhRadacina(alege){
   if(!window.showDirectoryPicker) return null;
   let h = await arhGet();
   if(h){ let p = await h.queryPermission({ mode: "readwrite" }); if(p !== "granted" && alege) p = await h.requestPermission({ mode: "readwrite" }); if(p === "granted") return h; }
   if(!alege || h || ARH_REFUZ) return null;
-  if(!confirm("Alege O SINGURĂ DATĂ folderul arhivei:\n\n00. CONTRACTE CLIENTI EE\n(D:\\00000 EURO-ECOLOGIC\\0 EUROECOLOGIC\\00. CONTRACTE)\n\nDupă asta, aplicația deschide direct folderul clientului.")){ ARH_REFUZ = true; return null; }
+  if(!confirm("Alege O SINGURĂ DATĂ folderul arhivei:\n\n1. Contracte Clienti EuroEcologic\n(G:\\My Drive\\EuroEcologic SYNC)\n\nDupă asta, aplicația deschide direct folderul clientului.")){ ARH_REFUZ = true; return null; }
   return arhSchimbaRad();
 }
 async function arhSchimbaRad(){
   let h; try{ h = await showDirectoryPicker({ id: "ee-arhiva", mode: "readwrite" }); }catch(e){ return null; }
-  if(!/CONTRACTE\s*CLIENTI/i.test(h.name) && !confirm("Folderul ales se numește „" + h.name + "”, nu „00. CONTRACTE CLIENTI EE”. Îl folosesc oricum?")) return null;
+  if(!/CONTRACTE\s*CLIENTI/i.test(h.name) && !confirm("Folderul ales se numește „" + h.name + "”, nu „1. Contracte Clienti EuroEcologic”. Îl folosesc oricum?")) return null;
   await arhSet(h); ARH_CACHE = null; toast("Folderul arhivei: " + h.name);
   if($("mod-arh").classList.contains("on") && ARH_K) arhActDeschide(ARH_K.id);
   return h;
@@ -14657,7 +14657,7 @@ async function loadAtentie(){
   // v11.64 (cerut de Ovidiu, 11.12): PV-uri de arhivat în Drive (mai vechi de 6 luni sau peste 300 MB) → 🗄 Arhivare
   try{ const S = await pvArhDeFacut(); PVARH = S;
     add("pv_arhiva", "Procese verbale — de arhivat în Drive",
-      "PV-urile stau în bază 6 luni sau până trec de " + PV_ARH_MB + " MB (acum: " + lagMb(S.tot) + "). Clic pe lună → fereastra de arhivare: se scriu în „3. PV_DEP HUNEDOARA / AAAA / LL. LUNA - PV” pe PC (sincronizat cu Drive), apoi se șterg din bază; se deschid în continuare din aplicație (din Drive).",
+      "PV-urile stau în bază 6 luni sau până trec de " + PV_ARH_MB + " MB (acum: " + lagMb(S.tot) + "). Clic pe lună → fereastra de arhivare: se scriu în „2. Procese Verbale / AAAA / LL. LUNA - PV” pe PC (sincronizat cu Drive), apoi se șterg din bază; se deschid în continuare din aplicație (din Drive).",
       ["Luna", "PV-uri", "Mărime", "De ce"], S.luni.map(g => ({ id: "pa" + g.k, go: "pvArhDeschide()", ctx: g.k + "/" + g.R.length, v: [zi2(g.luna + 1) + ". " + LAG_LUNI_MARI[g.luna] + " " + g.an, g.R.length, lagMb(g.b), g.motiv] }))); }
   catch(e){ console.warn("arhiva PV:", e); }
 
@@ -14670,7 +14670,7 @@ async function loadAtentie(){
   // v10.77: facturile de reparații auto mai vechi de 6 luni → de arhivat în Drive
   try{ const R = await repArhDeFacut(), { data: MS } = await db.from("masini").select("id,nr");
     add("rep_arhiva", "Reparații auto — de arhivat în Drive",
-      "Facturile de reparații stau în aplicație 6 luni (în luna a 7-a se arhivează luna 1). Clic → se scriu în folderul „5. REPARATII AUTO_DEP HUNEDOARA” de pe PC (sincronizat cu Drive), pe mașini și luni, apoi se șterg din aplicație; datele rămân.",
+      "Facturile de reparații stau în aplicație 6 luni (în luna a 7-a se arhivează luna 1). Clic → se scriu în folderul „4. Facturi Reparatii Auto” (G:\My Drive\EuroEcologic SYNC) (sincronizat cu Drive), pe mașini și luni, apoi se șterg din aplicație; datele rămân.",
       ["Vehicul", "Data", "Service", "Nr. factură", "Valoare"], R.map(r => ({ id: "rp" + r.id, go: "fltRepArhiveaza()", ctx: String(r.id), v: [((MS || []).find(m => m.id === r.masina_id) || {}).nr || "", fmtD(r.data), r.service || "", r.nr_factura || "", repLei(r.valoare)] }))); }
   catch(e){ console.warn("arhiva reparatii:", e); }
 
@@ -15823,7 +15823,7 @@ async function pvDinComanda(miscareId){
 }
 // ================= v11.64 (cerut de Ovidiu, 11.12): PV-urile — arhivă în Drive, deschise de oriunde, PV-uri primite =================
 // • Arhivare ca la Lipsă acces: lunile mai vechi de 6 luni SAU, când PV-urile din bază trec de 300 MB, cele mai vechi luni până rămân sub 250 MB
-//   (niciodată luna curentă). Se scriu în folderul ales O DATĂ pe PC (ex. „3. PV_DEP HUNEDOARA”, sincronizat cu Drive), în „2026 / 12. DECEMBRIE - PV”,
+//   (niciodată luna curentă). Se scriu în folderul ales O DATĂ (v11.66: „2. Procese Verbale” din G:\My Drive\EuroEcologic SYNC), în „2026 / 12. DECEMBRIE - PV”,
 //   cu numele de la „Descarcă” + lista lunii (Excel); fiecare fișier se verifică pe disc, apoi se șterge din bază. Rândul rămâne (arhivat_la, arhiva_cale, arhiva_nume).
 // • „📄 PV” de oriunde: din bază dacă e acolo, altfel în Google Drive (contul depozitului), căutat după numele fișierului.
 // • „📥 PV primit”: PV-ul primit de la alt depozit (PDF / poză) se urcă pe comandă, cu nume standard, PV = V; se arhivează la fel.
@@ -15864,11 +15864,11 @@ async function pvArhDeFacut(){
 }
 async function pvArhRad(alege){
   if(!window.showDirectoryPicker) return null;
-  let h = null; try{ const d = await ARH_DB(); h = await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("pv-rad"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){}
+  let h = null; try{ const d = await ARH_DB(); h = await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("pv-rad-sync"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){}
   if(h && !alege){ let p = await h.queryPermission({ mode: "readwrite" }); if(p !== "granted") p = await h.requestPermission({ mode: "readwrite" }); if(p === "granted") return h; }
-  if(!alege && !confirm("Alege O SINGURĂ DATĂ folderul arhivei de PV-uri, de pe PC, sincronizat cu Google Drive\n(„3. PV_DEP HUNEDOARA”, contul euroecologic.hunedoara).\n\nAcolo se fac singure folderele: „2026” → „12. DECEMBRIE - PV”.")) return null;
+  if(!alege && !confirm("Alege O SINGURĂ DATĂ folderul arhivei de PV-uri, de pe PC, sincronizat cu Google Drive\n(„2. Procese Verbale” din G:\\My Drive\\EuroEcologic SYNC, contul euroecologic.hunedoara).\n\nAcolo se fac singure folderele: „2026” → „12. DECEMBRIE - PV”.")) return null;
   try{ h = await showDirectoryPicker({ id: "ee-pv-arhiva", mode: "readwrite" }); }catch(e){ return null; }
-  const d = await ARH_DB(); await new Promise(ok => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(h, "pv-rad"); t.oncomplete = ok; t.onerror = ok; });
+  const d = await ARH_DB(); await new Promise(ok => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(h, "pv-rad-sync"); t.oncomplete = ok; t.onerror = ok; });
   toast("Folderul arhivei de PV-uri: " + h.name); return h;
 }
 async function pvArhDeschide(){
@@ -15880,7 +15880,7 @@ async function pvArhDeschide(){
   document.body.appendChild(w); if(typeof feFereastra === "function") feFereastra(w);
   let S; try{ S = await pvArhDeFacut(); }catch(e){ $("pvarh-b").innerHTML = '<p style="color:var(--red)">Nu pot calcula: ' + esc(e.message || e) + "</p>"; return; }
   PVARH = S;
-  const h = await (async () => { try{ const d = await ARH_DB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("pv-rad"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } })();
+  const h = await (async () => { try{ const d = await ARH_DB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("pv-rad-sync"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } })();
   $("pvarh-b").innerHTML = `<p style="margin:0 0 8px">PV-urile din bază: <b>${lagMb(S.tot)}</b> (prag ${PV_ARH_MB} MB sau ${PV_ARH_LUNI} luni). Folderul arhivei: ${h ? "<b>" + esc(h.name) + "</b>" : '<span style="color:var(--red)">neales — îl alegi la primul „Arhivează” („3. PV_DEP HUNEDOARA”)</span>'}</p>` +
     `<table class="tbl" style="width:100%"><thead><tr><th>Luna</th><th>PV-uri</th><th>Mărime</th><th>Se arhivează?</th></tr></thead><tbody>` +
     (S.toate.length ? S.toate.map(g => `<tr><td>${zi2(g.luna + 1)}. ${LAG_LUNI_MARI[g.luna]} ${g.an}</td><td>${g.R.length}</td><td>${lagMb(g.b)}</td><td>${g.motiv ? '<b style="color:#b42318">DA</b> — ' + esc(g.motiv) : '<span class="muted">nu încă</span>'}</td></tr>`).join("") : '<tr><td colspan="4" class="muted">Niciun PV nearhivat.</td></tr>') + "</tbody></table>" +
@@ -20993,11 +20993,11 @@ async function repArhDeFacut(){
 }
 async function repArhRad(alege){
   if(!window.showDirectoryPicker) return null;
-  let h = null; try{ const d = await ARH_DB(); h = await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("rep-rad"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){}
+  let h = null; try{ const d = await ARH_DB(); h = await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("rep-rad-sync"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){}
   if(h && !alege){ let p = await h.queryPermission({ mode: "readwrite" }); if(p !== "granted") p = await h.requestPermission({ mode: "readwrite" }); if(p === "granted") return h; }
-  if(!alege && !confirm("Alege O SINGURĂ DATĂ folderul arhivei de reparații auto, de pe PC, sincronizat cu Google Drive:\n„5. REPARATII AUTO_DEP HUNEDOARA”.\n\nAcolo se fac singure folderele: HR 61 ECO → HR 61 ECO - 11. NOIEMBRIE 2026.")) return null;
+  if(!alege && !confirm("Alege O SINGURĂ DATĂ folderul arhivei de reparații auto, de pe PC, sincronizat cu Google Drive:\n„4. Facturi Reparatii Auto” din G:\\My Drive\\EuroEcologic SYNC.\n\nAcolo se fac singure folderele: HR 61 ECO → HR 61 ECO - 11. NOIEMBRIE 2026.")) return null;
   try{ h = await showDirectoryPicker({ id: "ee-rep-arhiva", mode: "readwrite" }); }catch(e){ return null; }
-  const d = await ARH_DB(); await new Promise(ok => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(h, "rep-rad"); t.oncomplete = ok; t.onerror = ok; });
+  const d = await ARH_DB(); await new Promise(ok => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(h, "rep-rad-sync"); t.oncomplete = ok; t.onerror = ok; });
   toast("Folderul arhivei de reparații: " + h.name); return h;
 }
 function repNumeFis(r, m){
@@ -21356,10 +21356,10 @@ const HOW = [
   { id: "act-semnat", cat: "Comenzi și acte", t: "📎 Act semnat — PDF-ul semnat în arhiva clientului",
     k: "act semnat pdf semnat stampilat arhiva folder client contracte clienti salvez atasament outlook email -semnat",
     cand: "Clientul a trimis înapoi contractul sau anexa semnate (PDF pe e-mail).",
-    anexa: "Anexa <b>nu se schimbă</b>. Se salvează doar fișierul, în folderul clientului din arhiva de pe PC („00. CONTRACTE CLIENTI EE”).",
+    anexa: "Anexa <b>nu se schimbă</b>. Se salvează doar fișierul, în folderul clientului din arhiva din Drive („1. Contracte Clienti EuroEcologic”).",
     pasi: [
       { t: "<b>Contracte și anexe</b> → deschizi clientul → pe rândul contractului <b>📎 Act semnat</b>.", ar: { s: "clienti", el: "#c-q" } },
-      { t: "Prima dată: alegi <b>o singură dată</b> folderul arhivei „00. CONTRACTE CLIENTI EE” și dai „Permite”. Merge doar în <b>Chrome / Edge</b>, pe calculator." },
+      { t: "Prima dată: alegi <b>o singură dată</b> folderul arhivei „1. Contracte Clienti EuroEcologic” (G:\My Drive\EuroEcologic SYNC) și dai „Permite”. Merge doar în <b>Chrome / Edge</b>, pe calculator." },
       { t: "La <b>Actul</b> alegi ce e semnat: Contractul sau una dintre anexe." },
       { t: "<b>Tragi PDF-ul</b> în chenar (direct din Outlook sau din folder), sau clic și îl alegi. Merge PDF, JPG, PNG." },
       { t: "<b>Numele fișierului</b> se face singur, după regula ta, cu <b>„-semnat”</b> la final; îl poți corecta." },
@@ -21596,7 +21596,7 @@ const HOW = [
       { t: "<b>Export Excel</b>: pe Dashboard = toată flota (consum, alimentări, acte); în fișă = alimentările și rutele acelui vehicul." },
       { t: "<b>🔧 Revizii</b> (în fișa vehiculului): data + km la care s-a făcut revizia → <b>+ Revizie efectuată</b>. Următoarea = km + intervalul mașinii (implicit 15.000, se schimbă din „Interval revizie”). Km actuali vin din rute și alimentări; cu 1.000 km înainte apare în <b>De urmărit</b> → „Revizii flotă”.", ar: { s: "flota", el: "#flo-tabs" } },
       { t: "<b>🧾 Reparații și facturi</b> (în fișa vehiculului): data, tip (Reparație / Revizie / Anvelope / Altele), nr. factură, service, km, valoarea, ce s-a reparat + <b>fișierul facturii</b> (PDF / poză) → <b>+ Adaugă factura</b>. 📎 = o deschizi; ✎ = corectezi; Tip = Revizie cu km → se trece și la Revizii. Pe Dashboard: totalul pe an, pe mașini și tipuri + Export Excel.", ar: { s: "flota", el: "#flo-tabs" } },
-      { t: "<b>Arhivarea facturilor</b>: stau în aplicație 6 luni; apoi apar în <b>De urmărit</b> → „Reparații auto — de arhivat” → se scriu în <b>5. REPARATII AUTO_DEP HUNEDOARA</b> (PC + Drive), pe mașini și luni, și se șterg din aplicație. 🗄 pe rând = arhivezi una acum." },
+      { t: "<b>Arhivarea facturilor</b>: stau în aplicație 6 luni; apoi apar în <b>De urmărit</b> → „Reparații auto — de arhivat” → se scriu în <b>4. Facturi Reparatii Auto</b> (PC + Drive), pe mașini și luni, și se șterg din aplicație. 🗄 pe rând = arhivezi una acum." },
       { t: "<b>🔒 Card de alimentare</b> (număr + PIN) îl vede doar administratorul." } ],
     du: { s: "flota", el: "#flo-tabs" } },
 
