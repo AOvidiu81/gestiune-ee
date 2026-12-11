@@ -1346,7 +1346,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.63</span>
+  <span class="ver">v11.64</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -2310,6 +2310,7 @@ function numeFisScurt(n, max){
     <div class="lux-jos">
       <button class="btn danger" id="mm-del" onclick="deleteMiscare()" style="display:none">Șterge</button>
       <div style="flex:1"></div>
+      <button class="btn sec" id="mm-pvp" onclick="pvPrimit(+$('mm-id').value)" style="display:none" title="PV-ul primit de la alt depozit (PDF / poză): se urcă pe comandă, cu nume standard, PV = V; se deschide cu 📄 și se arhivează în Drive">📥 PV primit</button>
       <button class="btn" id="mm-ri" onclick="riDeschide()" style="display:none;background:#2f9e44;border-color:#2f9e44" title="După PV: punctul de rută + RT, seriile, anexa — într-un singur pas">✓ Închide ridicarea</button>
       <button class="btn sec" onclick="mmAnuleaza()" title="Închide; o comandă nouă nesalvată rămâne în ciorne">Anulează</button>
       <button class="btn" id="mm-gen" onclick="saveMiscare(true)">Salvează și generează</button>
@@ -7792,6 +7793,7 @@ function mmRiArata(){
   const b = $("mm-ri"); if(!b) return;
   const id = +$("mm-id").value || 0, m = id ? MISC.find(x => x.id === id) : null;
   b.style.display = m && RI_TIP.test(m.tip_miscare) && RI_TIP.test($("mm-tip").value) ? "" : "none";
+  const pp = $("mm-pvp"); if(pp) pp.style.display = m && m.tip_miscare !== "SERVISARE" ? "" : "none";   // v11.64
 }
 // ================= v7.22 (cerut de Ovidiu, 28.10 — CLEVERVOLT): la SUPLIMENTARE / REDUCERE din exterior alegi locația din șantier =================
 // Locațiile = punctele de rută C… ale clientului (pe adresă). Clic pe una → adresa se completează EXACT ca pe punct (o literă diferită
@@ -14366,7 +14368,8 @@ function verBandaPv(){
     : "⚠ Șoferul n-a făcut încă PV pentru această comandă (sau nu a ajuns în bază). Dacă ai PV-ul pe PC / pe hârtie (ex. comandă veche, salvată fără „generează”), bifează V.";
   b.innerHTML = `<div class="vt"><b>Verifici PV (Procese verbale) pentru comanda:</b> ${esc(desc)}<br><span class="muted">${esc(nota)}</span></div>` +
     (gasit.length ? `<button class="btn" onclick="verSalveaza()">✓ E corect — bifează PV</button>`
-                  : `<button class="btn" style="background:#2f9e44;border-color:#2f9e44" onclick="verSalveaza('V')" title="Ai PV-ul în altă parte (pe PC, pe hârtie) — bifa devine V">V — am PV-ul (PC / hârtie)</button>` +
+                  : `<button class="btn" style="background:#1971c2;border-color:#1971c2" onclick="pvPrimit(${m.id})" title="Ai primit PV-ul de la alt depozit (PDF / poză): îl urci pe comandă — PV = V, se deschide cu 📄 și se arhivează în Drive">📥 Urc PV primit</button>` +
+                    `<button class="btn" style="background:#2f9e44;border-color:#2f9e44" onclick="verSalveaza('V')" title="Ai PV-ul în altă parte (pe PC, pe hârtie) — bifa devine V">V — am PV-ul (PC / hârtie)</button>` +
                     `<button class="btn" style="background:#2563eb;border-color:#2563eb" onclick="verSalveaza('W')" title="PV-ul există la sediu / la alt depozit — nu e la tine. Bifa devine W (verde, ca V)">W — PV la sediu / alt depozit</button>` +
                     `<button class="btn" style="background:#f08c00;border-color:#f08c00" onclick="verSalveaza('L')">L — lipsă PV</button>` +
                     `<button class="btn sec" onclick="verSalveaza('X')" title="PV-ul nu există / nu se face">X — nu există</button>` +
@@ -14649,6 +14652,13 @@ async function loadAtentie(){
     add("rid_de_inchis", "Ridicări de închis (după PV)",
       "Șoferul a făcut PV-ul în aplicație. „✓ Închide” deschide fereastra în care confirmi dintr-un pas: PV = V, punctul de rută scăzut + RT, seriile din PV legate de comandă (ce rămâne la client se vede acolo).",
       ["Comanda", "Data", "Tip", "Client", "Locație", "Buc.", "PV făcut de", "De făcut"], rand.sort((a, b) => b.ri - a.ri)); }
+
+  // v11.64 (cerut de Ovidiu, 11.12): PV-uri de arhivat în Drive (mai vechi de 6 luni sau peste 300 MB) → 🗄 Arhivare
+  try{ const S = await pvArhDeFacut(); PVARH = S;
+    add("pv_arhiva", "Procese verbale — de arhivat în Drive",
+      "PV-urile stau în bază 6 luni sau până trec de " + PV_ARH_MB + " MB (acum: " + lagMb(S.tot) + "). Clic pe lună → fereastra de arhivare: se scriu în „3. PV_DEP HUNEDOARA / AAAA / LL. LUNA - PV” pe PC (sincronizat cu Drive), apoi se șterg din bază; se deschid în continuare din aplicație (din Drive).",
+      ["Luna", "PV-uri", "Mărime", "De ce"], S.luni.map(g => ({ id: "pa" + g.k, go: "pvArhDeschide()", ctx: g.k + "/" + g.R.length, v: [zi2(g.luna + 1) + ". " + LAG_LUNI_MARI[g.luna] + " " + g.an, g.R.length, lagMb(g.b), g.motiv] }))); }
+  catch(e){ console.warn("arhiva PV:", e); }
 
   // v9.79 (cerut de Ovidiu, 20.11): Lipsă acces de arhivat (mai vechi de 6 luni sau fișierele peste 200 MB) → 🗄 Arhivare
   try{ const S = await lagArhDeFacut(); LAG.arh = S;
@@ -15640,7 +15650,11 @@ const pvNumar = v => { const m = /^(PV[A-Z]*(?:-EV)?)_(L?)(\d+)$/.exec(v || "");
 const pvPrefix = v => { const m = /^(PV[A-Z]*(?:-EV)?)_/.exec(v || ""); return m ? m[1] : "PV"; };   // v7.19: doar tipul (pentru numele fișierului)
 const pvMarime = b => { if(!b) return "—"; const k = b / 1024; return k < 1024 ? Math.round(k) + " KB" : (k / 1024).toFixed(1) + " MB"; };
 
+// v11.64 (găsit de Ovidiu, 11.12): două încărcări deodată (deschiderea paginii + „V” din Comenzi) se amestecau —
+// rândurile de la una, legăturile cu comenzile de la cealaltă → „fără comandă” la PV-uri legate. Acum câștigă ultima.
+let PV_TOK = 0;
 async function loadPV(){
+  const tok = ++PV_TOK;
   if(!PV_SOFERI_GATA){
     await incarcaConturi();
     $("pv-sofer").innerHTML = '<option value="">toți</option>' +
@@ -15654,21 +15668,25 @@ async function loadPV(){
     p_date_to:      $("pv-la").value || null,
     p_limit:        +$("pv-limita").value || 200
   });
+  if(tok !== PV_TOK) return;
   if(error){ toast(error.message, true); return; }
   const cereri = PV_MOD === "cereri";
-  PV = (data || []).filter(r => pvEsteCerere(r) === cereri);
+  const PVL = (data || []).filter(r => pvEsteCerere(r) === cereri);
+  PV = PVL;
   PV_CO = {}; if(cereri){ try{ await pvCoPregateste(); }catch(e){ console.warn("CO din cereri:", e); PV_CO = {}; } }   // v8.70
   // Comanda legată de fiecare PV, pentru pătratul PV (- → V → L → X), același cu cel din Comenzi.
   const PVM = {};
-  if(!cereri && PV.length){
-    const { data: leg } = await db.from("pv_records").select("id,miscare_id,serii").in("id", PV.map(r => r.id));
-    (leg || []).forEach(x => { const r = PV.find(y => y.id === x.id); if(r) r.serii = x.serii || ""; });   // v5.01: seriile trecute de șofer
+  if(!cereri && PVL.length){
+    const { data: leg } = await db.from("pv_records").select("id,miscare_id,serii").in("id", PVL.map(r => r.id));
+    (leg || []).forEach(x => { const r = PVL.find(y => y.id === x.id); if(r) r.serii = x.serii || ""; });   // v5.01: seriile trecute de șofer
     const mids = [...new Set((leg || []).map(x => x.miscare_id).filter(Boolean))];
     if(mids.length){
       const { data: ms } = await db.from("miscari").select("id,data,tip_miscare,buc,anexa_id,rpt,rt,fac,pv,act,waap").in("id", mids);
       (leg || []).forEach(x => { const m = (ms || []).find(y => y.id === x.miscare_id); if(m) PVM[x.id] = m; });
     }
   }
+  if(tok !== PV_TOK) return;   // v11.64: între timp a pornit altă încărcare — o lăsăm pe ea să deseneze
+  PV = PVL;
   PV_MIS = PVM;
   const octeti = PV.reduce((s, r) => s + (+r.file_size || 0), 0);
   $("pv-nota").textContent = (cereri
@@ -15682,15 +15700,15 @@ async function loadPV(){
       const d = new Date(r.created_at);
       const vr = VER && VER.f === "pv" && (VER.pvIds || []).includes(r.id);
       return `<tr${vr ? ' class="r-ver"' : ""}><td>${dRO(d)} ${zi2(d.getHours())}:${zi2(d.getMinutes())}</td>` +
-        `<td><b>${esc(pvNumar(r.pv_number))}</b></td>` +
+        `<td>${r.primit ? '<b>PRIMIT</b><div class="muted" style="font-size:11px">de la ' + esc(r.primit) + "</div>" : "<b>" + esc(pvNumar(r.pv_number)) + "</b>"}</td>` +
         `<td>${esc(pvTip(r))}${r.serii ? '<div class="muted" style="font-size:11px">🔢 ' + esc(r.serii) + "</div>" : ""}</td>` +
         `<td>${esc(r.client_name || "—")}</td>` +
         `<td>${r.county ? "<b>[" + esc(r.county) + "]</b> " : ""}${esc(r.location || "—")}${cereri ? pvCoCelula(r) : ""}</td>` +
         `<td>${esc(r.driver_name || "—")}</td><td>${esc(r.car_number || "—")}</td>` +
         `<td style="text-align:right">${pvMarime(r.file_size)}</td>` +
-        `<td>${r.downloaded_at ? '<span style="color:var(--t-ok)">✔ ' + dRO(new Date(r.downloaded_at)) + '</span>' : '<span class="muted">nu</span>'}</td>` +
+        `<td>${r.arhivat_la ? '<span style="color:var(--t-ok)" title="' + esc((r.arhiva_cale || "") + " / " + (r.arhiva_nume || "")) + '">🗄 în Drive ' + dRO(new Date(r.arhivat_la)) + "</span>" : r.downloaded_at ? '<span style="color:var(--t-ok)">✔ ' + dRO(new Date(r.downloaded_at)) + '</span>' : '<span class="muted">nu</span>'}</td>` +
         (cereri ? "" : `<td>${!r.downloaded_at ? '<span class="muted" title="Apare după ce descarci PV-ul">—</span>' : PVM[r.id] ? flagBtn(PVM[r.id], "pv") : '<span class="muted" title="PV fără comandă legată">fără comandă</span>'}</td>`) +
-        `<td class="actions">${r.storage_path ? `<button class="btn sm sec" onclick="pvDeschide('${esc(r.storage_path)}')">Deschide</button> <button class="btn sm" onclick="pvDescarca('${esc(r.id)}')">Descarcă</button>${r.downloaded_at ? ` <button class="btn sm sec" style="color:#e57373" onclick="pvSterge('${esc(r.id)}')">Șterge</button>` : ""}` : ""}</td></tr>`;
+        `<td class="actions">${r.arhivat_la ? `<button class="btn sm sec" onclick="pvDeschideRand('${esc(r.id)}')" title="Arhivat în Drive: ${esc(r.arhiva_cale || "")} — se deschide în Google Drive (contul ${esc(LAG_DRIVE_CONT)})">În Drive ↗</button>` : ""}${r.storage_path ? `<button class="btn sm sec" onclick="pvDeschide('${esc(r.storage_path)}')">Deschide</button> <button class="btn sm" onclick="pvDescarca('${esc(r.id)}')">Descarcă</button>${r.downloaded_at ? ` <button class="btn sm sec" style="color:#e57373" onclick="pvSterge('${esc(r.id)}')">Șterge</button>` : ""}` : ""}</td></tr>`;
     }).join("") + "</tbody>";
   verBandaPv();
 }
@@ -15793,12 +15811,152 @@ async function pvStergeDescarcate(){
 }
 // Clic pe 📄 din Comenzi: deschide ultimul PV legat de comanda respectivă
 async function pvDinComanda(miscareId){
-  const { data, error } = await db.from("pv_records").select("storage_path").eq("miscare_id", miscareId)
+  const { data, error } = await db.from("pv_records").select("*").eq("miscare_id", miscareId)
     .order("created_at", { ascending:false }).limit(1);
   if(error){ toast(error.message, true); return; }
-  if(!data || !data.length || !data[0].storage_path){ toast("PV-ul nu a ajuns încă în bază", true); return; }
-  pvDeschide(data[0].storage_path);
+  const r = data && data[0];
+  if(r && r.arhivat_la) return pvDrive(r.arhiva_nume || pvNumeFis(r));   // v11.64: arhivat → din Drive
+  if(r && r.storage_path) return pvDeschide(r.storage_path);
+  // v11.64: niciun PV în bază → poți urca PV-ul primit (alt depozit / hârtie scanată)
+  if(confirm("PV-ul comenzii #" + miscareId + " nu e în GestiuneEE.\n\nÎl ai primit de la alt depozit (PDF / poză)? Îl urci acum pe comandă?")) pvPrimit(miscareId);
 }
+// ================= v11.64 (cerut de Ovidiu, 11.12): PV-urile — arhivă în Drive, deschise de oriunde, PV-uri primite =================
+// • Arhivare ca la Lipsă acces: lunile mai vechi de 6 luni SAU, când PV-urile din bază trec de 300 MB, cele mai vechi luni până rămân sub 250 MB
+//   (niciodată luna curentă). Se scriu în folderul ales O DATĂ pe PC (ex. „3. PV_DEP HUNEDOARA”, sincronizat cu Drive), în „2026 / 12. DECEMBRIE - PV”,
+//   cu numele de la „Descarcă” + lista lunii (Excel); fiecare fișier se verifică pe disc, apoi se șterge din bază. Rândul rămâne (arhivat_la, arhiva_cale, arhiva_nume).
+// • „📄 PV” de oriunde: din bază dacă e acolo, altfel în Google Drive (contul depozitului), căutat după numele fișierului.
+// • „📥 PV primit”: PV-ul primit de la alt depozit (PDF / poză) se urcă pe comandă, cu nume standard, PV = V; se arhivează la fel.
+const PV_ARH_LUNI = 6, PV_ARH_MB = 300, PV_ARH_TINTA = 250;
+let PVARH = null;
+const pvCurat = t => String(t || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+const PV_TIP_DIN = t => /^(AMPLASARE|SUPLIMENTARE|EVENIMENT-A|SPONSORIZARE-A|PRELUARE)$/.test(t || "") ? "AMPLASARE" : /^(RIDICARE|REDUCERE|EVENIMENT-R|SPONSORIZARE-R|PREDARE)$/.test(t || "") ? "RIDICARE" : /^(SERVISARE|VANZARE)$/.test(t || "") ? t : "AMPLASARE";
+// numele fișierului (același ca la „Descarcă”): „PVR - CLIENT - Loc. …, Jud. HD - 10.12.2026.pdf”; PV primit: „PVR PRIMIT ARAD - …”
+function pvNumeFis(r, ext){
+  const parti = String(r.location || "").split(",").map(x => x.trim()).filter(Boolean), pj = parti.find(x => /^jud(et)?\b\.?/i.test(faraDiac(x)));
+  const jud = (r.county || (pj ? pj.replace(/^jud(et|eț)?\.?\s*/i, "") : "")).trim().toUpperCase(), rest = parti.filter(x => x !== pj).join(", ");
+  const loc = pvCurat([rest && "Loc. " + rest, jud && "Jud. " + jud].filter(Boolean).join(", ")).slice(0, 110);
+  const pref = r.primit ? (r.process_type === "RIDICARE" ? "PVR" : r.process_type === "AMPLASARE" ? "PVA" : "PV") + " PRIMIT " + pvCurat(r.primit).toUpperCase() : pvPrefix(r.pv_number);
+  return [pref, pvCurat(r.client_name) || "CLIENT", loc, dRO(new Date(r.created_at))].filter(Boolean).join(" - ") + "." + (ext || "pdf");
+}
+function pvDrive(nume){
+  window.open("https://drive.google.com/drive/search?authuser=" + encodeURIComponent(LAG_DRIVE_CONT) + "&q=" + encodeURIComponent(String(nume || "").replace(/\.(pdf|jpe?g|png)$/i, "")), "_blank");
+}
+async function pvDeschideRand(id){
+  const r = PV.find(x => String(x.id) === String(id)); if(!r) return;
+  if(r.arhivat_la) return pvDrive(r.arhiva_nume || pvNumeFis(r));
+  if(r.storage_path) return pvDeschide(r.storage_path);
+  toast("PV-ul nu are fișier", true);
+}
+
+// ---- arhivarea ----
+async function pvArhDeFacut(){
+  const { data, error } = await db.from("pv_records").select("id,created_at,file_size,process_type,client_name,location,county,pv_number,storage_path,primit,driver_name,car_number,miscare_id,downloaded_at")
+    .is("arhivat_la", null).not("storage_path", "is", null).order("created_at").limit(5000);
+  if(error) throw error;
+  const ix = d => d.getFullYear() * 12 + d.getMonth(), azi = ix(new Date()), G = {}; let tot = 0;
+  (data || []).filter(r => !pvEsteCerere(r)).forEach(r => { const d = new Date(r.created_at), k = d.getFullYear() + "-" + zi2(d.getMonth() + 1);
+    (G[k] = G[k] || { k, an: d.getFullYear(), luna: d.getMonth(), i: ix(d), R: [], b: 0 }).R.push(r); G[k].b += +r.file_size || 0; tot += +r.file_size || 0; });
+  const L = Object.values(G).sort((a, b) => a.i - b.i), out = []; let rest = tot;
+  L.forEach(g => { if(azi - g.i >= PV_ARH_LUNI){ g.motiv = "mai veche de " + PV_ARH_LUNI + " luni"; out.push(g); rest -= g.b; } });
+  if(tot >= PV_ARH_MB * 1048576) L.forEach(g => { if(!g.motiv && g.i < azi && rest > PV_ARH_TINTA * 1048576){ g.motiv = "PV-urile au trecut de " + PV_ARH_MB + " MB"; out.push(g); rest -= g.b; } });
+  return { luni: out, tot, toate: L };
+}
+async function pvArhRad(alege){
+  if(!window.showDirectoryPicker) return null;
+  let h = null; try{ const d = await ARH_DB(); h = await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("pv-rad"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){}
+  if(h && !alege){ let p = await h.queryPermission({ mode: "readwrite" }); if(p !== "granted") p = await h.requestPermission({ mode: "readwrite" }); if(p === "granted") return h; }
+  if(!alege && !confirm("Alege O SINGURĂ DATĂ folderul arhivei de PV-uri, de pe PC, sincronizat cu Google Drive\n(„3. PV_DEP HUNEDOARA”, contul euroecologic.hunedoara).\n\nAcolo se fac singure folderele: „2026” → „12. DECEMBRIE - PV”.")) return null;
+  try{ h = await showDirectoryPicker({ id: "ee-pv-arhiva", mode: "readwrite" }); }catch(e){ return null; }
+  const d = await ARH_DB(); await new Promise(ok => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(h, "pv-rad"); t.oncomplete = ok; t.onerror = ok; });
+  toast("Folderul arhivei de PV-uri: " + h.name); return h;
+}
+async function pvArhDeschide(){
+  document.getElementById("mod-pvarh")?.remove();
+  const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-pvarh";
+  w.innerHTML = `<div class="box" style="max-width:760px"><h3 class="lux-cap cap-mut">🗄 Arhivare procese verbale în Drive</h3><div id="pvarh-b"><p class="muted">Calculez ce e de arhivat…</p></div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><div style="flex:0"><button class="btn sec" onclick="pvArhRad(true).then(()=>pvArhDeschide())">📁 Folderul arhivei…</button></div>
+    <div style="flex:0"><button class="btn" id="pvarh-go" disabled onclick="pvArhiveaza()">🗄 Arhivează acum</button></div><div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div></div></div>`;
+  document.body.appendChild(w); if(typeof feFereastra === "function") feFereastra(w);
+  let S; try{ S = await pvArhDeFacut(); }catch(e){ $("pvarh-b").innerHTML = '<p style="color:var(--red)">Nu pot calcula: ' + esc(e.message || e) + "</p>"; return; }
+  PVARH = S;
+  const h = await (async () => { try{ const d = await ARH_DB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("pv-rad"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } })();
+  $("pvarh-b").innerHTML = `<p style="margin:0 0 8px">PV-urile din bază: <b>${lagMb(S.tot)}</b> (prag ${PV_ARH_MB} MB sau ${PV_ARH_LUNI} luni). Folderul arhivei: ${h ? "<b>" + esc(h.name) + "</b>" : '<span style="color:var(--red)">neales — îl alegi la primul „Arhivează” („3. PV_DEP HUNEDOARA”)</span>'}</p>` +
+    `<table class="tbl" style="width:100%"><thead><tr><th>Luna</th><th>PV-uri</th><th>Mărime</th><th>Se arhivează?</th></tr></thead><tbody>` +
+    (S.toate.length ? S.toate.map(g => `<tr><td>${zi2(g.luna + 1)}. ${LAG_LUNI_MARI[g.luna]} ${g.an}</td><td>${g.R.length}</td><td>${lagMb(g.b)}</td><td>${g.motiv ? '<b style="color:#b42318">DA</b> — ' + esc(g.motiv) : '<span class="muted">nu încă</span>'}</td></tr>`).join("") : '<tr><td colspan="4" class="muted">Niciun PV nearhivat.</td></tr>') + "</tbody></table>" +
+    `<p class="muted" style="margin:8px 0 0">La „Arhivează”: PV-urile se scriu în „AAAA / LL. LUNA - PV” (ex. „2026 / 12. DECEMBRIE - PV”), cu numele de la „Descarcă”, plus PV_AAAA-LL_LISTA.xlsx. Fiecare fișier se verifică pe disc și abia apoi se șterge din bază. Rândul rămâne în „Procese verbale”, cu „🗄 în Drive” — se deschide de acolo.</p>`;
+  $("pvarh-go").disabled = !S.luni.length; if(!S.luni.length) $("pvarh-go").title = "Nu e nimic de arhivat acum";
+}
+async function pvArhiveaza(){
+  const S = PVARH; if(!S || !S.luni.length) return;
+  if(!window.showDirectoryPicker){ toast("Arhivarea merge doar în Chrome / Edge pe calculator", true); return; }
+  const rad = await pvArhRad(false); if(!rad) return;
+  const nF = S.luni.reduce((t, g) => t + g.R.length, 0), mb = S.luni.reduce((t, g) => t + g.b, 0);
+  if(!confirm(`Arhivez ${S.luni.length === 1 ? "luna" : S.luni.length + " luni"} ${S.luni.map(g => zi2(g.luna + 1) + "." + g.an).join(", ")} — ${nF} PV-uri, ${lagMb(mb)} — în folderul „${rad.name}”?\n\nPV-urile se scriu pe PC, se verifică, apoi se ȘTERG din bază (rândurile rămân, se deschid din Drive).`)) return;
+  const b = $("pvarh-b"), go = $("pvarh-go"); if(go) go.disabled = true; let ok = 0; const err = [];
+  const pas = t => { if(b) b.innerHTML = "<p><b>" + esc(t) + '</b></p><p class="muted">Nu închide fereastra până nu termină.</p>'; };
+  for(const g of S.luni){
+    const fol = zi2(g.luna + 1) + ". " + LAG_LUNI_MARI[g.luna] + " - PV";
+    let dir; try{ dir = await (await rad.getDirectoryHandle(String(g.an), { create: true })).getDirectoryHandle(fol, { create: true }); }catch(e){ err.push(g.an + "/" + fol + ": " + (e.message || e)); continue; }
+    for(const r of g.R){
+      pas(`${g.an} / ${fol} — ${ok + 1} / ${nF}: ${r.client_name || ""}`);
+      try{
+        const ext = (/\.(pdf|jpe?g|png)$/i.exec(r.storage_path || "") || [, "pdf"])[1].toLowerCase().replace("jpeg", "jpg");
+        const { data, error } = await db.storage.from("pv-documents").download(r.storage_path); if(error || !data) throw new Error("nu pot descărca " + r.storage_path);
+        let nume = pvNumeFis(r, ext);
+        for(let n = 2; ; n++){   // același nume deja în folder, dar alt fișier → „(2)”, „(3)” …
+          let ex = null; try{ ex = await (await dir.getFileHandle(nume)).getFile(); }catch(e){ ex = null; }
+          if(!ex || ex.size === data.size) break; nume = pvNumeFis(r, ext).replace(/\.(\w+)$/, " (" + n + ").$1"); }
+        const fh = await dir.getFileHandle(nume, { create: true }), wr = await fh.createWritable(); await wr.write(data); await wr.close();
+        if((await fh.getFile()).size !== data.size) throw new Error("fișierul " + nume + " nu s-a scris întreg");
+        const { error: e1 } = await db.storage.from("pv-documents").remove([r.storage_path]); if(e1) throw e1;
+        const { error: e2 } = await db.from("pv_records").update({ arhivat_la: new Date().toISOString(), arhiva_cale: rad.name + "/" + g.an + "/" + fol, arhiva_nume: nume, storage_path: null,
+          downloaded_at: r.downloaded_at || new Date().toISOString() }).eq("id", r.id); if(e2) throw e2;
+        ok++;
+      }catch(e){ err.push((r.client_name || "#" + r.id) + ": " + (e.message || e)); }
+    }
+    try{   // lista lunii (toate PV-urile lunii, și cele arhivate înainte)
+      const de = new Date(g.an, g.luna, 1), pana = new Date(g.an, g.luna + 1, 1);
+      const { data: T } = await db.from("pv_records").select("*").gte("created_at", de.toISOString()).lt("created_at", pana.toISOString()).order("created_at");
+      const rows = (T || []).filter(r => !pvEsteCerere(r)).map(r => ({ DATA: dRO(new Date(r.created_at)), "NR PV": r.primit ? "PRIMIT " + r.primit : pvNumar(r.pv_number), TIP: PV_TIPURI[r.process_type] || r.process_type || "",
+        CLIENT: r.client_name || "", JUDET: r.county || "", LOCATIE: r.location || "", SOFER: r.driver_name || "", MASINA: r.car_number || "", SERII: r.serii || "", COMANDA: r.miscare_id || "",
+        FISIER: r.arhiva_nume || "", ARHIVAT: r.arhivat_la ? "DA" : "NU" }));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "PV");
+      const fh = await dir.getFileHandle("PV_" + g.k + "_LISTA.xlsx", { create: true }), wr = await fh.createWritable(); await wr.write(new Blob([XLSX.write(wb, { type: "array", bookType: "xlsx" })])); await wr.close();
+    }catch(e){ err.push("Excel " + fol + ": " + (e.message || e)); }
+  }
+  if(b) b.innerHTML = `<p><b>✓ Arhivate: ${ok} din ${nF} PV-uri</b> în „${esc(rad.name)}”.</p>` + (err.length ? '<p style="color:var(--red)">Probleme (PV-urile astea au rămas în bază, se pot arhiva din nou):<br>' + err.map(esc).join("<br>") + "</p>" : "");
+  toast("Arhivare PV: " + ok + " din " + nF + (err.length ? " — " + err.length + " probleme" : ""), !!err.length);
+  if($("pv-tbl") && $("pv-tbl").innerHTML) loadPV();
+}
+
+// ---- PV primit de la alt depozit / din exterior ----
+async function pvPrimit(miscareId){
+  let m = MISC.find(x => x.id === miscareId);
+  if(!m){ const { data } = await db.from("miscari").select("*").eq("id", miscareId).maybeSingle(); m = data; }
+  if(!m){ toast("Nu găsesc comanda #" + miscareId, true); return; }
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/pdf,image/jpeg,image/png";
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if(!f) return;
+    const ext = /pdf/i.test(f.type) || /\.pdf$/i.test(f.name) ? "pdf" : /png/i.test(f.type) ? "png" : "jpg";
+    const dep = String(m.depozit || "").trim().toUpperCase(), de = dep && dep !== String(depPrincipal() || "").toUpperCase() ? dep : "EXTERIOR";
+    const r = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)), driver_id: null, driver_name: "PV primit · " + de,
+      depot_name: m.depozit || null, client_name: m.client || "", location: [m.loc, m.sat, m.jud ? "Jud. " + m.jud : ""].filter(Boolean).join(", "), county: m.jud || null,
+      process_type: PV_TIP_DIN(m.tip_miscare), pv_number: null, car_number: null, created_at: (m.data || today()) + "T12:00:00", file_size: f.size,
+      storage_path: "primite/" + m.id + "_" + Date.now() + "." + ext, downloaded_at: new Date().toISOString(), miscare_id: m.id, primit: de };
+    if(!confirm(`Urc PV-ul primit pentru comanda #${m.id} — ${m.tip_miscare} ${fmtD(m.data)} · ${m.client || ""}?\n\nFișier: ${f.name} (${pvMarime(f.size)})\nNume în arhivă: ${pvNumeFis(r, ext)}\n\nComanda primește PV = V.`)) return;
+    try{
+      const { error: e1 } = await db.storage.from("pv-documents").upload(r.storage_path, f, { contentType: f.type || (ext === "pdf" ? "application/pdf" : "image/" + ext), upsert: false }); if(e1) throw e1;
+      const { error: e2 } = await db.from("pv_records").insert(r); if(e2){ await db.storage.from("pv-documents").remove([r.storage_path]); throw e2; }
+      if(!["V", "W"].includes(m.pv || "-")){ const { error: e3 } = await db.from("miscari").update({ pv: "V" }).eq("id", m.id); if(e3) throw e3;
+        [MISC, typeof CMA !== "undefined" ? CMA : null, typeof R_MIS !== "undefined" ? R_MIS : null].forEach(L => (L || []).forEach(x => { if(x.id === m.id) x.pv = "V"; })); }
+      toast("✓ PV primit urcat pe comanda #" + m.id + " — se deschide cu 📄 și se arhivează în Drive cu celelalte");
+      if(typeof renderMiscari === "function" && $("m-kpi")) renderMiscari();
+      if($("pv-tbl") && $("pv-tbl").innerHTML) loadPV();
+    }catch(e){ toast("PV-ul NU s-a urcat: " + (e.message || e), true); }
+  };
+  inp.click();
+}
+
 
 function exportPV(){
   if(!PV.length){ toast("Nu e nimic de exportat", true); return; }
