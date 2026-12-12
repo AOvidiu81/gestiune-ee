@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.70</span>
+  <span class="ver">v11.71</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -15797,7 +15797,7 @@ async function pvDescarca(id){
   const parti = String(r.location || "").split(",").map(x => x.trim()).filter(Boolean), pj = parti.find(x => /^jud(et)?\b\.?/i.test(faraDiac(x)));
   const jud = (r.county || (pj ? pj.replace(/^jud(et|eț)?\.?\s*/i, "") : "")).trim().toUpperCase(), rest = parti.filter(x => x !== pj).join(", ");
   const loc = curat([rest && "Loc. " + rest, jud && "Jud. " + jud].filter(Boolean).join(", ")).slice(0, 110);
-  const nume = [pvPrefix(r.pv_number), curat(r.client_name) || "CLIENT", loc, dRO(new Date(r.created_at))]   // v7.19 (cerut de Ovidiu, 28.10): fără numărul PV în numele fișierului
+  const nume = pvCerereNume(r, "pdf") || [pvPrefix(r.pv_number), curat(r.client_name) || "CLIENT", loc, dRO(new Date(r.created_at))]   // v7.19 (cerut de Ovidiu, 28.10): fără numărul PV în numele fișierului
     .filter(Boolean).join(" - ") + ".pdf";
   const url = URL.createObjectURL(data);
   const a = document.createElement("a"); a.href = url; a.download = nume;
@@ -15860,7 +15860,23 @@ let PVARH = null;
 const pvCurat = t => String(t || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
 const PV_TIP_DIN = t => /^(AMPLASARE|SUPLIMENTARE|EVENIMENT-A|SPONSORIZARE-A|PRELUARE)$/.test(t || "") ? "AMPLASARE" : /^(RIDICARE|REDUCERE|EVENIMENT-R|SPONSORIZARE-R|PREDARE)$/.test(t || "") ? "RIDICARE" : /^(SERVISARE|VANZARE)$/.test(t || "") ? t : "AMPLASARE";
 // numele fișierului (același ca la „Descarcă”): „PVR - CLIENT - Loc. …, Jud. HD - 10.12.2026.pdf”; PV primit: „PVR PRIMIT ARAD - …”
+// v11.71 (cerut de Ovidiu, 12.12): cererile din telefon se salvează ca în arhiva lui de concedii:
+// „C. CONCEDIU - ROSU ADRIAN - 1 ZILE - 15.12.2026-15.12.2026” (zile lucrătoare, fără weekend și sărbători)
+function pvCerereNume(r, ext){
+  const t = String(r.process_type || ""); if(!/^CERERE/i.test(t)) return "";
+  const cur = x => String(x || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+  const nm = cur(r.client_name || r.driver_name).toUpperCase() || "ANGAJAT";
+  const per = pvCoPer(r.location), dm = d => d.split("-").reverse().join(".");
+  const perT = per ? dm(per[0]) + "-" + dm(per[1]) : cur(r.location).replace(/\s*[–—]\s*/g, "-");
+  let n;
+  if(/CONCEDIU/i.test(t)) n = ["C. CONCEDIU", nm, per ? crrZileLucr(per[0], per[1]).length + " ZILE" : "", perT];
+  else if(/INVOIRE/i.test(t)) n = ["C. INVOIRE", nm, perT];
+  else if(/DEMISIE/i.test(t)) n = ["DEMISIE", nm, perT];
+  else n = [cur(t), nm, perT];
+  return n.filter(Boolean).join(" - ") + "." + (ext || "pdf");
+}
 function pvNumeFis(r, ext){
+  const cer = pvCerereNume(r, ext); if(cer) return cer;
   const parti = String(r.location || "").split(",").map(x => x.trim()).filter(Boolean), pj = parti.find(x => /^jud(et)?\b\.?/i.test(faraDiac(x)));
   const jud = (r.county || (pj ? pj.replace(/^jud(et|eț)?\.?\s*/i, "") : "")).trim().toUpperCase(), rest = parti.filter(x => x !== pj).join(", ");
   const loc = pvCurat([rest && "Loc. " + rest, jud && "Jud. " + jud].filter(Boolean).join(", ")).slice(0, 110);
