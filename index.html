@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.71</span>
+  <span class="ver">v11.72</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -1600,7 +1600,7 @@ function numeFisScurt(n, max){
       <div style="flex:0;min-width:170px"><label>Șofer</label><select id="lag-sof" onchange="lagRender()"><option value="">toți</option></select></div>
       <div style="flex:0;min-width:150px"><label>Contract</label><select id="lag-ctr" onchange="lagRender()"><option value="">toate</option></select></div>
       <div style="flex:0"><button class="btn sec" onclick="lagLoad()">↻ Reîncarcă</button></div>
-      <div style="flex:0"><button class="btn sec" onclick="lagArhDeschide()" title="Mută fișele și pozele vechi în folderul de pe PC sincronizat cu Google Drive">🗄 Arhivare</button></div>
+      <div style="flex:0"><button class="arh-drv" onclick="lagArhDeschide()" title="Mută fișele și pozele în „3. Lipsa acces Locatii” de pe G: (sincronizat cu Google Drive) și le scoate din bază — textul rămâne"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>Arhivare în Drive</button></div>
     </div>
     <p class="muted" style="margin:8px 0 0">Dovezile trimise de șoferi din aplicația de rută la „Lipsă acces” (poze + date + GPS). 📄 deschide fișa PDF (pe GPS apeși → Google Maps), 🖼 arată pozele (P1 = poza din fișă, P2–P5 în plus). Fișierele stau 6 luni în bază (în luna a 7-a se arhivează luna 1) sau până trec de 200 MB; 🗄 Arhivare le mută în folderul de pe PC sincronizat cu Drive (+ Excel-ul lunii) și le șterge din bază — textul rămâne.</p>
   </div>
@@ -1792,6 +1792,7 @@ function numeFisScurt(n, max){
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="loadPV()">Reîncarcă</button></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="exportPV()">Export Excel</button></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" style="color:#e57373" onclick="pvStergeDescarcate()" title="Șterge din bază toate PV-urile din listă care au fost deja descărcate">Șterge descărcatele</button></div>
+      <div style="flex:0" id="pv-arh-w"><label>&nbsp;</label><button class="arh-drv" onclick="pvArhDeschide()" title="Mută PV-urile în „2. Procese Verbale” de pe G: (sincronizat cu Google Drive) și le scoate din bază — rândurile rămân și se deschid din Drive"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>Arhivare în Drive</button></div>
     </div>
     <div class="ver-banda" id="pv-ver" style="display:none;margin-top:10px;padding:12px;border-radius:10px"></div>
     <div class="tw" style="margin-top:10px"><table id="pv-tbl"></table></div>
@@ -3446,17 +3447,16 @@ async function lagArhRad(alege){
 async function lagArhDeschide(){
   document.getElementById("mod-laarh")?.remove();
   const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-laarh";
-  w.innerHTML = `<div class="box" style="max-width:760px"><h3 class="lux-cap cap-mut">🗄 Arhivare Lipsă acces</h3><div id="laarh-b"><p class="muted">Calculez ce e de arhivat…</p></div>
-    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><div style="flex:0"><button class="btn sec" onclick="lagArhRad(true).then(()=>lagArhDeschide())">📁 Folderul arhivei…</button></div>
-    <div style="flex:0"><button class="btn" id="laarh-go" disabled onclick="lagArhiveaza()">🗄 Arhivează acum</button></div><div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div></div></div>`;
+  w.innerHTML = `<div class="box" style="max-width:800px"><h3 class="lux-cap cap-mut">🗄 Arhivare Lipsă acces în Drive</h3><div id="laarh-b"><p class="muted">Calculez ce e de arhivat…</p></div>
+    <div class="row" style="justify-content:flex-end;align-items:center;gap:8px;margin-top:12px"><div style="flex:0"><button class="btn sec" onclick="lagArhRad(true).then(()=>lagArhDeschide())">📁 Folderul arhivei…</button></div>
+    <div style="flex:0"><button class="arh-drv plin" id="laarh-go" disabled onclick="lagArhiveaza()">${ARH_SVG}Bifează ce arhivezi</button></div><div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div></div></div>`;
   document.body.appendChild(w); if(typeof feFereastra === "function") feFereastra(w);
   let S; try{ S = await lagArhDeFacut(); }catch(e){ $("laarh-b").innerHTML = '<p style="color:var(--red)">Nu pot calcula: ' + esc(e.message || e) + "</p>"; return; }
-  LAG.arh = S; const nf = g => g.R.length, h = await (async () => { try{ const d = await ARH_DB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("la-rad-sync"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } })();
-  $("laarh-b").innerHTML = `<p style="margin:0 0 8px">Fișierele Lipsă acces din bază: <b>${lagMb(S.tot)}</b> (prag ${LAG_ARH_MB} MB). Folderul arhivei: ${h ? "<b>" + esc(h.name) + "</b>" : '<span style="color:var(--red)">neales — îl alegi la primul „Arhivează”</span>'}</p>` +
-    `<table class="tbl" style="width:100%"><thead><tr><th>Luna</th><th>Fișe</th><th>Mărime</th><th>Se arhivează?</th></tr></thead><tbody>` +
-    (S.toate.length ? S.toate.map(g => `<tr><td>${zi2(g.luna + 1)}. ${LAG_LUNI_MARI[g.luna]} ${g.an}</td><td>${nf(g)}</td><td>${lagMb(g.b)}</td><td>${g.motiv ? '<b style="color:#b42318">DA</b> — ' + esc(g.motiv) : '<span class="muted">nu încă</span>'}</td></tr>`).join("") : '<tr><td colspan="4" class="muted">Nicio fișă nearhivată.</td></tr>') + "</tbody></table>" +
-    `<p class="muted" style="margin:8px 0 0">La „Arhivează”: fișierele se scriu în „2026 / 01. IANUARIE - LA” (anul și luna lor), cu numele LA_CLIENT_…_FISA.pdf / _P1.jpg…, plus LA_AAAA-LL_LISTA.xlsx. Fiecare fișier se verifică pe disc și abia apoi se șterge din bază. Textul fișelor rămâne în GestiuneEE („în Drive”).</p>`;
-  $("laarh-go").disabled = !S.luni.length; if(!S.luni.length) $("laarh-go").title = "Nu e nimic de arhivat acum";
+  LAG.arh = S; const h = await arhHandle("la-rad-sync");
+  $("laarh-b").innerHTML = `<p style="margin:0 0 8px">Fișierele Lipsă acces din bază: <b>${lagMb(S.tot)}</b> (la termen: după ${LAG_ARH_LUNI} luni sau peste ${LAG_ARH_MB} MB — atunci apar și în „De urmărit”). Folderul arhivei: ${h ? "<b>" + esc(h.name) + "</b>" : '<span style="color:var(--red)">neales — îl alegi la primul „Arhivează” („3. Lipsa acces Locatii” din G:\\My Drive\\EuroEcologic SYNC)</span>'}</p>` +
+    arhTabelLuni(S.toate, "laarh", "Fișe") +
+    `<div class="arh-info"><b>Ce se întâmplă la „Arhivează”:</b> fișa PDF și pozele se scriu pe G: în „3. Lipsa acces Locatii / AAAA / LL. LUNA - LA”, plus lista lunii în Excel → Google Drive le urcă singur. Fiecare fișier se verifică pe disc și <b>abia apoi se șterge singur din aplicație</b>. Textul fișei rămâne aici, cu „în Drive”. Nu mai ai nimic de șters de mână.</div>`;
+  arhBife("laarh");
 }
 // v9.82 (cerut de Ovidiu, 21.11): arhivare INDIVIDUALĂ — o singură fișă, cu aceeași rutină ca butonul de sus (scrie pe PC, verifică, șterge din bază, Excel-ul lunii)
 async function lagArhUnu(id){
@@ -3464,7 +3464,7 @@ async function lagArhUnu(id){
   return lagArhiveaza({ unu: r, luni: [{ k: d.getFullYear() + "-" + zi2(d.getMonth() + 1), an: d.getFullYear(), luna: d.getMonth(), R: [r], b: 0 }] });
 }
 async function lagArhiveaza(S0){
-  const S = S0 || LAG.arh; if(!S || !S.luni.length) return;
+  const S = S0 || { luni: arhAlese("laarh", LAG.arh) }; if(!S.luni.length){ toast("Bifează cel puțin o lună", true); return; }
   if(!window.showDirectoryPicker){ toast("Arhivarea merge doar în Chrome / Edge pe calculator", true); return; }
   const rad = await lagArhRad(false); if(!rad) return;
   const nF = S.luni.reduce((t, g) => t + g.R.length, 0), mb = S.luni.reduce((t, g) => t + g.b, 0);
@@ -15700,6 +15700,7 @@ async function loadPV(){
   if(tok !== PV_TOK) return;
   if(error){ toast(error.message, true); return; }
   const cereri = PV_MOD === "cereri";
+  if($("pv-arh-w")) $("pv-arh-w").style.display = cereri ? "none" : "";   // v11.72: cererile nu se arhivează de aici
   const PVL = (data || []).filter(r => pvEsteCerere(r) === cereri);
   PV = PVL;
   PV_CO = {}; if(cereri){ try{ await pvCoPregateste(); }catch(e){ console.warn("CO din cereri:", e); PV_CO = {}; } }   // v8.70
@@ -15737,7 +15738,7 @@ async function loadPV(){
         `<td style="text-align:right">${pvMarime(r.file_size)}</td>` +
         `<td>${r.arhivat_la ? '<span style="color:var(--t-ok)" title="' + esc((r.arhiva_cale || "") + " / " + (r.arhiva_nume || "")) + '">🗄 în Drive ' + dRO(new Date(r.arhivat_la)) + "</span>" : r.downloaded_at ? '<span style="color:var(--t-ok)">✔ ' + dRO(new Date(r.downloaded_at)) + '</span>' : '<span class="muted">nu</span>'}</td>` +
         (cereri ? "" : `<td>${!r.downloaded_at ? '<span class="muted" title="Apare după ce descarci PV-ul">—</span>' : PVM[r.id] ? flagBtn(PVM[r.id], "pv") : '<span class="muted" title="PV fără comandă legată">fără comandă</span>'}</td>`) +
-        `<td class="actions">${r.arhivat_la ? `<button class="btn sm sec" onclick="pvDeschideRand('${esc(r.id)}')" title="Arhivat în Drive: ${esc(r.arhiva_cale || "")} — se deschide în Google Drive (contul ${esc(LAG_DRIVE_CONT)})">În Drive ↗</button>` : ""}${r.storage_path ? `<button class="btn sm sec" onclick="pvDeschide('${esc(r.storage_path)}')">Deschide</button> <button class="btn sm" onclick="pvDescarca('${esc(r.id)}')">Descarcă</button>${r.downloaded_at ? ` <button class="btn sm sec" style="color:#e57373" onclick="pvSterge('${esc(r.id)}')">Șterge</button>` : ""}` : ""}</td></tr>`;
+        `<td class="actions">${r.arhivat_la ? `<button class="btn sm sec" onclick="pvDeschideRand('${esc(r.id)}')" title="Arhivat în Drive: ${esc(r.arhiva_cale || "")} — se deschide în Google Drive (contul ${esc(LAG_DRIVE_CONT)})">În Drive ↗</button>` : ""}${r.storage_path ? `<button class="btn sm sec" onclick="pvDeschide('${esc(r.storage_path)}')">Deschide</button> <button class="btn sm" onclick="pvDescarca('${esc(r.id)}')">Descarcă</button>${cereri ? "" : ` <button class="arh-drv sm" onclick="pvArhUnu('${esc(r.id)}')" title="Arhivează doar acest PV în Drive (luna lui) — se scrie pe G:, se verifică, apoi se șterge singur din bază">${ARH_SVG}Arhivează</button>`}${r.downloaded_at ? ` <button class="btn sm sec" style="color:#e57373" onclick="pvSterge('${esc(r.id)}')">Șterge</button>` : ""}` : ""}</td></tr>`;
     }).join("") + "</tbody>";
   verBandaPv();
 }
@@ -15855,6 +15856,41 @@ async function pvDinComanda(miscareId){
 //   cu numele de la „Descarcă” + lista lunii (Excel); fiecare fișier se verifică pe disc, apoi se șterge din bază. Rândul rămâne (arhivat_la, arhiva_cale, arhiva_nume).
 // • „📄 PV” de oriunde: din bază dacă e acolo, altfel în Google Drive (contul depozitului), căutat după numele fișierului.
 // • „📥 PV primit”: PV-ul primit de la alt depozit (PDF / poză) se urcă pe comandă, cu nume standard, PV = V; se arhivează la fel.
+// v11.72 (cerut de Ovidiu, 13.12): butoane „Arhivare în Drive” peste tot unde e arhivare (PV, Lipsă acces, Reparații auto),
+// cu lunile / facturile alese de mână (bifă), nu doar cele ajunse la termen; același aspect peste tot (verde = Drive)
+const ARH_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
+(() => { const st = document.createElement("style"); st.textContent = `
+.arh-drv{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;border:1.5px solid #8FCFA9;background:#F1FAF4;color:#1B7A43;font-family:inherit;font-weight:600;font-size:13px;line-height:1.2;cursor:pointer;white-space:nowrap;transition:all .15s;vertical-align:middle}
+.arh-drv:hover{background:#1B7A43;color:#fff;border-color:#1B7A43;box-shadow:0 2px 8px rgba(27,122,67,.3)}
+.arh-drv svg{flex:0 0 auto}
+.arh-drv.plin{background:#1B7A43;color:#fff;border-color:#1B7A43}.arh-drv.plin:hover{background:#145c33;border-color:#145c33}
+.arh-drv:disabled,.arh-drv:disabled:hover{opacity:.5;cursor:not-allowed;box-shadow:none;background:#F1FAF4;color:#1B7A43;border-color:#8FCFA9}
+.arh-drv.sm{padding:3px 10px;border-radius:999px;font-size:12px;gap:5px}.arh-drv.sm svg{width:13px;height:13px}
+.arh-tbl th,.arh-tbl td{vertical-align:middle}.arh-tbl input[type=checkbox]{width:17px;height:17px;accent-color:#1B7A43;cursor:pointer;margin:0}
+.arh-tbl tbody tr{cursor:pointer}.arh-tbl tr.arh-on td{background:#F1FAF4}
+.arh-info{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#F1FAF4;border:1px solid #CFE9D9;font-size:12.5px;line-height:1.55}
+:root[data-tema="inchis"] .arh-drv{background:transparent;color:#7fd6a3;border-color:#2f6b49}
+:root[data-tema="inchis"] .arh-drv:hover,:root[data-tema="inchis"] .arh-drv.plin{background:#1B7A43;color:#fff;border-color:#1B7A43}
+:root[data-tema="inchis"] .arh-drv:disabled{background:transparent;color:#7fd6a3;border-color:#2f6b49}
+:root[data-tema="inchis"] .arh-tbl tr.arh-on td{background:#16352a}
+:root[data-tema="inchis"] .arh-info{background:#16352a;border-color:#2f6b49}`; document.head.appendChild(st); })();
+// clic pe rând = bifă (nu și pe bifa însăși)
+function arhRandClic(ev, tr){ if(ev.target.tagName === "INPUT") return; const c = tr.querySelector("input[type=checkbox]"); if(c){ c.checked = !c.checked; c.dispatchEvent(new Event("change")); } }
+// tabelul de luni cu bife — comun pentru PV și Lipsă acces (bifate = cele ajunse la termen)
+function arhTabelLuni(toate, pref, unit){
+  if(!toate.length) return '<p class="muted" style="margin:6px 0">Nimic nearhivat — totul e deja în Drive.</p>';
+  const ixAzi = new Date().getFullYear() * 12 + new Date().getMonth();
+  return `<table class="tbl arh-tbl" style="width:100%"><thead><tr><th style="width:34px"><input type="checkbox" title="Bifează / debifează tot" onchange="document.querySelectorAll('.${pref}-cb').forEach(c=>c.checked=this.checked);arhBife('${pref}')"></th><th>Luna</th><th style="text-align:right">${unit}</th><th style="text-align:right">Mărime</th><th>Stare</th></tr></thead><tbody>` +
+    toate.map(g => `<tr class="${g.motiv ? "arh-on" : ""}" onclick="arhRandClic(event,this)"><td><input type="checkbox" class="${pref}-cb" data-k="${g.k}"${g.motiv ? " checked" : ""} onchange="arhBife('${pref}')"></td><td><b>${zi2(g.luna + 1)}. ${LAG_LUNI_MARI[g.luna]} ${g.an}</b></td><td style="text-align:right">${g.R.length}</td><td style="text-align:right">${lagMb(g.b)}</td><td>${g.motiv ? '<b style="color:#b42318">la termen</b> — ' + esc(g.motiv) : g.i === ixAzi ? '<span class="muted">luna curentă — doar dacă o bifezi</span>' : '<span class="muted">nu e la termen — o poți bifa</span>'}</td></tr>`).join("") + "</tbody></table>";
+}
+function arhAlese(pref, S){ const k = new Set([...document.querySelectorAll("." + pref + "-cb:checked")].map(c => c.dataset.k)); return ((S && S.toate) || []).filter(g => k.has(g.k)); }
+function arhBife(pref){
+  const S = pref === "pvarh" ? PVARH : LAG.arh, L = arhAlese(pref, S), go = $(pref + "-go"); if(!go) return;
+  document.querySelectorAll("." + pref + "-cb").forEach(c => c.closest("tr").classList.toggle("arh-on", c.checked));
+  const n = L.reduce((t, g) => t + g.R.length, 0), b = L.reduce((t, g) => t + g.b, 0);
+  go.disabled = !L.length; go.innerHTML = ARH_SVG + (L.length ? "Arhivează " + (L.length === 1 ? "1 lună" : L.length + " luni") + " · " + n + (pref === "pvarh" ? " PV-uri" : n === 1 ? " fișă" : " fișe") + " · " + lagMb(b) : "Bifează ce arhivezi");
+}
+const arhHandle = async cheie => { try{ const d = await ARH_DB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get(cheie); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } };
 const PV_ARH_LUNI = 6, PV_ARH_MB = 300, PV_ARH_TINTA = 250;
 let PVARH = null;
 const pvCurat = t => String(t || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
@@ -15918,25 +15954,29 @@ async function pvArhRad(alege){
 async function pvArhDeschide(){
   document.getElementById("mod-pvarh")?.remove();
   const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-pvarh";
-  w.innerHTML = `<div class="box" style="max-width:760px"><h3 class="lux-cap cap-mut">🗄 Arhivare procese verbale în Drive</h3><div id="pvarh-b"><p class="muted">Calculez ce e de arhivat…</p></div>
-    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><div style="flex:0"><button class="btn sec" onclick="pvArhRad(true).then(()=>pvArhDeschide())">📁 Folderul arhivei…</button></div>
-    <div style="flex:0"><button class="btn" id="pvarh-go" disabled onclick="pvArhiveaza()">🗄 Arhivează acum</button></div><div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div></div></div>`;
+  w.innerHTML = `<div class="box" style="max-width:800px"><h3 class="lux-cap cap-mut">🗄 Arhivare procese verbale în Drive</h3><div id="pvarh-b"><p class="muted">Calculez ce e de arhivat…</p></div>
+    <div class="row" style="justify-content:flex-end;align-items:center;gap:8px;margin-top:12px"><div style="flex:0"><button class="btn sec" onclick="pvArhRad(true).then(()=>pvArhDeschide())">📁 Folderul arhivei…</button></div>
+    <div style="flex:0"><button class="arh-drv plin" id="pvarh-go" disabled onclick="pvArhiveaza()">${ARH_SVG}Bifează ce arhivezi</button></div><div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div></div></div>`;
   document.body.appendChild(w); if(typeof feFereastra === "function") feFereastra(w);
   let S; try{ S = await pvArhDeFacut(); }catch(e){ $("pvarh-b").innerHTML = '<p style="color:var(--red)">Nu pot calcula: ' + esc(e.message || e) + "</p>"; return; }
-  PVARH = S;
-  const h = await (async () => { try{ const d = await ARH_DB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get("pv-rad-sync"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } })();
-  $("pvarh-b").innerHTML = `<p style="margin:0 0 8px">PV-urile din bază: <b>${lagMb(S.tot)}</b> (prag ${PV_ARH_MB} MB sau ${PV_ARH_LUNI} luni). Folderul arhivei: ${h ? "<b>" + esc(h.name) + "</b>" : '<span style="color:var(--red)">neales — îl alegi la primul „Arhivează” („3. PV_DEP HUNEDOARA”)</span>'}</p>` +
-    `<table class="tbl" style="width:100%"><thead><tr><th>Luna</th><th>PV-uri</th><th>Mărime</th><th>Se arhivează?</th></tr></thead><tbody>` +
-    (S.toate.length ? S.toate.map(g => `<tr><td>${zi2(g.luna + 1)}. ${LAG_LUNI_MARI[g.luna]} ${g.an}</td><td>${g.R.length}</td><td>${lagMb(g.b)}</td><td>${g.motiv ? '<b style="color:#b42318">DA</b> — ' + esc(g.motiv) : '<span class="muted">nu încă</span>'}</td></tr>`).join("") : '<tr><td colspan="4" class="muted">Niciun PV nearhivat.</td></tr>') + "</tbody></table>" +
-    `<p class="muted" style="margin:8px 0 0">La „Arhivează”: PV-urile se scriu în „AAAA / LL. LUNA - PV” (ex. „2026 / 12. DECEMBRIE - PV”), cu numele de la „Descarcă”, plus PV_AAAA-LL_LISTA.xlsx. Fiecare fișier se verifică pe disc și abia apoi se șterge din bază. Rândul rămâne în „Procese verbale”, cu „🗄 în Drive” — se deschide de acolo.</p>`;
-  $("pvarh-go").disabled = !S.luni.length; if(!S.luni.length) $("pvarh-go").title = "Nu e nimic de arhivat acum";
+  PVARH = S; const h = await arhHandle("pv-rad-sync");
+  $("pvarh-b").innerHTML = `<p style="margin:0 0 8px">PV-urile din bază: <b>${lagMb(S.tot)}</b> (la termen: după ${PV_ARH_LUNI} luni sau peste ${PV_ARH_MB} MB — atunci apar și în „De urmărit”). Folderul arhivei: ${h ? "<b>" + esc(h.name) + "</b>" : '<span style="color:var(--red)">neales — îl alegi la primul „Arhivează” („2. Procese Verbale” din G:\\My Drive\\EuroEcologic SYNC)</span>'}</p>` +
+    arhTabelLuni(S.toate, "pvarh", "PV-uri") +
+    `<div class="arh-info"><b>Ce se întâmplă la „Arhivează”:</b> fiecare PV se scrie pe G: în „2. Procese Verbale / AAAA / LL. LUNA - PV” (cu numele de la „Descarcă”), plus lista lunii în Excel → Google Drive îl urcă singur. Fișierul se verifică pe disc și <b>abia apoi se șterge singur din aplicație</b> (din bază). Rândul rămâne în „Procese verbale”, cu „🗄 în Drive” și butonul „În Drive ↗”. Nu mai ai nimic de șters de mână.</div>`;
+  arhBife("pvarh");
 }
-async function pvArhiveaza(){
-  const S = PVARH; if(!S || !S.luni.length) return;
+// un singur PV, de pe rândul lui
+async function pvArhUnu(id){
+  const r = PV.find(x => String(x.id) === String(id)); if(!r || !r.storage_path || r.arhivat_la) return; const d = new Date(r.created_at);
+  return pvArhiveaza({ unu: r, luni: [{ k: d.getFullYear() + "-" + zi2(d.getMonth() + 1), an: d.getFullYear(), luna: d.getMonth(), R: [r], b: +r.file_size || 0 }] });
+}
+async function pvArhiveaza(S0){
+  const S = S0 || { luni: arhAlese("pvarh", PVARH) }; if(!S.luni.length){ toast("Bifează cel puțin o lună", true); return; }
   if(!window.showDirectoryPicker){ toast("Arhivarea merge doar în Chrome / Edge pe calculator", true); return; }
   const rad = await pvArhRad(false); if(!rad) return;
   const nF = S.luni.reduce((t, g) => t + g.R.length, 0), mb = S.luni.reduce((t, g) => t + g.b, 0);
-  if(!confirm(`Arhivez ${S.luni.length === 1 ? "luna" : S.luni.length + " luni"} ${S.luni.map(g => zi2(g.luna + 1) + "." + g.an).join(", ")} — ${nF} PV-uri, ${lagMb(mb)} — în folderul „${rad.name}”?\n\nPV-urile se scriu pe PC, se verifică, apoi se ȘTERG din bază (rândurile rămân, se deschid din Drive).`)) return;
+  if(S.unu ? !confirm(`Arhivez PV-ul ${S.unu.primit ? "PRIMIT" : pvNumar(S.unu.pv_number)} de la „${S.unu.client_name || ""}” în „${rad.name}” → „${S.luni[0].an} / ${zi2(S.luni[0].luna + 1)}. ${LAG_LUNI_MARI[S.luni[0].luna]} - PV”?\n\nSe scrie pe PC (sincronizat cu Drive), se verifică, apoi se ȘTERGE singur din bază. Rândul rămâne și se deschide din Drive.`) :
+     !confirm(`Arhivez ${S.luni.length === 1 ? "luna" : S.luni.length + " luni"} ${S.luni.map(g => zi2(g.luna + 1) + "." + g.an).join(", ")} — ${nF} PV-uri, ${lagMb(mb)} — în folderul „${rad.name}”?\n\nPV-urile se scriu pe PC, se verifică, apoi se ȘTERG din bază (rândurile rămân, se deschid din Drive).`)) return;
   const b = $("pvarh-b"), go = $("pvarh-go"); if(go) go.disabled = true; let ok = 0; const err = [];
   const pas = t => { if(b) b.innerHTML = "<p><b>" + esc(t) + '</b></p><p class="muted">Nu închide fereastra până nu termină.</p>'; };
   for(const g of S.luni){
@@ -20934,7 +20974,7 @@ function fltRepHtml(m){
       <span style="font-size:18px;font-weight:700;color:var(--g)">🔧 Intervenții</span>
       <span style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px"><span><span class="muted">Revizia următoare la</span> <b>${rv.urm_km != null ? kmf(rv.urm_km) + " km" : "—"}</b></span><b style="${st ? "color:" + st.c : ""}">${st ? esc(st.t) : "fără revizie trecută"}</b><span><span class="muted">Total ${an}</span> <b>${repLei(sum(LA))}</b></span><span><span class="muted">Intervenții ${an}</span> <b>${LA.length + RVF.length}</b></span>${E ? ` <b style="color:#D97706">— corectezi intervenția din ${fmtD(E.data)}</b>` : ""}</span>
       <span class="muted noprint" style="margin-left:auto;font-size:12px">clic = arată / ascunde intervențiile</span></summary><div style="margin-top:12px">
-    <div class="row" style="align-items:center;margin:0 0 8px"><div style="flex:1"></div><div style="flex:0;min-width:110px"><label>Anul</label><select onchange="FLT.repAn=this.value;fltDeseneaza()">${ani.map(a => `<option${a === an ? " selected" : ""}>${a}</option>`).join("")}</select></div></div>
+    <div class="row" style="align-items:flex-end;margin:0 0 8px"><div style="flex:1"></div><div style="flex:0" class="noprint"><button class="arh-drv" onclick="repArhDialog(${m.id})" title="Facturile acestei mașini → „4. Facturi Reparatii Auto” de pe G: (sincronizat cu Google Drive); datele rămân">${ARH_SVG}Arhivare în Drive</button></div><div style="flex:0;min-width:110px"><label>Anul</label><select onchange="FLT.repAn=this.value;fltDeseneaza()">${ani.map(a => `<option${a === an ? " selected" : ""}>${a}</option>`).join("")}</select></div></div>
     <div class="kpi"><div>Ultima revizie<b>${rv.ult_data ? fmtD(rv.ult_data) + " · " + kmf(rv.ult_km) + " km" : "—"}</b></div><div title="${esc(sursa)}">Km actuali<b>${kmf(rv.km_actual)}</b></div>
       <div>Următoarea revizie la<b>${rv.urm_km != null ? kmf(rv.urm_km) + " km" : "—"}</b></div><div${st && st.c !== "#2E8B3C" ? ' class="kpi-amb"' : ""}>Stare revizie<b style="${st ? "color:" + st.c : ""}">${st ? esc(st.t) : "fără revizie trecută"}</b></div></div>
     <div class="kpi" style="margin-top:8px"><div>Total ${an}<b>${repLei(sum(LA))}</b></div><div>Intervenții ${an}<b>${LA.length + RVF.length}</b></div>
@@ -21048,6 +21088,39 @@ function repNumeFis(r, m){
   const ext = (String(r.fisier || "").split(".").pop() || "pdf").toLowerCase();
   return [String(m.nr || "").replace(/\s+/g, ""), r.data, "FACT " + (r.nr_factura || "FARA NR"), r.service || "", (+r.valoare || 0).toFixed(2) + " lei"].filter(Boolean).join("_").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + "." + ext;
 }
+// v11.72: fereastra de arhivare a facturilor, cu bife (bifate = mai vechi de 6 luni); mid = doar o mașină
+let REPARH_MID = null;
+async function repArhDialog(mid){
+  REPARH_MID = mid || null; document.getElementById("mod-reparh")?.remove();
+  const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-reparh";
+  w.innerHTML = `<div class="box" style="max-width:860px"><h3 class="lux-cap cap-mut">🗄 Arhivare facturi reparații auto în Drive</h3><div id="reparh-b"><p class="muted">Caut facturile…</p></div>
+    <div class="row" style="justify-content:flex-end;align-items:center;gap:8px;margin-top:12px"><div style="flex:0"><button class="btn sec" onclick="repArhRad(true).then(()=>repArhDialog(REPARH_MID))">📁 Folderul arhivei…</button></div>
+    <div style="flex:0"><button class="arh-drv plin" id="reparh-go" disabled onclick="repArhAlese()">${ARH_SVG}Bifează ce arhivezi</button></div><div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div></div></div>`;
+  document.body.appendChild(w); if(typeof feFereastra === "function") feFereastra(w);
+  let q = db.from("reparatii").select("id,masina_id,data,service,nr_factura,valoare,fisier,fisier_marime").not("fisier", "is", null).is("arhivat_la", null).order("data");
+  if(mid) q = q.eq("masina_id", mid);
+  const [{ data: R, error }, { data: MS }] = await Promise.all([q, db.from("masini").select("id,nr")]);
+  if(error){ $("reparh-b").innerHTML = '<p style="color:var(--red)">Nu pot citi facturile: ' + esc(error.message) + "</p>"; return; }
+  const h = await arhHandle("rep-rad-sync"), azi = repLunaIx(today()), nr = id => ((MS || []).find(m => m.id === id) || {}).nr || "";
+  const L = R || [], tot = L.reduce((t, r) => t + (+r.fisier_marime || 0), 0);
+  $("reparh-b").innerHTML = `<p style="margin:0 0 8px">${mid ? "Mașina <b>" + esc(nr(mid)) + "</b> — " : ""}facturi cu fișier în aplicație: <b>${L.length}</b>${tot ? " · " + lagMb(tot) : ""} (la termen după ${REP_ARH_LUNI} luni — atunci apar și în „De urmărit”). Folderul arhivei: ${h ? "<b>" + esc(h.name) + "</b>" : '<span style="color:var(--red)">neales — îl alegi la primul „Arhivează” („4. Facturi Reparatii Auto” din G:\\My Drive\\EuroEcologic SYNC)</span>'}</p>` +
+    (L.length ? `<table class="tbl arh-tbl" style="width:100%"><thead><tr><th style="width:34px"><input type="checkbox" title="Bifează / debifează tot" onchange="document.querySelectorAll('.reparh-cb').forEach(c=>c.checked=this.checked);repArhBife()"></th><th>Vehicul</th><th>Data</th><th>Service</th><th>Nr. factură</th><th style="text-align:right">Valoare</th><th>Stare</th></tr></thead><tbody>` +
+      L.map(r => { const t = azi - repLunaIx(r.data) >= REP_ARH_LUNI; return `<tr class="${t ? "arh-on" : ""}" onclick="arhRandClic(event,this)"><td><input type="checkbox" class="reparh-cb" data-id="${r.id}" data-b="${+r.fisier_marime || 0}"${t ? " checked" : ""} onchange="repArhBife()"></td><td><b>${esc(nr(r.masina_id))}</b></td><td>${fmtD(r.data)}</td><td>${esc(r.service || "")}</td><td>${esc(r.nr_factura || "—")}</td><td style="text-align:right">${repLei(r.valoare)}</td><td>${t ? '<b style="color:#b42318">la termen</b>' : '<span class="muted">o poți bifa</span>'}</td></tr>`; }).join("") + "</tbody></table>"
+      : '<p class="muted" style="margin:6px 0">Nicio factură de arhivat — toate sunt deja în Drive.</p>') +
+    `<div class="arh-info"><b>Ce se întâmplă la „Arhivează”:</b> fișierul facturii se scrie pe G: în „4. Facturi Reparatii Auto / MAȘINA / MAȘINA - LL. LUNA AAAA” → Google Drive îl urcă singur. Se verifică pe disc și <b>abia apoi se șterge singur din aplicație</b>. Datele facturii (data, service, valoare, km) rămân, cu butonul „În Drive ↗”.</div>`;
+  repArhBife();
+}
+function repArhBife(){
+  const C = [...document.querySelectorAll(".reparh-cb")], A = C.filter(c => c.checked), go = $("reparh-go"); if(!go) return;
+  C.forEach(c => c.closest("tr").classList.toggle("arh-on", c.checked));
+  const b = A.reduce((t, c) => t + (+c.dataset.b || 0), 0);
+  go.disabled = !A.length; go.innerHTML = ARH_SVG + (A.length ? "Arhivează " + A.length + (A.length === 1 ? " factură" : " facturi") + (b ? " · " + lagMb(b) : "") : "Bifează ce arhivezi");
+}
+async function repArhAlese(){
+  const ids = [...document.querySelectorAll(".reparh-cb:checked")].map(c => +c.dataset.id); if(!ids.length) return;
+  await fltRepArhiveaza(ids); if(typeof loadAtentie === "function") loadAtentie();
+  if($("mod-reparh")) repArhDialog(REPARH_MID);
+}
 async function fltRepArhiveaza(ids){
   if(!window.showDirectoryPicker){ toast("Arhivarea merge doar în Chrome / Edge pe calculator", true); return; }
   let R; if(ids){ const { data } = await db.from("reparatii").select("*").in("id", ids); R = (data || []).filter(r => r.fisier && !r.arhivat_la); }
@@ -21079,7 +21152,8 @@ function fltRepDashHtml(){
   const rows = FLT.L.map(m => ({ m, R: L.filter(x => x.masina_id === m.id) })).filter(x => x.R.length || (x.m.status !== "INACTIV" && x.m.activ !== false));
   return `<div class="card"><div class="row" style="align-items:center;margin:0 0 8px"><h3 style="margin:0;color:var(--g);flex:1">🧾 Reparații și revizii — anul</h3>
       <div style="flex:0;min-width:110px"><select onchange="FLT.repAn=this.value;fltDash()">${ani.map(a => `<option${a === an ? " selected" : ""}>${a}</option>`).join("")}</select></div>
-      <div style="flex:0"><button class="btn sec" onclick="fltRepExport()">⬇ Export Excel</button></div></div>
+      <div style="flex:0"><button class="btn sec" onclick="fltRepExport()">⬇ Export Excel</button></div>
+      <div style="flex:0"><button class="arh-drv" onclick="repArhDialog()" title="Facturile (PDF / poze) → „4. Facturi Reparatii Auto” de pe G: (sincronizat cu Google Drive); datele rămân">${ARH_SVG}Arhivare în Drive</button></div></div>
     <div class="tw"><table><thead><tr><th>Vehicul</th><th style="text-align:right">Nr. facturi</th><th style="text-align:right">Valoare totală ${an}</th></tr></thead><tbody>
       ${rows.map(({ m, R }) => `<tr style="cursor:pointer" onclick="fltTab('${m.id}');setTimeout(()=>atLum('fl-rep'),80)"><td><b>${esc(m.nr || "")}</b> <span class="muted">${esc([m.marca, m.model].filter(Boolean).join(" "))}</span></td><td style="text-align:right">${R.length}</td><td style="text-align:right"><b>${repLei(sum(R))}</b></td></tr>`).join("")}
       <tr style="font-weight:700"><td>TOTAL FLOTĂ</td><td style="text-align:right">${L.length}</td><td style="text-align:right">${repLei(sum(L))}</td></tr></tbody></table></div>
