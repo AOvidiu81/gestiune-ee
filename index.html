@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.74</span>
+  <span class="ver">v11.75</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -15905,18 +15905,29 @@ async function arhFisLocal(cheie, cale){
   }catch(e){ console.warn("arhiva pe G:", e); return null; }
 }
 function arhArata(f, cale, driveUrl){
-  document.getElementById("mod-arhv")?.remove();
+  document.getElementById("mod-arhv")?.remove(); ARHV_F = f;
   const u = URL.createObjectURL(f), img = /^image\//.test(f.type) || /\.(jpe?g|png)$/i.test(f.name);
   const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-arhv";
   w.innerHTML = `<div class="box" style="max-width:1200px;width:96vw;height:92vh;padding:0;display:flex;flex-direction:column"><h3 class="lux-cap cap-mut" style="margin:0;font-size:14px;flex:0 0 auto">${esc(f.name)}</h3>
     <div style="flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line,#ddd)">
       <span class="muted" style="flex:1;font-size:12px">🗄 Din arhiva de pe G: — ${esc(cale)}</span>
+      <button type="button" class="arh-drv sm plin" onclick="arhTrimite()" title="Trimite PDF-ul ca fișier: e-mail (Outlook / Mail), WhatsApp … — fereastra de partajare a Windows"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>Trimite</button>
       <a class="arh-drv sm" href="${u}" download="${esc(f.name)}">⬇ Salvează</a>
       <a class="arh-drv sm" href="${driveUrl}" target="_blank" rel="noopener">${ARH_SVG}Google Drive ↗</a>
       <button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div>
     ${img ? `<div style="flex:1 1 auto;min-height:0;overflow:auto;text-align:center;background:#2b2b2b"><img src="${u}" style="max-width:100%"></div>` : `<iframe src="${u}#view=FitH" style="flex:1 1 auto;min-height:0;width:100%;border:0;display:block"></iframe>`}</div>`;   // v11.74: documentul umple fereastra (și pe tot ecranul), pornește „potrivit pe lățime”
   document.body.appendChild(w); if(typeof feFereastra === "function") feFereastra(w);
   new MutationObserver((m, o) => { if(!document.body.contains(w)){ URL.revokeObjectURL(u); o.disconnect(); } }).observe(document.body, { childList: true });
+}
+// v11.75 (cerut de Ovidiu, 13.12): „Trimite” = fereastra de partajare a Windows / telefonului (Outlook, Mail, WhatsApp…), cu fișierul atașat, cu numele lui
+let ARHV_F = null;
+async function arhTrimite(){
+  const f = ARHV_F; if(!f) return;
+  if(navigator.canShare && navigator.canShare({ files: [f] })){
+    try{ await navigator.share({ files: [f], title: f.name.replace(/\.\w+$/, "") }); }catch(e){ if(e.name !== "AbortError") toast("Nu s-a putut trimite: " + (e.message || e), true); }
+    return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast("Calculatorul nu are fereastră de partajare — PDF-ul s-a salvat în Descărcări, îl atașezi tu în e-mail / WhatsApp");
 }
 async function arhDeschide(cheie, cale, driveUrl){
   const f = await arhFisLocal(cheie, cale); if(f) return arhArata(f, cale, driveUrl);
