@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.72</span>
+  <span class="ver">v11.73</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -1584,8 +1584,8 @@ function numeFisScurt(n, max){
   #lag-tbl .lag-g .lag-b3{background:linear-gradient(180deg,#1fae55 0%,#15803d 100%);border-color:#15803d;color:#fff;box-shadow:0 2px 6px rgba(21,128,61,.28),inset 0 1px 0 rgba(255,255,255,.18)}
   #lag-tbl .lag-g .lag-b3:hover{border-color:#126b33}
   :root[data-tema="inchis"] #lag-tbl .lag-g .lag-b2{background:linear-gradient(180deg,#2a3346,#222a3b);border-color:#3a4560;color:var(--tx)}
-  #lag-tbl .lag-g a.lag-drv{display:inline-flex;align-items:center;gap:6px;height:31px;padding:0 13px;border-radius:10px;font-size:12px;font-weight:700;white-space:nowrap;text-decoration:none;border:1px solid #c8d0e3;background:linear-gradient(180deg,#ffffff 0%,#f1f4fa 100%);color:#1b2550;box-shadow:0 1px 2px rgba(27,37,80,.10)}
-  #lag-tbl .lag-g a.lag-drv:hover{border-color:#9fb0d6;box-shadow:0 4px 10px rgba(27,37,80,.16)}#lag-tbl .lag-g a.lag-drv svg{width:15px;height:15px}
+  #lag-tbl .lag-g .lag-drv{font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:31px;padding:0 13px;border-radius:10px;font-size:12px;font-weight:700;white-space:nowrap;text-decoration:none;border:1px solid #c8d0e3;background:linear-gradient(180deg,#ffffff 0%,#f1f4fa 100%);color:#1b2550;box-shadow:0 1px 2px rgba(27,37,80,.10)}
+  #lag-tbl .lag-g .lag-drv:hover{border-color:#9fb0d6;box-shadow:0 4px 10px rgba(27,37,80,.16)}#lag-tbl .lag-g .lag-drv svg{width:15px;height:15px}
   #lag-tbl .lag-act{display:inline-flex;align-items:center;gap:7px}
   #lag-tbl .lag-arh{display:inline-flex;align-items:center;justify-content:center;width:32px;height:30px;border:1px solid #b9c5e2;border-radius:9px;background:#eef2fb;color:#1b2550;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
   #lag-tbl .lag-arh:hover{background:#1b2550;border-color:#1b2550;color:#fff}
@@ -3317,7 +3317,7 @@ function lagRender(){
         <td>${esc(r.contract || "—")}</td><td style="color:#b42318;font-size:13px">${esc((r.motive || []).join(", ") || "—")}</td>
         <td style="font-size:13px;max-width:260px">${esc(r.observatii || "")}</td>
         <td style="white-space:nowrap">${r.lat != null ? `<a href="https://maps.google.com/?q=${r.lat},${r.lon}" target="_blank" rel="noopener">📍 hartă</a><div class="muted" style="font-size:12px">±${Math.round(r.gps_acc || 0)} m${r.dist_m != null ? " · " + r.dist_m + " m de punct" : ""}</div>` : "—"}</td>
-        <td style="white-space:nowrap">${ar ? `<span class="lag-g"><a class="lag-b2 lag-drv" href="${lagDriveUrl(r)}" target="_blank" rel="noopener" title="Deschide în Google Drive (contul ${LAG_DRIVE_CONT}) fișa și pozele — ${esc(r.arhiva_cale || "")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> În Drive ↗</a></span>` : nf ? `<span class="lag-g"><button class="lag-b" onclick="lagFisa(${r.id})" title="Fișa PDF — salvezi, tipărești, trimiți"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg> Fișa</button>${nf > 1 ? `<button class="lag-b2" onclick="lagPoze(${r.id})" title="Pozele mari"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Poze ${nf - 1}</button><button class="lag-b3" onclick="lagTrimiteTot(${r.id})" title="Fișa PDF + toate pozele, într-o singură trimitere (WhatsApp, e-mail…)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg> Trimite tot</button>` : ""}</span>` : "—"}</td>
+        <td style="white-space:nowrap">${ar ? `<span class="lag-g"><button type="button" class="lag-b2 lag-drv" onclick="lagDeschideArh(${r.id})" title="Deschide în Google Drive (contul ${LAG_DRIVE_CONT}) fișa și pozele — ${esc(r.arhiva_cale || "")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> În Drive ↗</button></span>` : nf ? `<span class="lag-g"><button class="lag-b" onclick="lagFisa(${r.id})" title="Fișa PDF — salvezi, tipărești, trimiți"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg> Fișa</button>${nf > 1 ? `<button class="lag-b2" onclick="lagPoze(${r.id})" title="Pozele mari"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Poze ${nf - 1}</button><button class="lag-b3" onclick="lagTrimiteTot(${r.id})" title="Fișa PDF + toate pozele, într-o singură trimitere (WhatsApp, e-mail…)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg> Trimite tot</button>` : ""}</span>` : "—"}</td>
         <td><span class="lag-act">${!ar && nf ? `<button class="lag-arh" onclick="lagArhUnu(${r.id})" title="Arhivează doar fișa asta (în folderul arhivei, luna ei) — se scrie pe PC, se verifică, apoi se șterge din bază" aria-label="Arhivează"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></button>` : ""}<button class="lag-del" onclick="lagSterge(${r.id})" title="Șterge (cu fișierele) — ex. probele" aria-label="Șterge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></td></tr>`; }).join("") + "</tbody></table></div>";
 }
 // v9.79 (cerut de Ovidiu, 20.11): numele fișierelor din datele fișei — LA_CLIENT_LOCALITATE_LOCATIE_2026-11-18_1119_P2.jpg (la fel în aplicația de rută și în arhivă)
@@ -3326,6 +3326,8 @@ const lagCurat = (x, m) => faraDiac(String(x || "")).toUpperCase().replace(/[^A-
 // v9.84 (cerut de Ovidiu, 21.11): „În Drive ↗” — căutare în Google Drive după numele fișei (fișa + pozele + luna), în contul arhivei;
 // merge pe PC și pe telefon, cu contul logat. Folderul de pe PC e sincronizat cu Drive pentru desktop (My Laptop).
 const LAG_DRIVE_CONT = "euroecologic.hunedoara@gmail.com";
+function lagDeschideArh(id){ const r = LAG.L.find(x => x.id === id); if(!r) return; const ext = /\.pdf$/i.test((r.poze || [])[0] || "") ? "pdf" : "jpg";
+  return arhDeschide("la-rad-sync", r.arhiva_cale ? r.arhiva_cale + "/" + lagNume(r, "FISA") + "." + ext : "", lagDriveUrl(r)); }   // v11.73: fișa direct din G:
 function lagDriveUrl(r){ return "https://drive.google.com/drive/search?authuser=" + encodeURIComponent(LAG_DRIVE_CONT) + "&q=" + encodeURIComponent(lagNume(r, "")); }
 function lagNume(r, suf){ const m = /((?:LA|LIPSA-ACCES)_[^/]*?_\d{4}-\d\d-\d\d_\d{4})_[a-z0-9]{5}_/i.exec((r.poze || [])[0] || ""); if(m) return m[1].replace(/^LA_/, "LIPSA-ACCES_") + (suf ? "_" + suf : "");   // v9.83: „LIPSA-ACCES” în loc de „LA” (și la fișele vechi)
   const d = new Date(r.creat);
@@ -15845,7 +15847,7 @@ async function pvDinComanda(miscareId){
     .order("created_at", { ascending:false }).limit(1);
   if(error){ toast(error.message, true); return; }
   const r = data && data[0];
-  if(r && r.arhivat_la) return pvDrive(r.arhiva_nume || pvNumeFis(r));   // v11.64: arhivat → din Drive
+  if(r && r.arhivat_la) return pvDriveR(r);   // v11.64: arhivat → din Drive (v11.73: direct din G:)
   if(r && r.storage_path) return pvDeschide(r.storage_path);
   // v11.64: niciun PV în bază → poți urca PV-ul primit (alt depozit / hârtie scanată)
   if(confirm("PV-ul comenzii #" + miscareId + " nu e în GestiuneEE.\n\nÎl ai primit de la alt depozit (PDF / poză)? Îl urci acum pe comandă?")) pvPrimit(miscareId);
@@ -15891,6 +15893,35 @@ function arhBife(pref){
   go.disabled = !L.length; go.innerHTML = ARH_SVG + (L.length ? "Arhivează " + (L.length === 1 ? "1 lună" : L.length + " luni") + " · " + n + (pref === "pvarh" ? " PV-uri" : n === 1 ? " fișă" : " fișe") + " · " + lagMb(b) : "Bifează ce arhivezi");
 }
 const arhHandle = async cheie => { try{ const d = await ARH_DB(); return await new Promise(ok => { const q = d.transaction("h").objectStore("h").get(cheie); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } };
+// v11.73 (cerut de Ovidiu, 13.12): ce e arhivat se deschide DIRECT din G: (folderul arhivei ținut minte), fișierul exact, într-o fereastră
+// a aplicației — fără căutarea din Drive, care scotea zeci de rezultate. Dacă pe calculatorul ăsta nu e folderul (telefon, alt PC) → căutarea din Drive, ca înainte.
+async function arhFisLocal(cheie, cale){
+  try{
+    const h = await arhHandle(cheie); if(!h || !cale) return null;
+    let p = await h.queryPermission({ mode: "read" }); if(p !== "granted") p = await h.requestPermission({ mode: "read" }); if(p !== "granted") return null;
+    const parti = String(cale).split("/").filter(Boolean); if(parti[0] === h.name) parti.shift(); if(!parti.length) return null;
+    let d = h; for(const x of parti.slice(0, -1)) d = await d.getDirectoryHandle(x);
+    return await (await d.getFileHandle(parti[parti.length - 1])).getFile();
+  }catch(e){ console.warn("arhiva pe G:", e); return null; }
+}
+function arhArata(f, cale, driveUrl){
+  document.getElementById("mod-arhv")?.remove();
+  const u = URL.createObjectURL(f), img = /^image\//.test(f.type) || /\.(jpe?g|png)$/i.test(f.name);
+  const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-arhv";
+  w.innerHTML = `<div class="box" style="max-width:1100px;width:96vw;padding:0"><h3 class="lux-cap cap-mut" style="margin:0;font-size:14px">${esc(f.name)}</h3>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line,#ddd)">
+      <span class="muted" style="flex:1;font-size:12px">🗄 Din arhiva de pe G: — ${esc(cale)}</span>
+      <a class="arh-drv sm" href="${u}" download="${esc(f.name)}">⬇ Salvează</a>
+      <a class="arh-drv sm" href="${driveUrl}" target="_blank" rel="noopener">${ARH_SVG}Google Drive ↗</a>
+      <button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div>
+    ${img ? `<div style="height:78vh;overflow:auto;text-align:center;background:#2b2b2b"><img src="${u}" style="max-width:100%"></div>` : `<iframe src="${u}" style="width:100%;height:78vh;border:0;display:block"></iframe>`}</div>`;
+  document.body.appendChild(w); if(typeof feFereastra === "function") feFereastra(w);
+  new MutationObserver((m, o) => { if(!document.body.contains(w)){ URL.revokeObjectURL(u); o.disconnect(); } }).observe(document.body, { childList: true });
+}
+async function arhDeschide(cheie, cale, driveUrl){
+  const f = await arhFisLocal(cheie, cale); if(f) return arhArata(f, cale, driveUrl);
+  window.open(driveUrl, "_blank");
+}
 const PV_ARH_LUNI = 6, PV_ARH_MB = 300, PV_ARH_TINTA = 250;
 let PVARH = null;
 const pvCurat = t => String(t || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
@@ -15919,12 +15950,14 @@ function pvNumeFis(r, ext){
   const pref = r.primit ? (r.process_type === "RIDICARE" ? "PVR" : r.process_type === "AMPLASARE" ? "PVA" : "PV") + " PRIMIT " + pvCurat(r.primit).toUpperCase() : pvPrefix(r.pv_number);
   return [pref, pvCurat(r.client_name) || "CLIENT", loc, dRO(new Date(r.created_at))].filter(Boolean).join(" - ") + "." + (ext || "pdf");
 }
+function pvDriveUrl(nume){ return "https://drive.google.com/drive/search?authuser=" + encodeURIComponent(LAG_DRIVE_CONT) + "&q=" + encodeURIComponent(String(nume || "").replace(/\.(pdf|jpe?g|png)$/i, "")); }
+function pvDriveR(r){ const nume = r.arhiva_nume || pvNumeFis(r); return arhDeschide("pv-rad-sync", r.arhiva_cale ? r.arhiva_cale + "/" + nume : "", pvDriveUrl(nume)); }
 function pvDrive(nume){
   window.open("https://drive.google.com/drive/search?authuser=" + encodeURIComponent(LAG_DRIVE_CONT) + "&q=" + encodeURIComponent(String(nume || "").replace(/\.(pdf|jpe?g|png)$/i, "")), "_blank");
 }
 async function pvDeschideRand(id){
   const r = PV.find(x => String(x.id) === String(id)); if(!r) return;
-  if(r.arhivat_la) return pvDrive(r.arhiva_nume || pvNumeFis(r));
+  if(r.arhivat_la) return pvDriveR(r);
   if(r.storage_path) return pvDeschide(r.storage_path);
   toast("PV-ul nu are fișier", true);
 }
@@ -21052,7 +21085,7 @@ function fltRepDrive(id){
   const x = (FLT.repL || []).find(r => r.id === id); if(!x || !x.arhiva_cale) return;
   // v10.82: căutarea cu numele întreg între ghilimele nu găsea nimic (Drive nu potrivește textul cu „_”) — caută după nr. facturii (ex. GSP-0136)
   const nume = String(x.arhiva_cale).split("/").pop().replace(/\.[a-z0-9]+$/i, ""), pl = nume.split("_")[0], q = x.nr_factura ? pl + " " + x.nr_factura : nume.replace(/_/g, " ");   // v10.83: + nr. mașinii (HR61ECO), ca să iasă doar factura ei
-  window.open("https://drive.google.com/drive/search?authuser=" + encodeURIComponent(LAG_DRIVE_CONT) + "&q=" + encodeURIComponent(q), "_blank");
+  arhDeschide("rep-rad-sync", x.arhiva_cale, "https://drive.google.com/drive/search?authuser=" + encodeURIComponent(LAG_DRIVE_CONT) + "&q=" + encodeURIComponent(q));   // v11.73: direct din G:
 }
 async function fltRepFis(id){
   const x = (FLT.repL || []).find(r => r.id === id); if(!x || !x.fisier) return;
