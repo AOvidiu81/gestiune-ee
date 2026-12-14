@@ -8478,15 +8478,38 @@ function feFereastra(m, inchide){
       chip = document.createElement("button"); chip.type = "button"; chip.onclick = scoateChip; b.appendChild(chip); }
     chip.textContent = "▣ " + cap.textContent.trim(); chip.title = "Deschide din nou fereastra"; chip.style.background = getComputedStyle(cap).backgroundColor; };
   g.querySelector(".fe-mx").onclick = () => { box.classList.toggle("fe-max"); const mare = box.classList.contains("fe-max");
-    g.querySelector(".fe-mx").innerHTML = mare ? SV.rest : SV.max; g.querySelector(".fe-mx").title = mare ? "Înapoi la mărimea de dinainte" : "Mărește pe tot ecranul"; };
+    g.querySelector(".fe-mx").innerHTML = mare ? SV.rest : SV.max; g.querySelector(".fe-mx").title = mare ? "Înapoi la mărimea de dinainte" : "Mărește pe tot ecranul";
+    requestAnimationFrame(() => feUmple(box)); };
+  // v11.80: cât e mărită, lista / documentul se reîntinde după ce se schimbă conținutul sau mărimea ecranului
+  let feT = null; const feRe = () => { if(!box.classList.contains("fe-max")) return; clearTimeout(feT); feT = setTimeout(() => feUmple(box), 80); };
+  new MutationObserver(feRe).observe(box, { childList: true, subtree: true }); window.addEventListener("resize", feRe);
   g.querySelector(".fe-x").onclick = () => { scoateChip(); (inchide || (() => m.remove()))(); };
   cap.appendChild(g);
   const mv = e => { if(!start) return; dx = e.clientX - start.x; dy = Math.max(e.clientY - start.y, -start.top); box.style.transform = "translate(" + azC(dx) + "px," + azC(dy) + "px)"; };
   const up = () => { start = null; };
   cap.addEventListener("mousedown", e => { if(e.target.closest("button")) return; start = { x: e.clientX - dx, y: e.clientY - dy, top: box.getBoundingClientRect().top - dy }; e.preventDefault(); });
   document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
-  cap.addEventListener("dblclick", () => { dx = dy = 0; box.style.transform = ""; box.style.width = ""; box.style.height = ""; box.classList.remove("fe-max"); });
+  cap.addEventListener("dblclick", () => { dx = dy = 0; box.style.transform = ""; box.style.width = ""; box.style.height = ""; box.classList.remove("fe-max"); feUmple(box); });
   new MutationObserver(() => { if(!m.isConnected){ scoateChip(); document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); } }).observe(document.body, { childList: true });
+}
+// v11.80 (cerut de Ovidiu, 14.12): fereastra mărită (☐) nu mai lasă bandă goală jos — cea mai mare listă / tabel / document (iframe) din ea
+// se lungește cât e spațiul liber. Înapoi la mărimea de dinainte → înălțimile de la început. Dacă tot conținutul încape deja, nu se schimbă nimic.
+function feUmple(box){
+  box.querySelectorAll("[data-fe-umplut]").forEach(e => { e.style.maxHeight = e.dataset.feMh || ""; e.style.height = e.dataset.feH || ""; delete e.dataset.feUmplut; delete e.dataset.feMh; delete e.dataset.feH; });
+  if(!box.classList.contains("fe-max")) return;
+  const bR = box.getBoundingClientRect(), pad = parseFloat(getComputedStyle(box).paddingBottom) || 0;
+  let jos = bR.top; for(const c of box.children){ const r = c.getBoundingClientRect(); if(r.height) jos = Math.max(jos, r.bottom); }
+  const gol = Math.floor(bR.bottom - pad - jos - 6); if(gol < 24) return;
+  let best = null, bh = 0;
+  box.querySelectorAll("*").forEach(e => {
+    if(e.closest(".lux-cap")) return;
+    const h = e.clientHeight; if(h < 80 || h <= bh) return;
+    if(e.tagName === "IFRAME"){ best = e; bh = h; return; }
+    const oy = getComputedStyle(e).overflowY; if((oy === "auto" || oy === "scroll") && e.scrollHeight > h + 2){ best = e; bh = h; } });
+  if(!best) return;
+  best.dataset.feUmplut = "1"; best.dataset.feMh = best.style.maxHeight; best.dataset.feH = best.style.height;
+  best.style.setProperty("max-height", (bh + gol) + "px", "important");
+  if(best.tagName === "IFRAME" || best.style.height) best.style.setProperty("height", (bh + gol) + "px", "important");
 }
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════
 // v8.85 (cerut de Ovidiu, 15.11): MENIUL „OFERTE” — după modelele lui de ofertă (Primăria Deva / Hunedoara / Petroșani, Momentum Energy):
