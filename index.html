@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.82</span>
+  <span class="ver">v11.83</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8500,8 +8500,11 @@ function feUmple(box){
   box.querySelectorAll("[data-fe-umplut]").forEach(e => { e.style.maxHeight = e.dataset.feMh || ""; e.style.height = e.dataset.feH || ""; delete e.dataset.feUmplut; delete e.dataset.feMh; delete e.dataset.feH; });
   if(!box.classList.contains("fe-max") && !box.style.height) return;   // mărită (☐) sau trasă de mână din colț
   const bR = box.getBoundingClientRect(), pad = parseFloat(getComputedStyle(box).paddingBottom) || 0;
-  let jos = bR.top; for(const c of box.children){ const r = c.getBoundingClientRect(); if(r.height) jos = Math.max(jos, r.bottom); }
-  const gol = Math.floor(bR.bottom - pad - jos - 6); if(gol < 24) return;
+  let gol;
+  if(box.scrollHeight > box.clientHeight + 2) gol = box.clientHeight - box.scrollHeight - 4;   // v11.83: fereastra micșorată → lista se strânge (fără a doua bară de derulare)
+  else { let jos = bR.top; for(const c of box.children){ const r = c.getBoundingClientRect(); if(r.height) jos = Math.max(jos, r.bottom); }
+    gol = Math.floor(bR.bottom - pad - jos - 6); }
+  if(Math.abs(gol) < 12) return;
   let best = null, bh = 0;
   box.querySelectorAll("*").forEach(e => {
     if(e.closest(".lux-cap")) return;
@@ -8509,9 +8512,10 @@ function feUmple(box){
     if(e.tagName === "IFRAME"){ best = e; bh = h; return; }
     const oy = getComputedStyle(e).overflowY; if((oy === "auto" || oy === "scroll") && e.scrollHeight > h + 2){ best = e; bh = h; } });
   if(!best) return;
+  const nh = Math.max(120, bh + gol);
   best.dataset.feUmplut = "1"; best.dataset.feMh = best.style.maxHeight; best.dataset.feH = best.style.height;
-  best.style.setProperty("max-height", (bh + gol) + "px", "important");
-  if(best.tagName === "IFRAME" || best.style.height) best.style.setProperty("height", (bh + gol) + "px", "important");
+  best.style.setProperty("max-height", nh + "px", "important");
+  if(best.tagName === "IFRAME" || best.style.height) best.style.setProperty("height", nh + "px", "important");
 }
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════
 // v8.85 (cerut de Ovidiu, 15.11): MENIUL „OFERTE” — după modelele lui de ofertă (Primăria Deva / Hunedoara / Petroșani, Momentum Energy):
@@ -22614,6 +22618,8 @@ function ptMeniu(ev, id){
     // v11.81 (cerut de Ovidiu, 14.12): și ferestrele fixe se lărgesc de mână din colțul dreapta-jos (unde nu aveau deja),
     // iar lista / tabelul din ele se lungește odată cu fereastra (mărită ☐ sau trasă din colț) — fără bandă goală jos
     { const cs = getComputedStyle(box);
+      // v11.83: lățimea de pornire = cea de până acum (limita max-width), iar limita devine ecranul → se trage și pe lățime
+      { const mw = box.style.maxWidth || cs.maxWidth; if(mw && mw !== "none" && !/vw$/.test(mw)){ box.style.width = mw; box.style.maxWidth = "98vw"; } }
       if(cs.resize === "none") Object.assign(box.style, { resize: "both", minWidth: box.style.minWidth || "360px", minHeight: box.style.minHeight || "200px" });
       if(cs.overflow === "visible" || cs.overflowY === "visible") box.style.overflow = "auto";
       if(cs.maxHeight === "none") box.style.maxHeight = "96vh";
