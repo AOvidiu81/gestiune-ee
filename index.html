@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.84</span>
+  <span class="ver">v11.85</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -2998,8 +2998,8 @@ function numeFisScurt(n, max){
   <h3 class="lux-cap cap-mut">📅 Zile nefacturate — la mai mulți clienți deodată</h3>
   <div id="znf-cap" class="muted" style="margin-bottom:10px;line-height:1.5"></div>
   <div class="row">
-    <div><label>Nu se facturează de la</label><input type="date" id="znf-de" oninput="znfLista()"></div>
-    <div><label>până la (inclusiv)</label><input type="date" id="znf-pana" oninput="znfLista()"></div>
+    <div><label>Prima zi NEfacturată</label><input type="date" id="znf-de" oninput="znfLista()"></div>
+    <div><label>Ultima zi NEfacturată</label><input type="date" id="znf-pana" oninput="znfLista()"></div>
     <div style="flex:2"><label>Motiv (apare la observații)</label><input id="znf-obs" value="Sarbatori de iarna - nu se factureaza"></div>
   </div>
   <div id="znf-lista" style="margin-top:10px"></div>
@@ -13689,14 +13689,19 @@ function znfLista(){
     else da.push(r); });
   const ord = (p, q) => (p.x.k.nume || "").localeCompare(q.x.k.nume || "") || String(p.x.a.anexa || "").localeCompare(String(q.x.a.anexa || ""), undefined, { numeric: true });
   da.sort(ord); nu.sort(ord); ZNF = da;
+  // v11.85 (Ovidiu, 14.12 — a pus 20.12 crezând că e ultima zi facturată): spus pe față ce înseamnă datele alese
+  const zic = (a, b) => a.getTime() === b.getTime() ? dRO(a) : dRO(a) + " – " + dRO(b);
+  const lamur = `<div style="margin:2px 0 8px;padding:8px 12px;border-radius:8px;background:rgba(37,99,235,.08);border:1px solid rgba(37,99,235,.25);line-height:1.5">` +
+    (de > p1 ? `✅ Se facturează <b>${zic(p1, fpZi(de, -1))}</b> (ultima zi facturată: <b>${dRO(fpZi(de, -1))}</b>) · ` : "") +
+    `⛔ Nu se facturează <b>${zic(de, la)}</b>` + (la < pN ? ` · ✅ se facturează din nou de pe <b>${dRO(fpZi(la, 1))}</b>` : "") + `</div>`;
   const rand = (r, i) => `<tr${i == null ? ' style="opacity:.55"' : ""}><td style="width:30px">${i == null ? "" : `<input type="checkbox" class="znf-cb" data-i="${i}" checked onchange="znfNr()">`}</td>
     <td><b>${esc(r.x.k.nume || "")}</b></td><td>${esc(r.x.c.nr_ctr || "")}</td><td>${esc(r.x.a.anexa || "")}</td><td>${esc([r.x.a.loc, r.x.a.sat].filter(Boolean).join(", "))}</td>
     <td style="white-space:nowrap">${dRO(r.de)} – ${dRO(r.la)} <span class="muted">(${fpNrZ(r.de, r.la)} z)</span></td><td class="muted" style="font-size:12px">${i == null ? "are deja: " + esc(r.motiv) : ""}</td></tr>`;
-  L.innerHTML = !da.length && !nu.length ? '<p class="muted">Niciun rând al lunii nu are zile în perioada asta.</p>' :
+  L.innerHTML = lamur + (!da.length && !nu.length ? '<p class="muted">Niciun rând al lunii nu are zile în perioada asta.</p>' :
     `<div class="znf-tbl" style="max-height:calc(96vh - 330px);min-height:160px;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px"><table class="tbl" style="width:100%"><thead><tr>
       <th><input type="checkbox" checked title="Bifează / debifează tot" onchange="document.querySelectorAll('.znf-cb').forEach(c=>c.checked=this.checked);znfNr()"></th>
       <th>Client</th><th>CTR</th><th>Anexa</th><th>Locația</th><th>Zile nefacturate</th><th></th></tr></thead><tbody>${da.map((r, i) => rand(r, i)).join("")}${nu.map(r => rand(r, null)).join("")}</tbody></table></div>` +
-    (nu.length ? `<p class="muted" style="margin:6px 0 0;font-size:12px">Gri = au deja o perioadă de facturare peste zilele astea (avans / proformă / alta) — nu le ating; le rezolvi din 📅 pe rând.</p>` : "");
+    (nu.length ? `<p class="muted" style="margin:6px 0 0;font-size:12px">Gri = au deja o perioadă de facturare peste zilele astea (avans / proformă / alta) — nu le ating; le rezolvi din 📅 pe rând.</p>` : ""));
   znfNr();
 }
 function znfNr(){ const n = document.querySelectorAll(".znf-cb:checked").length, b = $("znf-go"); if(b){ b.disabled = !n; b.textContent = n ? "Salvează la " + n + (n === 1 ? " anexă" : " anexe") : "Bifează clienții"; } }
