@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.81</span>
+  <span class="ver">v11.82</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -22606,14 +22606,24 @@ function ptMeniu(ev, id){
         if(!chip){ chip = document.createElement("button"); chip.type = "button"; chip.onclick = restaureaza; baraJos().appendChild(chip); }
         chip.textContent = "▣ " + titlu(); chip.title = "Deschide din nou fereastra"; chip.style.background = getComputedStyle(cap).backgroundImage !== "none" ? getComputedStyle(cap).backgroundImage : getComputedStyle(cap).backgroundColor;
       };
-      g.querySelector(".fe-mx").onclick = () => { box.classList.toggle("fe-max"); iconMax(); };
+      g.querySelector(".fe-mx").onclick = () => { box.classList.toggle("fe-max"); iconMax(); requestAnimationFrame(() => feUmple(box)); };
       g.querySelector(".fe-x").onclick = () => { restaureaza(); INCHIDE[id](); };
       cap.appendChild(g); iconMax();
     };
     butoane();
+    // v11.81 (cerut de Ovidiu, 14.12): și ferestrele fixe se lărgesc de mână din colțul dreapta-jos (unde nu aveau deja),
+    // iar lista / tabelul din ele se lungește odată cu fereastra (mărită ☐ sau trasă din colț) — fără bandă goală jos
+    { const cs = getComputedStyle(box);
+      if(cs.resize === "none") Object.assign(box.style, { resize: "both", minWidth: box.style.minWidth || "360px", minHeight: box.style.minHeight || "200px" });
+      if(cs.overflow === "visible" || cs.overflowY === "visible") box.style.overflow = "auto";
+      if(cs.maxHeight === "none") box.style.maxHeight = "96vh";
+      if(cs.position === "static") box.style.position = "relative";
+      let feT = null; const feRe = () => { if(!box.classList.contains("fe-max") && !box.style.height) return; clearTimeout(feT); feT = setTimeout(() => feUmple(box), 80); };
+      new MutationObserver(feRe).observe(box, { childList: true, subtree: true }); window.addEventListener("resize", feRe);
+      if(window.ResizeObserver) new ResizeObserver(feRe).observe(box); }
     new MutationObserver(butoane).observe(cap, { childList: true });
     new MutationObserver(() => { if(!m.classList.contains("on")) restaureaza(); }).observe(m, { attributes: true, attributeFilter: ["class"] });
-    cap.addEventListener("dblclick", () => { if(box.classList.contains("fe-max")){ box.classList.remove("fe-max"); iconMax(); } });
+    cap.addEventListener("dblclick", () => { if(box.classList.contains("fe-max")){ box.classList.remove("fe-max"); iconMax(); } box.style.width = ""; box.style.height = ""; feUmple(box); });
   });
 })();
 
