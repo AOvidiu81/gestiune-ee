@@ -1361,7 +1361,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.88</span>
+  <span class="ver">v11.89</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -2492,6 +2492,7 @@ function numeFisScurt(n, max){
     <div class="mk-nr-r">
       <div><label>Nr. contract</label><input id="mk-nr" placeholder="ex: 1551 HD"></div>
       <div id="mk-cl" class="mk-cl"></div>
+      <div style="flex:0;align-self:flex-end;display:flex;gap:6px" id="mk-arh-w"><button type="button" class="arh-drv sm" onclick="mkDrive()" title="Deschide în Google Drive folderul clientului cu toate actele"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Drive ↗</button></div>
     </div>
     <div class="mk-g">
       <div><label>Data emitere</label><input type="date" id="mk-de" oninput="mkPer()" onchange="mkPer()"></div>
@@ -2522,6 +2523,7 @@ function numeFisScurt(n, max){
       <div><label>Perioada contract <span class="muted">(estimativ)</span></label><div id="mk-per" class="mk-per">—</div></div>
     </div>
     <div class="row" style="margin-top:14px;justify-content:flex-end">
+      <div style="flex:0" id="mk-pdf-w"><button type="button" class="arh-drv" style="white-space:nowrap" onclick="mkCtrSemnat()" title="Deschide PDF-ul semnat al contractului din arhiva clientului de pe G: — Trimite (e-mail / WhatsApp), Salvează, Google Drive ↗"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>Contract semnat ↗</button></div>
       <div style="flex:1"></div>
       <div style="flex:0"><button class="btn sec" onclick="mkAnuleaza()" title="Închide; un contract nou nesalvat rămâne în ciorne">Anulează</button></div>
       <div style="flex:0"><button class="btn sec" onclick="mkGoleste()" title="Golește căsuțele, fără ciornă">Șterge</button></div>
@@ -11095,6 +11097,7 @@ function openContract(id,clientId){
   MK_SC = k && Array.isArray(k.sicap) ? k.sicap.map(x => ({ ...x })) : []; mkScDeseneaza(k);   // v8.83
   MK_AA = k ? ctrAA(k).map(x => ({ ...x })) : []; $("mk-tacit").checked = !!(k && k.prelungire_tacita); $("mk-tdin").value = k ? (k.prelungire_tacita_din || "") : ""; mkAADeseneaza();
   const cl = CLI.find(x => x.id === +$("mk-client").value); $("mk-cl").textContent = cl ? "Client: " + cl.nume : "";
+  { const ex = !!(k && !k.intern); $("mk-arh-w").style.display = ex ? "flex" : "none"; $("mk-pdf-w").style.display = ex && window.showDirectoryPicker ? "" : "none"; }   // v11.89
   MK_CIORNA = null; $("mk-conf").classList.remove("on"); $("mk-ciorne").innerHTML = "";
   $("mod-k").classList.add("on");
   if(!k) mkCiorne();
@@ -11397,6 +11400,26 @@ async function clScanPdf(cid, el){
       b.classList.toggle("ok", ok); b.classList.toggle("lipsa", !ok);
       b.title = ok ? "PDF-ul semnat e în arhivă — clic = îl deschizi (Trimite / Salvează / Google Drive)" : "Nu am găsit PDF-ul semnat al anexei în folderul clientului — clic = lista actelor lui"; });
   }
+}
+// v11.89 (cerut de Ovidiu, 14.12): Editare contract → „Drive ↗” (folderul clientului) + „Contract semnat ↗” (PDF-ul semnat al contractului)
+function mkDrive(){ const id = +$("mk-id").value; if(id) arhInDrive(id); }
+function mkCtrSemnat(){ const id = +$("mk-id").value; if(id) ctrSemnatDeschide(id); }
+// contractul semnat = PDF „-semnat” din folderul clientului fără ANEXA / ACT ADITIONAL în nume (ex. „1294 HD_ EN ELECTRIC…-semnat.pdf”)
+const ctrEsteContract = (n, k) => { const t = anxNorm(n), nr = arhNr(k.nr_ctr);
+  return !/ANEXA|ACT ADITIONAL|\bAA\b|ADITIONAL|PV |PROCES VERBAL|DATE PT|INFORMATII/.test(t) && (/CONTRACT|\bCTR\b/.test(t) || (nr && t.replace(/\s+/g, "").startsWith(nr))); };
+async function ctrSemnatDeschide(kid){
+  const k = CTR.find(x => x.id === kid); if(!k) return;
+  if(!window.showDirectoryPicker){ toast("PDF-ul din arhivă se deschide doar în Chrome / Edge pe calculator", true); return; }
+  let r; try{ r = await actScanContract(k, true); }catch(e){ toast("Nu am acces la arhiva de pe G: (" + (e.message || e) + ")", true); return; }
+  if(!r.rad){ toast("Arhiva nu e aleasă — alege folderul „1. Contracte Clienti EuroEcologic” (o singură dată)", true); return; }
+  if(!r.dir){ if(confirm("Folderul contractului " + (k.nr_ctr || "") + " nu e în arhiva de pe G:.\n\nOK = îl caut în Google Drive")) arhInDrive(k.id); return; }
+  const L = r.L.slice(); for(const x of L){ if(x.t == null){ try{ x.t = (await x.h.getFile()).lastModified; }catch(e){ x.t = 0; } } }
+  L.sort((p, q) => (actSemnatPdf(q) ? 1 : 0) - (actSemnatPdf(p) ? 1 : 0) || q.t - p.t);
+  const sem = L.filter(x => actSemnatPdf(x) && ctrEsteContract(x.n, k));
+  if(sem.length === 1) return actDeschideFis(sem[0]);
+  const ctr = L.filter(x => ctrEsteContract(x.n, k));
+  if(!sem.length && ctr.length === 1) return actDeschideFis(ctr[0]);
+  actAlege(sem.length ? sem : ctr.length ? ctr : L, sem.length || ctr.length ? null : { anexa: "contractul " + (k.nr_ctr || "") }, k, r.dir);
 }
 async function actAnexaDeschide(aid){
   const a = ANX.find(x => x.id === aid), k = a ? CTR.find(x => x.id === a.contract_id) : null; if(!a || !k) return;
