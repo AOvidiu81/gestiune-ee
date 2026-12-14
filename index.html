@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.78</span>
+  <span class="ver">v11.79</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -1654,6 +1654,7 @@ function numeFisScurt(n, max){
       <div style="flex:0" id="r-ff-w"><label title="Filtru pe tipul de ID al clientului — se păstrează pe În lucru, Gata de trimis și Verificare">ID</label><select id="r-fid" onchange="genereazaRaport()"><option value="">toate</option><option>CIF</option><option>CUI</option><option>CNP</option><option value="ALT">altele</option></select></div>
       <div style="flex:0" id="r-fs-w"><label title="Filtru pe scadent (zile) — se păstrează pe În lucru, Gata de trimis și Verificare">Scadent</label><select id="r-fsc" onchange="genereazaRaport()"><option value="">toate</option><option value="30">30 zile</option><option value="15">15 zile</option><option value="5">5 zile</option><option value="ALT">altele</option></select></div>
       <div style="flex:0;align-self:flex-end;padding-bottom:9px;white-space:nowrap" id="r-ac-w"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0" title="Arată și rândurile din lunile plătite deja în avans (gri, valoare 0, „facturat în …”) — bun când cauți ceva în urmă. Nu intră la Gata de trimis."><input type="checkbox" id="r-ac" onchange="factAcSchimba(this.checked)"> Arată și cele acoperite de avans</label></div>
+      <div style="flex:0;display:none" id="r-znf-w"><label>&nbsp;</label><button class="btn sec" onclick="znfDeschide()" title="Zile care nu se facturează la mai mulți clienți deodată (ex. sărbătorile de iarnă 22.12 – 31.12): rândurile lunii se opresc înainte, zilele acelea au valoare 0. Anexele nu se schimbă.">📅 Zile nefacturate</button></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="exportRaport()">Export Excel</button></div>
       <div style="flex:0;display:none" id="r-col-w"><label>&nbsp;</label><button class="btn sec" onclick="colOrdReset()" title="Ai mutat coloanele acestui tabel (tras de capul de tabel). Clic = le pune înapoi în ordinea inițială.">↺ Ordinea coloanelor</button></div>
       <div style="flex:0" id="r-exp-c"><label>&nbsp;</label><button class="btn" onclick="exportLunaComplet()" title="Două fișiere — Excel (foaia 1 Raport lună formatat, foaia 2 SUMAR cu mișcări, grafice și stocul la ultima zi din lună) + Word „MISCARI - RAPORT” cu comenzile lunii (amplasări, ridicări, vânzări, transfer, daună / pierdere)">📊 Excel + Word</button></div>
@@ -2989,6 +2990,23 @@ function numeFisScurt(n, max){
     <div style="flex:0" id="fper-scoate-w"><button class="btn sec" style="border-color:#C0392B;color:#C0392B" onclick="fperScoate()">Scoate perioada</button></div>
     <div style="flex:0"><button class="btn sec" onclick="closeModal('mod-fper')">Renunță</button></div>
     <div style="flex:0"><button class="btn" onclick="fperSalveaza()">Salvează</button></div>
+  </div>
+</div></div>
+
+<div class="modal" id="mod-znf"><div class="box" style="max-width:900px">
+  <h3 class="lux-cap cap-mut">📅 Zile nefacturate — la mai mulți clienți deodată</h3>
+  <div id="znf-cap" class="muted" style="margin-bottom:10px;line-height:1.5"></div>
+  <div class="row">
+    <div><label>Nu se facturează de la</label><input type="date" id="znf-de" oninput="znfLista()"></div>
+    <div><label>până la (inclusiv)</label><input type="date" id="znf-pana" oninput="znfLista()"></div>
+    <div style="flex:2"><label>Motiv (apare la observații)</label><input id="znf-obs" value="Sarbatori de iarna - nu se factureaza"></div>
+  </div>
+  <div id="znf-lista" style="margin-top:10px"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px">
+    <div style="flex:0"><button class="btn sec" style="border-color:#C0392B;color:#C0392B;white-space:nowrap" onclick="znfScoate()" title="Scoate zilele nefacturate puse pentru exact perioada de sus, la toți clienții din luna asta">Scoate perioada asta la toți</button></div>
+    <div style="flex:1"></div>
+    <div style="flex:0"><button class="btn sec" onclick="closeModal('mod-znf')">Renunță</button></div>
+    <div style="flex:0"><button class="btn" id="znf-go" onclick="znfSalveaza()">Salvează</button></div>
   </div>
 </div></div>
 
@@ -12878,7 +12896,7 @@ function modFactButoane(){
   const fact = $("r-tip").value === "facturare";
   $("r-mod-wrap").style.display = fact ? "" : "none";
   $("r-pana-w").style.display = fact ? "none" : ""; $("r-exp-c").style.display = fact ? "none" : "";   // v7.43
-  $("r-tva-w").style.display = fact ? "" : "none"; $("r-ac-w").style.display = fact ? "" : "none";
+  $("r-tva-w").style.display = fact ? "" : "none"; $("r-ac-w").style.display = fact ? "" : "none"; { const z = $("r-znf-w"); if(z) z.style.display = fact && R_MOD === "lucru" ? "" : "none"; }   // v11.79
   $("r-ff-w").style.display = fact ? "" : "none"; $("r-fs-w").style.display = fact ? "" : "none";   // v10.14   // v7.45: TVA și „acoperite de avans” țin doar de Facturare
   const st = (id, activ, cul) => { $(id).style.cssText = activ ? "background:" + cul + ";border-color:" + cul + ";color:#fff" : ""; };
   st("r-mod-lucru", R_MOD === "lucru", "#D97706"); st("r-mod-gata", R_MOD === "gata", "#2E8B3C"); st("r-mod-verif", R_MOD === "verif", "#2563EB");   // v7.05
@@ -13606,6 +13624,72 @@ async function fperScoate(){
   const { error } = await db.from("facturare_perioada").delete().eq("id", FPER.p.id);
   if(error){ toast(error.message, true); return; }
   closeModal("mod-fper"); toast("Perioada scoasă");
+  await raportFacturare();
+}
+// ── v11.79 (cerut de Ovidiu, 14.12): ZILE NEFACTURATE la mai mulți clienți deodată (ex. sărbătorile de iarnă: decembrie se facturează
+// până pe 21.12, iar 22.12 – 31.12 NU se facturează deloc; în ianuarie la fel, la început de lună). Pune pe fiecare anexă bifată o perioadă
+// „NU FACTURAM” (facturare_perioada, aceeași ca din 📅 Perioada de facturare) tăiată la zilele clientului din lună → rândul lunii se oprește
+// înainte (calcul normal, intră la Gata de trimis), zilele de sărbători apar separat cu valoare 0. Anexele nu se schimbă; se scoate la loc oricând.
+let ZNF = [];
+function znfDeschide(){
+  const an = +$("r-an").value, luna = +$("r-luna").value; if(!an || !luna){ toast("Alege anul și luna", true); return; }
+  const ult = new Date(an, luna, 0);
+  if(!$("znf-de").value || dtz($("znf-de").value).getMonth() !== luna - 1 || dtz($("znf-de").value).getFullYear() !== an){
+    $("znf-de").value = fpIso(luna === 12 ? new Date(an, 11, 22) : new Date(an, luna - 1, 1));
+    $("znf-pana").value = fpIso(luna === 12 ? ult : new Date(an, luna - 1, 1)); }
+  $("znf-cap").innerHTML = `Luna <b>${zi2(luna)}.${an}</b>. Bifezi clienții la care zilele de mai jos <b>nu se facturează</b>. Rândul lunii se oprește înainte (sau începe după), iar zilele acelea apar separat cu valoare 0 („NU FACTURAM”).<br>` +
+    `<span class="muted">Anexa nu se schimbă — e o perioadă de facturare, ca în 📅 Perioada de facturare; o scoți oricând (dublu clic pe dată → Scoate perioada, sau butonul de jos la toți).</span>`;
+  znfLista(); $("mod-znf").classList.add("on");
+}
+function znfLista(){
+  const an = +$("r-an").value, luna = +$("r-luna").value, p1 = new Date(an, luna - 1, 1), pN = new Date(an, luna, 0);
+  const de = dtz($("znf-de").value), la = dtz($("znf-pana").value), L = $("znf-lista"); ZNF = [];
+  if(!de || !la){ L.innerHTML = ""; return; }
+  if(la < de){ L.innerHTML = '<b style="color:var(--red)">„până la” e înaintea lui „de la”.</b>'; return; }
+  if(de < p1 || la > pN){ L.innerHTML = `<b style="color:var(--red)">Perioada trebuie să fie în luna aleasă în Facturare (${dRO(p1)} – ${dRO(pN)}).</b>`; return; }
+  const pe = new Map();
+  (R_FX || []).forEach(x => { if(!x || !x.a || x.acoperit || !x.de || !x.la) return;
+    const o = pe.get(x.a.id) || { x, de: x.de, la: x.la, per: false }; if(x.de < o.de) o.de = x.de; if(x.la > o.la) o.la = x.la; if(x.per) o.per = true; pe.set(x.a.id, o); });
+  const da = [], nu = [];
+  pe.forEach((o, aid) => { const a1 = o.de > de ? o.de : de, b1 = o.la < la ? o.la : la;
+    if(b1 < a1) return;   // clientul nu are zile în perioada aleasă (ridicat înainte / amplasat după)
+    const supra = FACT_PER.find(q => q.anexa_id === aid && q.de <= fpIso(b1) && q.pana >= fpIso(a1));
+    const r = { aid, x: o.x, de: a1, la: b1 };
+    if(supra) nu.push(Object.assign(r, { motiv: (supra.document || "factură obișnuită") + " " + fmtD(supra.de) + " – " + fmtD(supra.pana) }));
+    else da.push(r); });
+  const ord = (p, q) => (p.x.k.nume || "").localeCompare(q.x.k.nume || "") || String(p.x.a.anexa || "").localeCompare(String(q.x.a.anexa || ""), undefined, { numeric: true });
+  da.sort(ord); nu.sort(ord); ZNF = da;
+  const rand = (r, i) => `<tr${i == null ? ' style="opacity:.55"' : ""}><td style="width:30px">${i == null ? "" : `<input type="checkbox" class="znf-cb" data-i="${i}" checked onchange="znfNr()">`}</td>
+    <td><b>${esc(r.x.k.nume || "")}</b></td><td>${esc(r.x.c.nr_ctr || "")}</td><td>${esc(r.x.a.anexa || "")}</td><td>${esc([r.x.a.loc, r.x.a.sat].filter(Boolean).join(", "))}</td>
+    <td style="white-space:nowrap">${dRO(r.de)} – ${dRO(r.la)} <span class="muted">(${fpNrZ(r.de, r.la)} z)</span></td><td class="muted" style="font-size:12px">${i == null ? "are deja: " + esc(r.motiv) : ""}</td></tr>`;
+  L.innerHTML = !da.length && !nu.length ? '<p class="muted">Niciun rând al lunii nu are zile în perioada asta.</p>' :
+    `<div style="max-height:50vh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px"><table class="tbl" style="width:100%"><thead><tr>
+      <th><input type="checkbox" checked title="Bifează / debifează tot" onchange="document.querySelectorAll('.znf-cb').forEach(c=>c.checked=this.checked);znfNr()"></th>
+      <th>Client</th><th>CTR</th><th>Anexa</th><th>Locația</th><th>Zile nefacturate</th><th></th></tr></thead><tbody>${da.map((r, i) => rand(r, i)).join("")}${nu.map(r => rand(r, null)).join("")}</tbody></table></div>` +
+    (nu.length ? `<p class="muted" style="margin:6px 0 0;font-size:12px">Gri = au deja o perioadă de facturare peste zilele astea (avans / proformă / alta) — nu le ating; le rezolvi din 📅 pe rând.</p>` : "");
+  znfNr();
+}
+function znfNr(){ const n = document.querySelectorAll(".znf-cb:checked").length, b = $("znf-go"); if(b){ b.disabled = !n; b.textContent = n ? "Salvează la " + n + (n === 1 ? " anexă" : " anexe") : "Bifează clienții"; } }
+async function znfSalveaza(){
+  const an = +$("r-an").value, luna = +$("r-luna").value, obs = $("znf-obs").value.trim() || null;
+  const L = [...document.querySelectorAll(".znf-cb:checked")].map(c => ZNF[+c.dataset.i]).filter(Boolean); if(!L.length) return;
+  const rec = L.map(r => ({ anexa_id: r.aid, de: fpIso(r.de), pana: fpIso(r.la), document: "NU FACTURAM", an_fact: an, luna_fact: luna, observatii: obs }));
+  const b = $("znf-go"); b.disabled = true; b.textContent = "Salvez…";
+  const { error } = await db.from("facturare_perioada").insert(rec);
+  if(error){ toast(error.message, true); znfNr(); return; }
+  closeModal("mod-znf"); toast(`Zile nefacturate puse la ${rec.length} ${rec.length === 1 ? "anexă" : "anexe"} (anexele nu s-au schimbat)`);
+  await raportFacturare();
+}
+async function znfScoate(){
+  const de = $("znf-de").value, pana = $("znf-pana").value; if(!de || !pana) return;
+  const an = +$("r-an").value, luna = +$("r-luna").value, d0 = dtz(de), d1 = dtz(pana);
+  // perioadele NU FACTURAM din luna asta cuprinse în intervalul de sus (inclusiv cele tăiate la zilele clientului)
+  const L = FACT_PER.filter(q => q.document === "NU FACTURAM" && q.an_fact === an && q.luna_fact === luna && dtz(q.de) >= d0 && dtz(q.pana) <= d1);
+  if(!L.length){ toast("Nu e nicio perioadă „NU FACTURAM” în " + fmtD(de) + " – " + fmtD(pana) + " pe luna asta", true); return; }
+  if(!confirm(`Scot zilele nefacturate ${fmtD(de)} – ${fmtD(pana)} de la ${L.length} ${L.length === 1 ? "anexă" : "anexe"}? Rândurile revin la calculul din anexă.`)) return;
+  const { error } = await db.from("facturare_perioada").delete().in("id", L.map(q => q.id));
+  if(error){ toast(error.message, true); return; }
+  closeModal("mod-znf"); toast("Zilele nefacturate scoase de la " + L.length + (L.length === 1 ? " anexă" : " anexe"));
   await raportFacturare();
 }
 // v6.46 (cerut de Ovidiu, 19.10): STARE LUNA pe servisarea fără anexă — pe comandă (miscari.fact_stare; gol = ACTIV).
