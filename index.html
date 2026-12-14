@@ -8481,8 +8481,10 @@ function feFereastra(m, inchide){
     g.querySelector(".fe-mx").innerHTML = mare ? SV.rest : SV.max; g.querySelector(".fe-mx").title = mare ? "Înapoi la mărimea de dinainte" : "Mărește pe tot ecranul";
     requestAnimationFrame(() => feUmple(box)); };
   // v11.80: cât e mărită, lista / documentul se reîntinde după ce se schimbă conținutul sau mărimea ecranului
-  let feT = null; const feRe = () => { if(!box.classList.contains("fe-max")) return; clearTimeout(feT); feT = setTimeout(() => feUmple(box), 80); };
+  let feT = null; const feRe = () => { if(!box.classList.contains("fe-max") && !box.style.height) return; clearTimeout(feT); feT = setTimeout(() => feUmple(box), 80); };
   new MutationObserver(feRe).observe(box, { childList: true, subtree: true }); window.addEventListener("resize", feRe);
+  // v11.81 (cerut de Ovidiu, 14.12): și când o lărgești de mână din colțul dreapta-jos, lista se lungește odată cu fereastra
+  if(window.ResizeObserver) new ResizeObserver(feRe).observe(box);
   g.querySelector(".fe-x").onclick = () => { scoateChip(); (inchide || (() => m.remove()))(); };
   cap.appendChild(g);
   const mv = e => { if(!start) return; dx = e.clientX - start.x; dy = Math.max(e.clientY - start.y, -start.top); box.style.transform = "translate(" + azC(dx) + "px," + azC(dy) + "px)"; };
@@ -8496,7 +8498,7 @@ function feFereastra(m, inchide){
 // se lungește cât e spațiul liber. Înapoi la mărimea de dinainte → înălțimile de la început. Dacă tot conținutul încape deja, nu se schimbă nimic.
 function feUmple(box){
   box.querySelectorAll("[data-fe-umplut]").forEach(e => { e.style.maxHeight = e.dataset.feMh || ""; e.style.height = e.dataset.feH || ""; delete e.dataset.feUmplut; delete e.dataset.feMh; delete e.dataset.feH; });
-  if(!box.classList.contains("fe-max")) return;
+  if(!box.classList.contains("fe-max") && !box.style.height) return;   // mărită (☐) sau trasă de mână din colț
   const bR = box.getBoundingClientRect(), pad = parseFloat(getComputedStyle(box).paddingBottom) || 0;
   let jos = bR.top; for(const c of box.children){ const r = c.getBoundingClientRect(); if(r.height) jos = Math.max(jos, r.bottom); }
   const gol = Math.floor(bR.bottom - pad - jos - 6); if(gol < 24) return;
