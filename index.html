@@ -1361,7 +1361,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.90</span>
+  <span class="ver">v11.91</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8119,11 +8119,25 @@ function riRender(){
     } else if(p) inch = `<div class="ri-r muted">Nu e ultima ridicare${p.ramanSer ? " — mai rămân " + p.ramanSer + " buc. la client" : ""}: anexa rămâne activă.</div>`;
     else inch = `<div class="ri-r muted">Comandă fără anexă — nu are anexă de închis${o.ser.length ? "; seriile bifate de mai sus trec în „ridicată”" : ""}.</div>`;
     // v11.63 (cerut de Ovidiu, 11.12): întotdeauna se vede ce anexe rămân active pe contract după închidere
+    // v11.91 (cerut de Ovidiu, 14.12): mai explicit — titlu cu contractul și clientul, apoi câte un rând pe anexă
+    // (bucăți acum pe linie, produs, locație, preț / zi / buc, de când, servisare)
     if(p && p.k){ const seIn = new Set([...seInchid, ...(p.ultima && o.anexa ? p.anexeLoc : [])]);
       const act = ANX.filter(x => x.contract_id === p.k.id && (x.linie_id || x.id) === x.id && anexaActiva(x) && !seIn.has(x.id));
-      inch += `<div class="ri-r" style="margin-top:6px;padding:6px 8px;border-radius:6px;background:${act.length ? "rgba(217,119,6,.08)" : "rgba(46,139,60,.08)"}">📄 Pe contractul <b>${esc(p.k.nr_ctr || "")}</b> ` +
-        (act.length ? `rămân active <b>${act.length}</b> ${act.length === 1 ? "anexă" : "anexe"}: ` + act.map(x => `<b>${esc(x.anexa || "anexă")}</b> ${esc([x.produs, x.model].filter(Boolean).join(" "))} <span class="muted">(${esc([x.loc, x.sat].filter(Boolean).join(", "))})</span>`).join("; ")
-          : `<b>nu mai rămâne nicio anexă activă</b> după închidere — contractul poate trece pe FINALIZAT.`) + `</div>`; }
+      const cli = p.c ? " — " + esc(p.c.nume || "") : "";
+      const nume = x => { const t = String(x.anexa || "").trim(); return !t ? "Anexă fără nume" : /NR\.?\s*-?\s*$/i.test(t) ? esc(t) + ' <span class="muted">(fără număr)</span>' : esc(t); };
+      const rand = x => { const n = cantLinie(x.id) || Math.abs(+x.cant || 0);
+        const loc = [x.jud, x.loc, x.sat].map(v => String(v || "").trim()).filter(Boolean).join(" / ");
+        const pret = x.pret != null && x.pret !== "" ? `${esc(String(x.pret))} ${esc(x.moneda || "RON")}/zi/buc` : "";
+        const de = x.data_livrarii || x.data_emitere;
+        const bucati = [`<b>${n} ${esc(prodN(x.produs || "", n))}</b>${x.model ? " " + esc(x.model) : ""}`, loc ? "📍 " + esc(loc) : "",
+          pret ? "💰 " + pret : "", de ? "📅 din " + fmtD(de) + (x.data_ridicarii ? " până la " + fmtD(x.data_ridicarii) : " — în curs") : "",
+          x.frecv_servisare ? "🧽 servisare " + esc(x.frecv_servisare) : ""].filter(Boolean);
+        return `<li style="margin:0 0 6px"><b>${nume(x)}</b><br>${bucati.join(' <span class="muted">·</span> ')}</li>`; };
+      inch += `<div style="margin-top:6px;padding:8px 10px;border-radius:6px;background:${act.length ? "rgba(217,119,6,.08)" : "rgba(46,139,60,.08)"}">` +
+        `<div>📄 Pe contractul <b>Nr. ${esc(p.k.nr_ctr || "")}</b>${cli}</div>` +
+        (act.length ? `<div style="margin:2px 0 6px">mai ${act.length === 1 ? "rămâne" : "rămân"} active: <b>${act.length} ${act.length === 1 ? "anexă" : "anexe"}</b></div>` +
+            `<ul style="margin:0;padding-left:20px">${act.map(rand).join("")}</ul>`
+          : `<div><b>nu mai rămâne nicio anexă activă</b> după închidere — contractul poate trece pe FINALIZAT.</div>`) + `</div>`; }
     H.push(`<div class="ri-s"><h4>2. Punct de rută${cap}</h4>${rt}</div><div class="ri-s"><h4>3. Serii</h4>${se}</div><div class="ri-s"><h4>4. Închidere</h4>${inch}</div>`);
   });
   $("ri-corp").innerHTML = H.join("");
