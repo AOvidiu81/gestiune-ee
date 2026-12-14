@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.85</span>
+  <span class="ver">v11.86</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -13195,7 +13195,7 @@ async function raportFacturare(){
   const deFact = vz.filter(f => FACT_VAL(f[0])).length;
   const fct = vz.filter(f => f[0] === "FACTURAT").length;
   if(deFact) kh += `<div>Facturate<b>${fct} din ${deFact}</b></div>`;
-  if(R_MOD !== "verif") $("r-kpi").innerHTML = kh;   // v10.39 (cerut de Ovidiu, 26.11): la Verificare nu mai apar o clipă cartelele din „În lucru” (tabelul sărea)
+  if(R_MOD !== "verif") kpiPune(kh);   // v10.39 (cerut de Ovidiu, 26.11): la Verificare nu mai apar o clipă cartelele din „În lucru” (tabelul sărea)
   factCursBnr();   // v9.99: cursul BNR al zilei pentru „Total lună (lei)”
   if(R_MOD !== "verif") $("r-nota").textContent = "Zilele se numără de la data amplasării de pe anexă. Când o locație are suplimentări / reduceri, fiecare anexă (ex. ANEXA NR 1, 1-S1, 1-R1) are rândul ei, cu totalul de la client și perioada ei: de la data anexei până în ziua dinaintea anexei următoare. Ziua reducerii se facturează încă la cantitatea veche, deci anexa de reducere începe de a doua zi. Anexele cu statusul RIDICARE se facturează în luna ridicării până în ziua ridicării (data ridicării de pe anexă); fără dată de ridicare se trec cu 0 zile. Dacă nu vrei să facturezi acele câteva zile, alege NU FACTURAM la STARE LUNA. La anexele bifate „La facturare: un singur rând” (ex. Primăria), produsele cu același preț și aceeași perioadă se adună într-un rând. " +
     "Contractele trecute de termen sunt marcate cu ⚠ (act adițional sau trecere pe nedeterminat). " +
@@ -13242,9 +13242,9 @@ async function raportFacturare(){
     // v10.12 (găsit de Ovidiu, 24.11): cardurile de sus după rândurile de aici, nu după „În lucru” (fără INACTIV / NU FACTURAM / FACTURAT / IN ASTEPTARE FACTURA)
     const peG = {}; sel.forEach(({ f }) => { const m = f[20] || "RON"; peG[m] = peG[m] || [0, 0]; peG[m][0] += +f[25] || 0; peG[m][1] += +f[26] || 0; });
     const nFact = sel.filter(x => x.g !== "cont").length, nDepG = sel.filter(x => (R_AVERT[x.j] || {}).anx || (R_AVERT[x.j] || {}).ctr).length;
-    $("r-kpi").innerHTML = `<div title="Rândurile din tabel — o factură cu mai multe rânduri (1F-…R) se numără cu fiecare rând">Poziții<b>${sel.length}</b></div>` +
+    kpiPune(`<div title="Rândurile din tabel — o factură cu mai multe rânduri (1F-…R) se numără cu fiecare rând">Poziții<b>${sel.length}</b></div>` +
       `<div title="Câte facturi ies: o factură cu mai multe rânduri (1F-…R, ex. DRAMIROM, VITAL BERRY) se numără o dată">Facturi<b>${nFact}</b></div>` +
-      Object.keys(peG).sort().map(m => `<div>Fără TVA (${esc(m)})<b>${bani(peG[m][0])}</b><span class="kpi-sub">cu TVA: <b>${bani(peG[m][1])}</b></span></div>`).join("");
+      Object.keys(peG).sort().map(m => `<div>Fără TVA (${esc(m)})<b>${bani(peG[m][0])}</b><span class="kpi-sub">cu TVA: <b>${bani(peG[m][1])}</b></span></div>`).join(""));
     F_PE = peG; if(Object.keys(peG).some(m => !["RON", "LEI"].includes(String(m).toUpperCase().trim()))) $("r-kpi").innerHTML += `<div id="kpi-lei" class="kpi-lei">${factLeiHtml()}</div>`;
     if(nDepG) $("r-kpi").innerHTML += `<div class="kpi-amb">Termen depășit<b>${nDepG}</b></div>`;
     // v6.47: coloana „DOCUMENT” = FACTURA AVANS / FACTURA PROFORMA (gol la factura obișnuită); v7.84: prima coloană
@@ -13338,14 +13338,17 @@ function factValLuna(an, luna, FP, SC){
   V.forEach((t, k) => V.set(k, Math.round(t * 100) / 100));
   return V;
 }
+// v11.86 (cerut de Ovidiu, 14.12 — Verificare: la fiecare bifă cartelele de sus se micșorau, se rescriau și tabelul sărea):
+// cartelele SICAP rămân pe loc când se rescriu celelalte cartele și se înlocuiesc dintr-o dată abia când sunt gata cifrele noi
+function kpiPune(html){ const k = $("r-kpi"); if(!k) return; const sic = [...k.querySelectorAll(".kpi-sicap")]; k.innerHTML = html; sic.forEach(n => k.appendChild(n)); }
 // Banda SICAP din Facturare: pe fiecare contract din raport cu achiziție SICAP pe luna aleasă — contractat, facturat înainte, rămas, luna aceasta
 async function factSicapBanda(an, luna){
-  const el = $("r-sicap"); if(!el) return; el.innerHTML = "";
-  const kp = $("r-kpi"); if(kp) kp.querySelectorAll(".kpi-sicap").forEach(x => x.remove());   // v10.99: cardurile SICAP stau lângă celelalte carduri
+  const el = $("r-sicap"); if(!el) return;
+  const kp = $("r-kpi"), scoate = () => { el.innerHTML = ""; if(kp) kp.querySelectorAll(".kpi-sicap").forEach(x => x.remove()); };   // v10.99: cardurile SICAP stau lângă celelalte carduri; v11.86: scoase abia la înlocuire
   const m = an + "-" + String(luna).padStart(2, "0"), lu = z => z ? z.slice(0, 7) : "";
   const K = new Map(); (R_FX || []).forEach(x => { if(x && x.c && Array.isArray(x.c.sicap) && x.c.sicap.length) K.set(x.c.id, x.c); });
   SICAP_D = [];
-  if(!K.size) return;
+  if(!K.size){ scoate(); return; }
   const out = [];
   for(const k of K.values()){
     const ach = k.sicap.filter(x => (!x.de || lu(x.de) <= m) && (!x.pana || lu(x.pana) >= m)); if(!ach.length) continue;
@@ -13370,7 +13373,7 @@ async function factSicapBanda(an, luna){
         Contractat <b>${ftBani(v.fara)}</b> lei fără TVA · facturat înainte de ${zi2(luna)}.${an}: <b>${ftBani(fact)}</b> · rămas: <b>${ftBani(ramas)}</b> · luna aceasta: <b>${ftBani(urm)}</b>
         ${ant.some(f => f.valoare == null) ? '<span class="muted"> · unele luni marcate înainte de v8.83 n-au valoarea salvată</span>' : ""}<br><span style="color:${st[0]};font-weight:600">${st[1]}</span></div>`); });
   }
-  if(kp) kp.insertAdjacentHTML("beforeend", out.join("")); else el.innerHTML = out.join("");
+  scoate(); if(kp) kp.insertAdjacentHTML("beforeend", out.join("")); else el.innerHTML = out.join("");
 }
 // v11.00 (cerut de Ovidiu, 04.12): clic pe cardul SICAP → fereastra cu toate datele achiziției și facturile lună de lună
 let SICAP_D = [];
@@ -13460,7 +13463,7 @@ async function factVerifica(an, luna){
   R_NUM = new Set([8, 9, 13, 14, 15]); R_FMT2 = new Set([9, 14, 15]);
   R_EXTRA_T = ""; R_EXTRA = []; R_AID = []; R_AVERT = []; R_ROSU = []; R_FCOL = []; R_ACC = []; R_NUME = "Facturare_verificare";
   const kp = (v, et) => `<div class="fv-k${FV_FILTRU === v ? " on" : ""}" onclick="fvFiltru('${v}')" title="Clic = doar acestea · încă un clic = toate">${et}<b>${n[v]}</b></div>`;
-  $("r-kpi").innerHTML = `<div>Verificate<b>${n.V + n.G + n.N} din ${tot.length}</b></div>` + kp("V", "✓ Corecte") + kp("G", "! Greșite") + kp("N", "✗ Neprimite") + kp("-", "Neverificate");
+  kpiPune(`<div>Verificate<b>${n.V + n.G + n.N} din ${tot.length}</b></div>` + kp("V", "✓ Corecte") + kp("G", "! Greșite") + kp("N", "✗ Neprimite") + kp("-", "Neverificate"));   // v11.86
   $("r-nota").textContent = "Verificarea facturilor primite de la sediu, înainte să le trimiți la clienți (doar rândurile de facturat). Pătratul din VERIFICAT se rotește la clic: – → ✓ corect (verde; STARE LUNA ACTIV devine FACTURAT) → ! factură greșită (portocaliu) → ✗ neprimită (roșu) → –. Nr. factură și observația se salvează când ieși din căsuță. Clic pe un card de sus = doar acele rânduri. Export Excel scoate tabelul cu verificarea.";
 }
 function fvFiltru(v){ FV_FILTRU = FV_FILTRU === v ? "" : v; raportFacturare(); }
