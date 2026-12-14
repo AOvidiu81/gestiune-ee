@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.75</span>
+  <span class="ver">v11.76</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -20538,7 +20538,7 @@ const crrLucr = d => { const w = dtz(d).getDay(); return w >= 1 && w <= 5 && !pn
 function crrZileLucr(a, b){ const L = []; if(!a || !b || b < a) return L; const c = dtz(a), e = dtz(b); let n = 0; while(c <= e && n++ < 400){ const k = ziLocala(c); if(crrLucr(k)) L.push(k); c.setDate(c.getDate() + 1); } return L; }
 function crrPlus(a, n){ const c = dtz(a); let g = 0; while(n > 0 && g++ < 400){ c.setDate(c.getDate() + 1); if(crrLucr(ziLocala(c))) n--; } return ziLocala(c); }
 async function crrTab(){
-  if(!CRR.dep){ const r = await db.from("depozite").select("id,nume,reprezentant_nume,reprezentant_telefon,reprezentant_email"); CRR.dep = r.data || []; if(ANG.tab !== "cereri") return; }
+  if(!CRR.dep){ const r = await db.from("depozite").select("id,nume,adresa,reprezentant_nume,reprezentant_telefon,reprezentant_email"); CRR.dep = r.data || []; if(ANG.tab !== "cereri") return; }
   const act = ANG.L.filter(x => x.activ !== false); if(!act.some(x => x.id === CRR.sid)) CRR.sid = (act[0] || {}).id || null;
   const azi = today(), T = [["CO", "Concediu de odihnă"], ["INV", "Învoire"], ["ACORD", "Încetare contract — acordul părților"], ["DEM", "Demisie cu preaviz"]];
   $("ang-corp").innerHTML = `<div class="card"><h3 style="margin:0 0 4px;color:var(--g)">Cerere nouă</h3>
@@ -20585,37 +20585,20 @@ async function crrGenereaza(){
     corp = P(`${cap}, avand functia de <strong>${esc(fn)}</strong>, va notific demisia cu preaviz de <strong>${z} zile lucratoare</strong>, solicitand incetarea contractului individual de munca la data de <strong>${crrDRo(de)}</strong>.`) + P("Temei legal: art. 81 din Codul muncii (demisie cu preaviz).") +
       P(`Durata preaviz selectata: <strong>${z} zile lucratoare</strong>${z === 45 ? " (functie de conducere)" : ""}.`) + ment(); }
   const d = (CRR.dep || []).find(q => q.id === x.depozit_id) || (CRR.dep || []).find(q => q.nume === "HUNEDOARA") || {};
-  // v8.68: aspectul ca modelul vechi (antet cu certificările, titlu centrat, DATA + solicitant, AVIZAT / APROBAT).
-  // v8.80 (cerut de Ovidiu, 15.11): cererea devine PDF adevărat, afișat în fereastra aplicației cu vizualizatorul de PDF (zoom, pagină întreagă);
-  // semnătura solicitantului din aplicația șoferilor (profiles.signature_url, prin RPC semnatura_angajat); subsolul ca la contracte (linie roșie, logo, Times);
-  // bifa „trece în pontaj” e în fereastră și se aplică abia la 🖨 Tipărește / 💾 Salvează PDF (după ce ai citit cererea).
-  const baza = new URL("pv/", location.href).href, avizat = faraDiac(d.reprezentant_nume || "ANITOIU OVIDIU").toUpperCase();
+  // v11.76 (cerut de Ovidiu, 14.12): forma nouă a cererilor, aceeași ca în aplicația șoferilor (pv/js/cerere-layout.js):
+  // siglele originale aliniate, „Către, CONDUCEREA … / Sediul social”, Nr. înregistrare (se completează la sediu), „Domnule Director,”,
+  // perioada concediului în tabel, REZERVAT CONDUCERII (AVIZAT = responsabilul depozitului + adresa, APROBAT = managerul zonal) cu data = câmp de formular în PDF.
+  const baza = new URL("pv/", location.href).href, L = await import(new URL("pv/js/cerere-layout.js", location.href).href);
   let semn = ""; try{ const r = await db.rpc("semnatura_angajat", { p_sofer: x.id }); if(!r.error && r.data) semn = r.data; }catch(e){}
+  const pers = { nume, ci, functia: fn }, mn = faraDiac(v("cr-ment"));
+  const corpNou = t === "CO" ? L.concediuBody({ ...pers, de: crrDRo(de), pana: crrDRo(v("cr-pana")), zile: zile.length })
+    : t === "INV" ? L.invoireBody({ ...pers, data: crrDRo(de), oraInceput: v("cr-o1"), oraSfarsit: v("cr-o2"), motiv: faraDiac(v("cr-motiv")), recuperare: $("cr-rec").checked })
+    : t === "ACORD" ? L.acordBody({ ...pers, data: crrDRo(de), mentiuni: mn })
+    : L.demisieBody({ ...pers, data: crrDRo(de), zile: +v("cr-zile") || 20, conducere: (+v("cr-zile") || 20) === 45, mentiuni: mn });
   const html = `<!doctype html><html lang="ro"><head><meta charset="utf-8"><base href="${esc(baza)}"><title>${esc(fisier)}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
-    <style>*{box-sizing:border-box}html,body{margin:0;background:#fff}body{font-family:Lato,Carlito,Calibri,Arial,sans-serif;color:#1a1a1a}
-      .pg{width:794px;height:1123px;background:#fff;padding:34px 57px 26px;display:flex;flex-direction:column}
-      .hd img{width:100%;display:block}.hd .r{border-bottom:.6pt solid #7a7a7a;margin-top:3mm}
-      .fi{margin-top:6mm;font-size:10pt;line-height:1.45}.fi b{font-size:11.5pt}
-      h1{font-size:15pt;text-align:center;margin:14mm 0 10mm;font-weight:700;letter-spacing:.2px}
-      .tx{font-size:12pt;line-height:2.05;text-align:justify;text-indent:6mm}.tx+.tx{margin-top:2mm}.nl{font-size:9pt;color:#555;margin-top:5mm;line-height:1.4}
-      .sp{flex:1}.sg{display:flex;justify-content:space-between;align-items:flex-end;font-size:10.5pt}
-      .lb{font-weight:700;font-size:10pt}.sol{width:62mm;text-align:center}.sol .sm{height:20mm;display:flex;align-items:flex-end;justify-content:center}.sol .sm img{max-height:19mm;max-width:58mm;display:block}
-      .sol .ln{border-top:.6pt solid #333;height:0}.sol div.c{font-size:9pt;margin-top:1mm}
-      .sep{border-top:.6pt solid #333;margin:13mm 0 5mm}.ap{display:flex;justify-content:space-between;font-size:10.5pt}.ap>div{width:72mm}
-      .ap .ln{border-bottom:.6pt solid #333;height:15mm}.ap .cp{font-size:8.5pt;margin-top:1mm}
-      .ft{margin-top:10mm;border-top:1.3pt solid #E3000F;padding-top:3mm;display:flex;gap:4mm;align-items:flex-start;font-family:"Times New Roman",Tinos,"Liberation Serif",serif;font-size:9.5pt;line-height:1.35;color:#111}
-      .ft img{height:12mm;margin-top:1mm}.ft .t{flex:1}.ft .pa{font-size:9.5pt;white-space:nowrap}</style></head><body>
-    <div class="pg"><div class="hd"><img src="assets/docs/header.png" alt=""><div class="r"></div></div>
-      <div class="fi"><b>SC EURO ECOLOGIC SRL</b><br>Adresa societatii: Vlahita, Str. Mihai Eminescu nr. 9, jud. Harghita</div>
-      <h1>${titlu}</h1>${corp.replace(/class="doc-text doc-cerere-body"/g, 'class="tx"').replace(/class="doc-cerere-legal-note"/g, 'class="nl"').replace(/class="doc-text doc-cerere-mentiuni"/g, 'class="tx"')}<div class="sp"></div>
-      <div class="sg"><div><div class="lb">DATA</div><div>${crrDRo(today())}</div></div><div class="sol"><div class="sm">${semn ? `<img src="${esc(semn)}" alt="">` : ""}</div><div class="ln"></div><div class="c">Numele si Semnatura Solicitantului</div><div class="c" style="font-weight:700;font-size:9.5pt">${esc(nume)}</div></div></div>
-      <div class="sep"></div>
-      <div class="ap"><div><div class="lb">AVIZAT</div><div>${esc(avizat)}</div><div class="ln"></div><div class="cp">Data / Semnatura</div></div>
-        <div><div class="lb">APROBAT</div><div>&nbsp;</div><div class="ln"></div><div class="cp">Data / Semnatura</div></div></div>
-      <div class="ft"><img src="${esc(new URL("icons/logo-ee-subsol.png", location.href).href)}" alt=""><div class="t"><b>SC EURO ECOLOGIC SRL</b> Sediu: Loc. Vlahita, Str. M. Eminescu nr. 9, jud. HR | info@eurowc.ro<br>
-        0742-029 410, * Nr. Reg. Com. : J 2007 000205 190 * CUI: RO 21311085 &nbsp; Website * www.eurowc.ro<br><b>P.L. Hunedoara</b> | Sat Pestisul Mare, Nr 1, Jud. HD | hunedoara@eurowc.ro | <b>0735 214 762</b></div><div class="pa">Pagina 1</div></div>
-    </div></body></html>`;
+    <style>html,body{margin:0;background:#fff}</style></head><body>${L.cererePageHtml({ title: titlu, bodyHtml: corpNou, nume, semnaturaUrl: semn, dataEmitere: crrDRo(today()),
+      depot: { nume: d.nume, adresa: d.adresa, reprezentant: d.reprezentant_nume, email: d.reprezentant_email, telefon: d.reprezentant_telefon } })}</body></html>`;
+  CRR.L = L;
   const poatePont = ANG.admin && (t === "CO" || t === "INV");
   CRR.p = { t, x, zile, de, txt: t === "INV" ? "Invoire " + v("cr-o1") + "-" + v("cr-o2") : "", fisier: fisier + ".pdf", gata: false, blob: null };
   document.getElementById("mod-crr")?.remove();
@@ -20642,9 +20625,13 @@ async function crrPdf(html){
     await new Promise(ok => { f.onload = ok; f.srcdoc = html; });
     const dd = f.contentDocument; try{ await dd.fonts.ready; }catch(e){}
     await Promise.all([...dd.images].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
-    const cv = await html2canvas(dd.querySelector(".pg"), { scale: 2.5, backgroundColor: "#ffffff", windowWidth: 794, windowHeight: 1123 });
+    const pg = dd.querySelector(".doc-page") || dd.querySelector(".pg");
+    const cv = await html2canvas(pg, { scale: 2.5, backgroundColor: "#ffffff", windowWidth: 794, windowHeight: 1123 });
     const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
     pdf.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
+    // v11.76: data de la AVIZAT / APROBAT = câmp de formular (se scrie de la tastatură în Adobe Reader / Edge / Chrome), centrat, max 10 caractere
+    if(CRR.L) CRR.L.campuriPdf(pg).forEach(c => { const tf = new pdf.AcroFormTextField(); tf.fieldName = c.name; tf.textAlign = "center"; tf.maxLength = 10; tf.fontSize = 10; tf.fontName = "helvetica"; tf.value = "";
+      tf.Rect = [c.x1 * 210 / 595.28, (841.89 - c.y2) * 297 / 841.89, (c.x2 - c.x1) * 210 / 595.28, (c.y2 - c.y1) * 297 / 841.89]; pdf.addField(tf); });
     return pdf.output("blob");
   } finally { f.remove(); }
 }

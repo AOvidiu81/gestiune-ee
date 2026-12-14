@@ -2,7 +2,7 @@
 // offline completa dupa prima incarcare. La fiecare modificare a
 // aplicatiei, creste CACHE_VERSION ca telefoanele sa preia noua versiune.
 
-const CACHE_VERSION = 'pv-euro-ecologic-v105';
+const CACHE_VERSION = 'pv-euro-ecologic-v106';
 const APP_SHELL = [
   './',
   'index.html',
@@ -20,6 +20,7 @@ const APP_SHELL = [
   'js/pdf-print.js',
   'js/pdf-generate.js',
   'js/pdf-cereri.js',
+  'js/cerere-layout.js',
   'js/whatsapp-import.js',
   'js/auth.js',
   'js/vcard.js',
@@ -38,6 +39,15 @@ const APP_SHELL = [
   'assets/docs/stampila_30mm.png',
   'assets/docs/header_certificari.png',
   'assets/docs/logo_ee.png',
+  'assets/docs/sigle/iso_9001_ring.png',
+  'assets/docs/sigle/iso_9001_cod.png',
+  'assets/docs/sigle/iso_14001_ring.png',
+  'assets/docs/sigle/iso_14001_cod.png',
+  'assets/docs/sigle/ohsas_18001_ring.png',
+  'assets/docs/sigle/ohsas_18001_cod.png',
+  'assets/docs/sigle/sa_8000_ring.png',
+  'assets/docs/sigle/sa_8000_cod.png',
+  'assets/docs/sigle/certp.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/maskable-192.png',

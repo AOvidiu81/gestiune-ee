@@ -208,7 +208,7 @@ async function openCerereConcediuForm({ driver, depot }) {
           ' pana in data de ',
           el('strong', {}, [formatDateRo(state.dataSfarsit)]),
           ' inclusiv, adica un numar de ',
-          el('strong', {}, [`${zile} ZILE LUCRATOARE`]),
+          el('strong', {}, [zile === 1 ? '1 ZI LUCRATOARE' : `${zile} ZILE LUCRATOARE`]),   // v106
           '.',
         ])
       );

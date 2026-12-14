@@ -16,6 +16,7 @@
 // WhatsApp sau orice alta aplicatie de pe telefon — vezi shareOrDownloadPdf().
 
 import { blobToDataUrl, shrinkTextToFitOneLine, shrinkProductsTableToFit, balanceProductsTableColumns, waitForImagesLoaded } from './utils.js';
+import { campuriPdf } from './cerere-layout.js';
 
 const A4_PT = { w: 595.28, h: 841.89 }; // 210mm x 297mm, in puncte (1pt = 1/72in)
 
@@ -174,7 +175,10 @@ export async function renderDocPagesToJpegs(html, { scale = 2.5, quality = 0.92 
     for (const page of pages) {
       const naturalWidth = page.offsetWidth;
       const naturalHeight = page.offsetHeight;
-      results.push(await rasterizePageToJpeg(page, naturalWidth, naturalHeight, cssText, scale, quality));
+      // v106: campurile de formular (ex. data_avizat / data_aprobat la cereri) — pozitia lor, masurata
+      // inainte de rasterizare, devine un camp de text adevarat in PDF (vezi buildPdfFromJpegPages)
+      const fields = campuriPdf(page);
+      results.push({ ...(await rasterizePageToJpeg(page, naturalWidth, naturalHeight, cssText, scale, quality)), fields });
     }
     return results;
   } finally {
@@ -221,18 +225,29 @@ export function buildPdfFromJpegPages(jpegPages) {
   const pageObjNums = [];
   const imageObjNums = [];
   const contentObjNums = [];
+  const fieldObjNums = [];   // v106: campuri de formular pe fiecare pagina
   let nextNum = 3; // 1=Catalog, 2=Pages
   for (let i = 0; i < n; i++) {
     pageObjNums.push(nextNum++);
     imageObjNums.push(nextNum++);
     contentObjNums.push(nextNum++);
   }
+  for (let i = 0; i < n; i++) fieldObjNums.push((jpegPages[i].fields || []).map(() => nextNum++));
+  const allFields = fieldObjNums.flat();
+  const fontObjNum = allFields.length ? nextNum++ : 0;
   const totalObjects = nextNum - 1;
+  const pdfStr = (t) => '(' + String(t).replace(/[\\()]/g, (c) => '\\' + c) + ')';
 
   push('%PDF-1.4\n');
 
   beginObject(1);
-  push('<< /Type /Catalog /Pages 2 0 R >>\n');
+  if (allFields.length) {
+    // v106: formular PDF — campurile se completeaza de la tastatura (Adobe Reader, Edge, Chrome)
+    push(`<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [${allFields.map((f) => `${f} 0 R`).join(' ')}] /NeedAppearances true ` +
+      `/DA (/Helv 10 Tf 0.09 0.14 0.24 rg) /DR << /Font << /Helv ${fontObjNum} 0 R >> >> >> >>\n`);
+  } else {
+    push('<< /Type /Catalog /Pages 2 0 R >>\n');
+  }
   endObject();
 
   beginObject(2);
@@ -248,7 +263,8 @@ export function buildPdfFromJpegPages(jpegPages) {
     beginObject(pageObjNums[i]);
     push(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w.toFixed(2)} ${h.toFixed(2)}] ` +
-        `/Resources << /XObject << /Im0 ${imageObjNums[i]} 0 R >> >> /Contents ${contentObjNums[i]} 0 R >>\n`
+        `/Resources << /XObject << /Im0 ${imageObjNums[i]} 0 R >> >> /Contents ${contentObjNums[i]} 0 R` +
+        (fieldObjNums[i].length ? ` /Annots [${fieldObjNums[i].map((f) => `${f} 0 R`).join(' ')}]` : '') + ` >>\n`
     );
     endObject();
 
@@ -264,6 +280,20 @@ export function buildPdfFromJpegPages(jpegPages) {
     const content = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} 0 0 cm /Im0 Do Q`;
     beginObject(contentObjNums[i]);
     push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream\n`);
+    endObject();
+
+    (jpegPages[i].fields || []).forEach((f, j) => {
+      // camp text centrat (/Q 1), max 10 caractere (zz.ll.aaaa), fara chenar si fara fundal
+      beginObject(fieldObjNums[i][j]);
+      push(`<< /Type /Annot /Subtype /Widget /FT /Tx /T ${pdfStr(f.name)} /TU ${pdfStr('Data (zz.ll.aaaa)')} /F 4 /P ${pageObjNums[i]} 0 R ` +
+        `/Rect [${f.x1.toFixed(2)} ${f.y1.toFixed(2)} ${f.x2.toFixed(2)} ${f.y2.toFixed(2)}] /Q 1 /MaxLen 10 /V () ` +
+        `/DA (/Helv 10 Tf 0.09 0.14 0.24 rg) /MK << >> /Border [0 0 0] >>\n`);
+      endObject();
+    });
+  }
+  if (fontObjNum) {
+    beginObject(fontObjNum);
+    push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\n');
     endObject();
   }
 
