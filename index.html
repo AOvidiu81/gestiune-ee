@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.80</span>
+  <span class="ver">v11.81</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -13668,9 +13668,9 @@ function znfDeschide(){
 function znfLista(){
   const an = +$("r-an").value, luna = +$("r-luna").value, p1 = new Date(an, luna - 1, 1), pN = new Date(an, luna, 0);
   const de = dtz($("znf-de").value), la = dtz($("znf-pana").value), L = $("znf-lista"); ZNF = [];
-  if(!de || !la){ L.innerHTML = ""; return; }
-  if(la < de){ L.innerHTML = '<b style="color:var(--red)">„până la” e înaintea lui „de la”.</b>'; return; }
-  if(de < p1 || la > pN){ L.innerHTML = `<b style="color:var(--red)">Perioada trebuie să fie în luna aleasă în Facturare (${dRO(p1)} – ${dRO(pN)}).</b>`; return; }
+  if(!de || !la){ L.innerHTML = '<p class="muted" style="margin:6px 0">Completează ambele date („de la” și „până la”) ca să apară lista clienților.</p>'; znfNr(); return; }   // v11.81: butonul nu mai rămâne cu numărul vechi
+  if(la < de){ L.innerHTML = '<b style="color:var(--red)">„până la” e înaintea lui „de la”.</b>'; znfNr(); return; }
+  if(de < p1 || la > pN){ L.innerHTML = `<b style="color:var(--red)">Perioada trebuie să fie în luna aleasă în Facturare (${dRO(p1)} – ${dRO(pN)}).</b>`; znfNr(); return; }
   const pe = new Map();
   (R_FX || []).forEach(x => { if(!x || !x.a || x.acoperit || !x.de || !x.la) return;
     const o = pe.get(x.a.id) || { x, de: x.de, la: x.la, per: false }; if(x.de < o.de) o.de = x.de; if(x.la > o.la) o.la = x.la; if(x.per) o.per = true; pe.set(x.a.id, o); });
