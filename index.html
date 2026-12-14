@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.77</span>
+  <span class="ver">v11.78</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -14486,6 +14486,25 @@ function excelJs(){
 // v7.83–v7.84 (cerut de Ovidiu, 05.11): „Gata de trimis” → Excel pentru sediu. Coloana A goală (spațiu), font 14, titlu, antet
 // colorat și fixat (rândul 4) împreună cu coloanele până la NUME CLIENT, filtre, zebră, amplasare / suplimentare verde și
 // ridicare / reducere roșu (cu notă pe celulă), alte perioade parțiale galben, totaluri pe monede (formule SUMIF).
+// ── v11.78 (cerut de Ovidiu, 14.12): în Excel-ul de facturare, INCEPUT / SFARSIT devin date reale, iar NR. ZILE și VALOAREA sunt formule:
+// schimbi data în Excel → zilele și valoarea (zile × preț × cantitate, ca în aplicație) se recalculează singure. Rândurile unde valoarea
+// din aplicație NU e zile × preț × cant (ex. 0 la INACTIV / FACTURAT / ACOPERIT DE AVANS, servisări la cerere) rămân cu valorile scrise, neatinse.
+const factDXls = s => { const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(s || "").trim()); return m ? new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])) : null; };
+function factFormuleRand(ws, r, K){   // K = { I, S, Z, P, C, V1, V2 }: numerele coloanelor din Excel (sau null)
+  const cel = c => c ? ws.getCell(r, c) : null, A = c => ws.getColumn(c).letter + r;
+  const cI = cel(K.I), cS = cel(K.S); if(!cI || !cS) return;
+  const dI = factDXls(cI.value), dS = factDXls(cS.value); if(!dI || !dS) return;
+  cI.value = dI; cI.numFmt = "dd-mm-yyyy"; cS.value = dS; cS.numFmt = "dd-mm-yyyy";
+  const zile = Math.round((dS - dI) / 864e5) + 1, cZ = cel(K.Z); if(!cZ || +cZ.value !== zile) return;
+  cZ.value = { formula: `IF(AND(ISNUMBER(${A(K.I)}),ISNUMBER(${A(K.S)})),${A(K.S)}-${A(K.I)}+1,"")`, result: zile };
+  const cP = cel(K.P), cC = cel(K.C), cV = cel(K.V1); if(!cP || !cC || !cV) return;
+  if([cP.value, cC.value, cV.value].some(x => x === "" || x == null || isNaN(+x))) return;
+  const p = +cP.value, q = +cC.value, v = +cV.value; if(Math.abs(Math.round(zile * p * q * 100) / 100 - v) > 0.005) return;
+  cV.value = { formula: `ROUND(${A(K.Z)}*${A(K.P)}*${A(K.C)},2)`, result: v };
+  const cV2 = cel(K.V2); if(!cV2 || !v || cV2.value === "" || isNaN(+cV2.value)) return;
+  const v2 = +cV2.value, t = Math.round((v2 / v - 1) * 100) / 100;
+  if(t >= 0 && t < 0.5 && Math.abs(Math.round(v * (1 + t) * 100) / 100 - v2) <= 0.005) cV2.value = { formula: `ROUND(${A(K.V1)}*${(1 + t).toFixed(2)},2)`, result: v2 };
+}
 async function exportFactTrimis(){
   let EJ; try { EJ = await excelJs(); } catch(e){ toast("Excel aranjat indisponibil (" + e.message + ") — export simplu", true); return false; }
   const an = +$("r-an").value, luna = +$("r-luna").value, dep = depPrincipal() || "HUNEDOARA";
@@ -14538,6 +14557,8 @@ async function exportFactTrimis(){
       if(R_FCONT[j]){ c.font = Object.assign({}, c.font, { italic: true, bold: i === iM && /^EUR/i.test(String(v || "")) }); if(i === iC) c.alignment = Object.assign({}, c.alignment, { indent: 3 }); }   // v7.87
       if(i === iD && /\b1F-\d+R\b/.test(String(v || ""))) c.font = Object.assign({}, c.font, { bold: true, color: { argb: "FF4A2E8F" } });
     });
+    { const xc = i => i >= 0 ? X(i) : null;   // v11.78: date reale + formule pentru zile și valoare
+      factFormuleRand(ws, r, { I: xc(iI), S: xc(iS), Z: xc(iZ), P: xc(ix("PRET")), C: xc(ix("CANT.")), V1: xc(iV1), V2: xc(iV2) }); }
     const pune = (i, C, nota) => { const c = ws.getCell(r, X(i)); c.fill = umple(C.fill); c.font = Object.assign({}, c.font, { bold: true, color: { argb: C.font } });
       if(nota) c.note = { texts: [{ font: { size: 11, name: "Arial" }, text: nota }], margins: { insetmode: "auto" } }; };
     if(no.up) pune(iI, VERDE, no.up);
@@ -14600,6 +14621,10 @@ async function exportRaportFormatat(){
       x.alignment = { vertical: "middle", horizontal: typeof v === "number" ? "right" : "left" };
       if(typeof v === "number" && R_FMT2.has(P[c])) x.numFmt = "0.00";
       if(r % 2) x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF4F6FB" } }; }); });
+  if(R_NUME === "Facturare"){   // v11.78: „În lucru” — date reale + formule pentru zile și valoare
+    const cx = h => { const c = ant.indexOf(h); return c < 0 ? null : O + c; };
+    const K = { I: cx("INCEPUT LUNA"), S: cx("SFARSIT LUNA"), Z: cx("NR Z."), P: cx("PRET"), C: cx("CANT."), V1: cx("VALOARE FARA TVA"), V2: cx("VALOARE CU TVA") };
+    rand.forEach((f, r) => factFormuleRand(ws, H + 1 + r, K)); }
   ant.forEach((h, c) => { let w = String(h).length + 2; rand.forEach(f => { const v = f[c]; if(v != null) w = Math.max(w, String(v).length + 2); });
     ws.getColumn(O + c).width = Math.min(Math.max(w * 1.1, 7), 60); });
   ws.autoFilter = { from: { row: H, column: O }, to: { row: H + rand.length, column: O + n - 1 } };
