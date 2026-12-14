@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.79</span>
+  <span class="ver">v11.80</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -2111,6 +2111,7 @@ function numeFisScurt(n, max){
   #mod-cmd #cmd-text{flex:1 1 auto;min-height:160px;resize:none}
   #mod-cmd #cmd-doi{display:flex;flex-direction:column;flex:1 1 auto}
   #mod-cmd #cmd-text2{flex:1 1 auto;min-height:120px;resize:none}
+  #mod-znf .box.fe-max .znf-tbl{max-height:calc(100vh - 300px)!important}   /* v11.80: mărită = lista umple fereastra */
   .modal .box.fe-max{position:fixed!important;inset:8px!important;width:auto!important;height:auto!important;max-width:none!important;
     max-height:none!important;transform:none!important;resize:none!important;margin:0!important}
   #fe-bara{position:fixed;left:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap;z-index:60}
@@ -2993,7 +2994,7 @@ function numeFisScurt(n, max){
   </div>
 </div></div>
 
-<div class="modal" id="mod-znf"><div class="box" style="max-width:900px">
+<div class="modal" id="mod-znf"><div class="box" style="max-width:1200px">
   <h3 class="lux-cap cap-mut">📅 Zile nefacturate — la mai mulți clienți deodată</h3>
   <div id="znf-cap" class="muted" style="margin-bottom:10px;line-height:1.5"></div>
   <div class="row">
@@ -13663,7 +13664,7 @@ function znfLista(){
     <td><b>${esc(r.x.k.nume || "")}</b></td><td>${esc(r.x.c.nr_ctr || "")}</td><td>${esc(r.x.a.anexa || "")}</td><td>${esc([r.x.a.loc, r.x.a.sat].filter(Boolean).join(", "))}</td>
     <td style="white-space:nowrap">${dRO(r.de)} – ${dRO(r.la)} <span class="muted">(${fpNrZ(r.de, r.la)} z)</span></td><td class="muted" style="font-size:12px">${i == null ? "are deja: " + esc(r.motiv) : ""}</td></tr>`;
   L.innerHTML = !da.length && !nu.length ? '<p class="muted">Niciun rând al lunii nu are zile în perioada asta.</p>' :
-    `<div style="max-height:50vh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px"><table class="tbl" style="width:100%"><thead><tr>
+    `<div class="znf-tbl" style="max-height:calc(96vh - 330px);min-height:160px;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px"><table class="tbl" style="width:100%"><thead><tr>
       <th><input type="checkbox" checked title="Bifează / debifează tot" onchange="document.querySelectorAll('.znf-cb').forEach(c=>c.checked=this.checked);znfNr()"></th>
       <th>Client</th><th>CTR</th><th>Anexa</th><th>Locația</th><th>Zile nefacturate</th><th></th></tr></thead><tbody>${da.map((r, i) => rand(r, i)).join("")}${nu.map(r => rand(r, null)).join("")}</tbody></table></div>` +
     (nu.length ? `<p class="muted" style="margin:6px 0 0;font-size:12px">Gri = au deja o perioadă de facturare peste zilele astea (avans / proformă / alta) — nu le ating; le rezolvi din 📅 pe rând.</p>` : "");
