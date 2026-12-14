@@ -1360,7 +1360,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.76</span>
+  <span class="ver">v11.77</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -2820,6 +2820,7 @@ function numeFisScurt(n, max){
     </div>
     <div class="row" style="margin-top:14px;justify-content:flex-end">
       <div style="flex:0"><button class="btn danger" id="ma-del" style="display:none" onclick="deleteAnexa()" title="Șterge anexa din bază">Șterge anexa</button></div>
+      <div style="flex:0"><button type="button" class="arh-drv" id="ma-act" style="display:none;white-space:nowrap" onclick="maActSemnat()" title="Deschide PDF-ul semnat al acestei anexe din arhiva clientului (G:\My Drive\EuroEcologic SYNC), cu Trimite (e-mail / WhatsApp), Salvează și Google Drive ↗"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>Anexa semnată ↗</button></div>
       <div style="flex:1"></div>
       <div style="flex:0"><button class="btn sec" onclick="maAnuleaza()" title="Închide; o anexă nouă nesalvată rămâne în ciorne">Anulează</button></div>
       <div style="flex:0"><button class="btn sec" onclick="maGoleste()" title="Golește căsuțele, fără ciornă">Șterge</button></div>
@@ -11293,7 +11294,56 @@ function openAnexa(id,contractId){
   MA_CIORNA = null; $("ma-conf").classList.remove("on"); $("ma-ciorne").innerHTML = "";
   maRanduri();
   $("mod-a").classList.add("on");
+  { const b = $("ma-act"); if(b) b.style.display = a && window.showDirectoryPicker ? "" : "none"; }   // v11.77
   if(!a) maCiorne();
+}
+// ── v11.77 (cerut de Ovidiu, 14.12): din Editare anexă → „Anexa semnată ↗” = PDF-ul semnat al anexei, deschis DIRECT din arhiva de pe G:
+// (folderul clientului, găsit după nr. contractului, ca la 📎 Act semnat), în fereastra aplicației cu Trimite / Salvează / Google Drive ↗.
+// Caută „ANEXA NR <n>” în numele fișierelor (și în subfoldere), preferă PDF-ul „-semnat”; dacă nu-l găsește sau sunt mai multe → lista actelor clientului.
+const anxNorm = n => faraDiac(String(n || "")).toUpperCase().replace(/[_]+/g, " ").replace(/\s+/g, " ");
+async function actListaClient(dir, cale, adanc, L){
+  for await (const [n, h] of dir.entries()){
+    if(h.kind === "directory"){ if(adanc < 2 && !/^\./.test(n)) await actListaClient(h, cale + "/" + n, adanc + 1, L); }
+    else if(/\.(pdf|jpe?g|png)$/i.test(n)) L.push({ h, n, cale: cale + "/" + n });
+  }
+  return L;
+}
+function actPotriveste(nume, anexa){
+  const m = /(\d+)(?:\.(\d+))?/.exec(String(anexa || "").replace(/^\s*ANEXA\s*(NR\.?)?/i, "")); if(!m) return false;
+  const nr = m[2] && m[2] !== "0" ? m[1] + "[.,]" + m[2] : m[1] + "(?:[.,]0)?";
+  return new RegExp("ANEXA\\s*(NR\\.?\\s*)?0*" + nr + "(?![\\d.,]*\\d)", "i").test(anxNorm(nume));
+}
+const actDriveUrl = n => "https://drive.google.com/drive/search?authuser=" + encodeURIComponent(LAG_DRIVE_CONT) + "&q=" + encodeURIComponent('"' + String(n).replace(/\.\w+$/, "") + '"');
+async function actDeschideFis(x){ try{ const f = await x.h.getFile(); document.getElementById("mod-actl")?.remove(); arhArata(f, x.cale, actDriveUrl(x.n)); }catch(e){ toast("Nu s-a putut deschide: " + (e.message || e), true); } }
+async function maActSemnat(){
+  const a = ANX.find(x => x.id === +$("ma-id").value), k = a ? CTR.find(x => x.id === a.contract_id) : null; if(!a || !k) return;
+  let rad = null, dir = null;
+  try{ ({ rad, dir } = await arhFolderClient(k, true)); }catch(e){ toast("Nu am acces la arhiva de pe G: (" + (e.message || e) + ")", true); return; }
+  if(!rad){ toast("Arhiva nu e aleasă — alege folderul „1. Contracte Clienti EuroEcologic” (o singură dată)", true); return; }
+  if(!dir){ if(confirm("Folderul contractului " + (k.nr_ctr || "") + " nu e în arhiva de pe G:.\n\nOK = îl caut în Google Drive")) arhInDrive(k.id); return; }
+  const L = await actListaClient(dir, dir.name, 0, []);
+  for(const x of L){ try{ x.t = (await x.h.getFile()).lastModified; }catch(e){ x.t = 0; } }
+  const scor = x => (/\.pdf$/i.test(x.n) ? 2 : 0) + (/SEMNAT/i.test(anxNorm(x.n)) ? 4 : 0);
+  L.sort((p, q) => scor(q) - scor(p) || q.t - p.t);
+  const gasite = L.filter(x => actPotriveste(x.n, a.anexa));
+  const semnate = gasite.filter(x => /SEMNAT/i.test(anxNorm(x.n)) && /\.pdf$/i.test(x.n));
+  if(semnate.length === 1) return actDeschideFis(semnate[0]);
+  if(!semnate.length && gasite.length === 1) return actDeschideFis(gasite[0]);
+  actAlege(gasite.length ? gasite : L, gasite.length ? null : a, k, dir);
+}
+let ACTL = [];
+function actAlege(L, lipsa, k, dir){
+  document.getElementById("mod-actl")?.remove(); ACTL = L;
+  const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-actl";
+  w.innerHTML = `<div class="box" style="max-width:760px;width:92vw"><h3 class="lux-cap cap-mut" style="margin:0 0 10px">${lipsa ? "Actele clientului" : "Alege actul"} · CTR ${esc(k.nr_ctr || "")}</h3>
+    ${lipsa ? `<p style="margin:0 0 10px;color:var(--red)">Nu am găsit în folderul clientului un fișier cu <b>${esc(String(lipsa.anexa || "").trim())}</b> în nume — alege din actele lui:</p>` : `<p class="muted" style="margin:0 0 10px">Am găsit mai multe fișiere pentru anexa asta — alege-l pe cel de deschis:</p>`}
+    <div class="muted" style="font-size:12px;margin-bottom:6px">🗄 ${esc(dir.name)}</div>
+    <div style="max-height:56vh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px">${L.length ? L.map((x, i) => `<div onclick="actDeschideFis(ACTL[${i}])" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line,#eee);display:flex;gap:10px;align-items:center" onmouseover="this.style.background='rgba(46,139,60,.08)'" onmouseout="this.style.background=''">
+      <span style="flex:1">${/SEMNAT/i.test(anxNorm(x.n)) ? "✅ " : "📄 "}${esc(x.cale.split("/").slice(1).join(" › "))}</span><span class="muted" style="font-size:12px;white-space:nowrap">${x.t ? fmtD(new Date(x.t).toISOString().slice(0, 10)) : ""}</span></div>`).join("") : '<p class="muted" style="padding:12px;margin:0">Folderul clientului e gol.</p>'}</div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end;gap:8px"><div style="flex:1"></div>
+      <div style="flex:0"><button type="button" class="arh-drv" onclick="arhInDrive(${k.id})" style="white-space:nowrap">${ARH_SVG}Folderul în Drive ↗</button></div>
+      <div style="flex:0"><button class="btn sec" onclick="this.closest('.modal').remove()">Închide</button></div></div></div>`;
+  document.body.appendChild(w); if(typeof feFereastra === "function") feFereastra(w);
 }
 // v5.11: câmpurile unui rând (produs + locație + servisare); a gol / parțial = valorile de pornire
 let MA_RAND = [{}], MA_I = 0, MA_STERSE = [], MA_UN_RAND = false;
