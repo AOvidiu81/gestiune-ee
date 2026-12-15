@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.98</span>
+  <span class="ver">v11.99</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8978,7 +8978,7 @@ function ofCiteste(){
 }
 function ofPerSchimba(){
   const u = $("of-per-u").value || "zile", zi = $("of-zile"), inf = $("of-per-info"); if(!zi) return;
-  document.querySelectorAll("#mod-of .of-seg button").forEach(b => b.classList.toggle("on", b.dataset.u === u));
+  document.querySelectorAll("#mod-of .of-seg button[data-u]").forEach(b => b.classList.toggle("on", b.dataset.u === u));   // v11.99: nu atinge LEI / EUR
   $("of-per-nr").style.display = u === "interval" ? "none" : "flex"; $("of-per-int").style.display = u === "interval" ? "flex" : "none";
   $("of-per-suf").textContent = u === "luni" ? "luni" : "zile"; zi.placeholder = u === "luni" ? "ex. 12" : "ex. 365";
   if(u === "interval"){ const de = $("of-per-de").value, pa = $("of-per-pana").value, n = ofZileInt(de, pa); zi.value = n || "";
