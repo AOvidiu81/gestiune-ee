@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.01</span>
+  <span class="ver">v12.02</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8608,7 +8608,7 @@ function ofValoare(k){   // valoarea ofertei = prima variantă a fiecărui produ
   if(k.fel === "eveniment") return k.total != null ? k.total : null;   // v8.88: la eveniment valoarea = totalul ofertat
   const vazut = new Set(); let s = 0;
   (k.randuri || []).forEach(r => { const c = r.cat || r.nume; if(vazut.has(c)) return; vazut.add(c); s += ofTotalRand(r, k.zile, k.per_u) || 0; });
-  s += +k.transport || 0; return s ? Math.round(s * 100) / 100 : null;
+  s += (+k.transport || 0) + ofCostMI(k); return s ? Math.round(s * 100) / 100 : null;   // v12.02: + macara + igienizare
 }
 async function ofLoad(){
   const [a, c] = await Promise.all([db.from("oferte").select("*").order("an", { ascending: false }).order("nr", { ascending: false }).limit(400),
@@ -8748,6 +8748,19 @@ function ofForm(id, copie){
         <div class="s3"><label>Preț eveniment <span class="muted">(<span class="of-mu">lei</span> / zi / buc.)</span></label><input id="of-pev" type="number" step="0.01" min="0" value="${k.pret_ev ?? ""}"></div>
         <div class="s3"><label>Transport <span class="muted">(<span class="of-mu">lei</span>, fără TVA)</span></label><input id="of-tr" type="number" step="0.01" min="0" value="${k.transport ?? ""}" oninput="ofSuma()"></div>
         <div class="s3"><label class="of-tg"><input type="checkbox" id="of-trav" ${k.transport_avans === false ? "" : "checked"}> transport achitat în avans</label></div>
+      </div>
+      <!-- v12.02 (cerut de Ovidiu, 15.12): costuri o singură dată — transport calculat (km dus-întors × preț / km × mașini × curse), macara, igienizare finală -->
+      <div class="of-sub">Transport, macara și igienizare <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">— o singură dată; transportul calculat trece în câmpul „Transport” de mai sus</span></div>
+      <div class="of-g">
+        <div class="s3"><label>Km dus-întors <span class="muted">(pe cursă)</span></label><input id="of-ckm" type="number" min="0" value="${esc((k.costuri || {}).km ?? "")}" oninput="ofCost()"></div>
+        <div class="s3"><label>Preț / km <span class="muted">(<span class="of-mu">lei</span>)</span></label><input id="of-cpkm" type="number" step="0.01" min="0" value="${esc((k.costuri || {}).pkm ?? "")}" oninput="ofCost()"></div>
+        <div class="s3"><label>Nr. mașini</label><input id="of-cmas" type="number" min="0" value="${esc((k.costuri || {}).mas ?? "")}" oninput="ofCost()"></div>
+        <div class="s3"><label>Curse <span class="muted">(livrare + ridicare = 2)</span></label><input id="of-cop" type="number" min="0" value="${esc((k.costuri || {}).op ?? 2)}" oninput="ofCost()"></div>
+        <div class="s3"><label>Manipulări macara <span class="muted">(nr.)</span></label><input id="of-cmn" type="number" min="0" value="${esc((k.costuri || {}).mac_n ?? "")}" oninput="ofCost()"></div>
+        <div class="s3"><label>Preț / manipulare <span class="muted">(<span class="of-mu">lei</span>)</span></label><input id="of-cmp" type="number" step="0.01" min="0" value="${esc((k.costuri || {}).mac_p ?? "")}" oninput="ofCost()"></div>
+        <div class="s3"><label>Igienizare finală <span class="muted">(containere)</span></label><input id="of-cin" type="number" min="0" value="${esc((k.costuri || {}).ig_n ?? "")}" oninput="ofCost()"></div>
+        <div class="s3"><label>Preț / container <span class="muted">(<span class="of-mu">lei</span>)</span></label><input id="of-cip" type="number" step="0.01" min="0" value="${esc((k.costuri || {}).ig_p ?? "")}" oninput="ofCost()"></div>
+        <div class="s12 muted" id="of-cost-i" style="font-size:12.5px"></div>
       </div></div>
 
     <div class="of-sec"><div class="of-sh"><span class="n">3</span><b>Condiții</b></div>
@@ -8778,6 +8791,7 @@ function ofForm(id, copie){
   (k.randuri || []).forEach(ofRand); ofMonLab(); ofCursInfo();
   if(k.curs == null || copie || (ofEvCiorna(o0) && k.curs_data && k.curs_data < today())) ofCursBnr(false);   // v11.98: ca la eveniment
   if($("of-per-u")) ofPerSchimba(); else ofSuma();
+  if($("of-ckm")){ const el = $("of-cost-i"); const c0 = ofCostCit(); if(c0) ofCost(); }
   try{ if(!CAT.incarcat) catDate(); }catch(e){}
 }
 function ofRand(r){
@@ -8977,7 +8991,7 @@ function ofCiteste(){
   const randuri = [...$("of-rd").children].map(d => { const g = c => (d.querySelector(c) || { value: "" }).value.trim(), cat = g(".r-cat"), pc = d.dataset.pc ? JSON.parse(d.dataset.pc) : null, c = pc ? null : ofCat(cat), p = g(".r-pret");
     return { cat, ...(pc ? { pc } : {}), nume: g(".r-nume") || (c ? c.nume : pc ? ofpNume(pc) : ""), um: pc ? ofpUm(pc) : c ? c.um : "Bucata", buc: +g(".r-buc") || null, pret: p === "" ? null : Math.round(+p * 100) / 100, pe: g(".r-pe"), frecventa: g(".r-fr") }; }).filter(r => r.nume);
   const moneda = ofMonU() === "EUR" ? "EUR" : "lei", cursE = $("of-curs"); randuri.forEach(r => { r.mon = moneda; });   // v11.98
-  return { moneda, curs: cursE && cursE.value !== "" ? +cursE.value : null, curs_data: (cursE && cursE.dataset.zi) || null, titlu: v("of-titlu"), locatia: v("of-loc"), randuri, zile: +v("of-zile") || null, per_u: ($("of-per-u") && $("of-per-u").value) || "zile", per_de: $("of-per-de") && $("of-per-u").value === "interval" ? $("of-per-de").value || null : null, per_pana: $("of-per-pana") && $("of-per-u").value === "interval" ? $("of-per-pana").value || null : null, arata_total: $("of-tot").checked, sv_cerere: n("of-svc"), pret_ev: n("of-pev"), transport: n("of-tr"), transport_avans: $("of-trav").checked,
+  return { moneda, curs: cursE && cursE.value !== "" ? +cursE.value : null, curs_data: (cursE && cursE.dataset.zi) || null, titlu: v("of-titlu"), locatia: v("of-loc"), randuri, zile: +v("of-zile") || null, per_u: ($("of-per-u") && $("of-per-u").value) || "zile", per_de: $("of-per-de") && $("of-per-u").value === "interval" ? $("of-per-de").value || null : null, per_pana: $("of-per-pana") && $("of-per-u").value === "interval" ? $("of-per-pana").value || null : null, arata_total: $("of-tot").checked, sv_cerere: n("of-svc"), pret_ev: n("of-pev"), transport: n("of-tr"), transport_avans: $("of-trav").checked, costuri: ofCostCit(),
     minim_buc: v("of-minb"), minim_per: v("of-minp"), livrare: +v("of-liv") || null, valabil: +v("of-val") || null, plata: v("of-plata"), mentiuni: v("of-ment"),
     semnatar: { nume: sm[0], functie: sm[1], tel: sm[2] }, poze: $("of-poze").checked, tehnic: $("of-teh").checked, avantaje: $("of-av").checked, intro: faraDiac($("of-intro").value.trim()), orient: $("of-orient").value || null, stampila: $("of-stamp").checked, semnatura: $("of-semnimg") ? $("of-semnimg").checked : true };
 }
@@ -9000,7 +9014,7 @@ function ofMonSet(m){
   if(!$("of-mon") || ofMonU() === m) return; const curs = +$("of-curs").value || 0;
   if(!curs){ toast("Pune întâi cursul BNR (↻ BNR) — fără el nu pot transforma prețurile", true); return; }
   const f = m === "EUR" ? 1 / curs : curs, cv = e => { if(e && e.value !== "") e.value = ofEvR2(+e.value * f); };
-  ["of-svc", "of-pev", "of-tr"].forEach(i => cv($(i))); document.querySelectorAll("#of-rd .r-pret").forEach(cv);
+  ["of-svc", "of-pev", "of-tr", "of-cpkm", "of-cmp", "of-cip"].forEach(i => cv($(i))); document.querySelectorAll("#of-rd .r-pret").forEach(cv);
   $("of-mon").dataset.v = m; ofMonLab(); ofSuma(); toast("Prețurile ofertei sunt acum în " + m + " (curs " + curs + " lei / EUR)");
 }
 function ofCursInfo(){
@@ -9016,6 +9030,21 @@ async function ofCursBnr(manual){
     ofCursInfo(); ofSuma(); if(manual) toast("Curs BNR " + fmtD(d.data) + ": " + d.curs + " lei / EUR");
     else if(vechi && ziV && +d.curs !== vechi && ofMonU() === "EUR") toast("Cursul BNR s-a actualizat: " + vechi + " (" + fmtD(ziV) + ") → " + d.curs + " lei / EUR (" + fmtD(d.data) + ")");
   }catch(er){ ofCursInfo(); if(manual) toast("Cursul BNR nu s-a putut lua: " + (er.message || er) + " — scrie-l de mână", true); }
+}
+// ── v12.02 (cerut de Ovidiu, 15.12): costurile o singură dată ale ofertei de chirie ──
+function ofCostCit(){ if(!$("of-ckm")) return null; const n = i => { const v = $(i).value.trim(); return v === "" ? null : +v; };
+  const c = { km: n("of-ckm"), pkm: n("of-cpkm"), mas: n("of-cmas"), op: n("of-cop"), mac_n: n("of-cmn"), mac_p: n("of-cmp"), ig_n: n("of-cin"), ig_p: n("of-cip") };
+  return Object.values(c).some(v => v != null && v !== 2) ? c : null; }
+const ofCostTr = c => c && c.km && c.pkm ? Math.round(c.km * c.pkm * (c.mas || 1) * (c.op ?? 2) * 100) / 100 : 0;
+const ofCostMac = c => c ? Math.round((c.mac_n || 0) * (c.mac_p || 0) * 100) / 100 : 0;
+const ofCostIg = c => c ? Math.round((c.ig_n || 0) * (c.ig_p || 0) * 100) / 100 : 0;
+const ofCostMI = k => ofCostMac(k.costuri) + ofCostIg(k.costuri);
+function ofCost(){
+  const c = ofCostCit(), U = ofMonU(), t = ofCostTr(c), el = $("of-cost-i");
+  if(t) $("of-tr").value = t;
+  if(el) el.innerHTML = c ? [t ? `Transport: ${c.km} km × ${ftBani(c.pkm)} ${U} × ${c.mas || 1} ${(c.mas || 1) === 1 ? "mașină" : "mașini"} × ${c.op ?? 2} ${(c.op ?? 2) === 1 ? "cursă" : "curse"} = <b>${ftBani(t)} ${U}</b>` : "",
+    ofCostMac(c) ? `Macara: ${c.mac_n} × ${ftBani(c.mac_p)} = <b>${ftBani(ofCostMac(c))} ${U}</b>` : "", ofCostIg(c) ? `Igienizare finală: ${c.ig_n} × ${ftBani(c.ig_p)} = <b>${ftBani(ofCostIg(c))} ${U}</b>` : ""].filter(Boolean).join(" · ") : "";
+  ofSuma();
 }
 function ofSuma(){
   const el = $("of-suma"); if(!el || !$("of-rd")) return; const k = ofCiteste(), val = ofValoare(k);
@@ -9905,11 +9934,13 @@ function ofChPdfDoc(jsPDF, o, F){
   const titlu = k.titlu || (unul ? (toal ? "toalete ecologice" : G[0].V[0].nume) : toal && G.every(x => /toalet|lavoar/i.test(x.V[0].nume)) ? "toalete ecologice" : "produse");
   const arPoze = k.poze !== false, arTeh = k.tehnic !== false, arAv = k.avantaje !== false;
   const arT = !!k.arata_total && R.some(r => ofTotalRand(r, k.zile, k.per_u) != null);
-  const val = arT || k.transport ? (ofValoare(k) || 0) : 0;
+  const val = arT || k.transport || ofCostMI(k) ? (ofValoare(k) || 0) : 0;
   const ment = [], MU = k.moneda === "EUR" ? "EUR" : "lei", CU = +k.curs || 0;   // v11.98: moneda ofertei
   if(R.some(r => r.frecventa)) ment.push("Pretul include servisarea / intretinerea" + (toal ? " toaletelor" : "") + ": absorbtie, spalare, solutie biodegradabila, odorizare, hartie igienica" +
     (R.some(r => r.frecventa && /lavoar/i.test(T([r.nume, r.tip, r.model, r.dotari].filter(Boolean).join(" ")))) ? " si reumplerea rezervorului lavoarului cu apa curata." : "."));   // v11.39 (cerut de Ovidiu, 08.12): la toaleta cu lavoar interior
-  if(k.transport) ment.push("Transport: " + bani(k.transport) + " " + MU + " + TVA, pentru toate produsele" + (k.transport_avans !== false ? ", achitat integral in avans." : "."));
+  const CO = k.costuri || null, trC = ofCostTr(CO), maC = ofCostMac(CO), igC = ofCostIg(CO);   // v12.02: costurile o singură dată (tabel pe pagina 1)
+  if(k.transport && !trC) ment.push("Transport: " + bani(k.transport) + " " + MU + " + TVA, pentru toate produsele" + (k.transport_avans !== false ? ", achitat integral in avans." : "."));
+  else if(trC && k.transport_avans !== false) ment.push("Costurile de transport se achita integral in avans.");
   if(k.livrare) ment.push("Livrarea se face la locatia stabilita, in minimum " + k.livrare + " zile lucratoare de la confirmare" + (k.transport && k.transport_avans !== false ? "a sumei de transport." : "."));
   if(k.minim_buc || k.minim_per) ment.push("Oferta este pentru" + (k.minim_buc ? " un minim de " + T(k.minim_buc) : "") + (k.minim_per ? (k.minim_buc ? "," : "") + " o perioada de " + T(k.minim_per) : "") + ".");
   if(k.sv_cerere != null) ment.push("Servisare la cerere, in alte zile decat cele contractate: " + bani(k.sv_cerere) + " " + MU + " + TVA / " + (toal ? "toaleta." : "bucata."));
@@ -9941,26 +9972,32 @@ function ofChPdfDoc(jsPDF, o, F){
     const fit = (t, n, sz, max, min) => { let s = sz; f(n, s); while(s > (min || 7) && d.getTextWidth(t) > max){ s -= 0.5; d.setFontSize(s); } return s; };
     let y = 0, semnBanda = false;
     const sectiune = (t, yy) => { d.setFillColor(...ACC); d.rect(CX, yy - 3, 1.3, 3.8, "F"); f("R8", 10.5, NAV); d.setCharSpace(0.4); d.text(U(t), CX + 4, yy); d.setCharSpace(0); };
-    const paginaNoua = () => { d.addPage("a4", LAND ? "landscape" : "portrait"); CX = M; CR = XR; CWc = CW; d.setFillColor(...ACC); d.rect(0, 0, W, 2.2, "F");
-      if(F.logo){ const lw = 30; d.addImage(F.logo, "PNG", M, 8, lw, lw * 300 / 1036); }
-      lab("Oferta " + ofNr(o) + "  ·  " + U(o.catre), XR, 13, MUT, "right"); d.setDrawColor(...LIN); d.setLineWidth(0.3); d.line(M, 19, XR, 19); y = 28; };
+    const paginaNoua = catPag => { d.addPage("a4", LAND ? "landscape" : "portrait"); CX = M; CR = XR; CWc = CW; d.setFillColor(...ACC); d.rect(0, 0, W, 2.2, "F");
+      catBanda(7.6, catPag);   // v12.02: banda de categorii și pe paginile următoare
+      if(F.logo){ const lw = 30; d.addImage(F.logo, "PNG", M, 13, lw, lw * 300 / 1036); }
+      lab("Oferta " + ofNr(o) + "  ·  " + U(o.catre), XR, 18, MUT, "right"); d.setDrawColor(...LIN); d.setLineWidth(0.3); d.line(M, 24.5, XR, 24.5); y = 33; };
     const loc = h => { if(y + h > JOS){ paginaNoua(); return true; } return false; };
     // v11.40 (cerut de Ovidiu, 08.12): sub banda albastră de sus — categoriile de produse, la distanțe egale;
     // categoria ofertei în culoarea titlului produsului, restul mai deschis
-    const catBanda = yb => {
-      const CAT_B = [["CONTAINERE", /container/i], ["TOALETE ECOLOGICE", /toalet|wc|cabina.*toalet/i], ["LAVOARE", /lavoar|spalator/i], ["PISOARE", /pisoar/i],
-        ["GARDURI", /gard|panou/i], ["CORDOANE", /cordon|barier/i], ["GENERATOARE", /generator/i]];
+    const catBanda = (yb, catPag) => {
+      // v12.02 (cerut de Ovidiu, 15.12): containere · cabine de paza · toalete ecologice · lavoare · garduri · generatoare;
+      // „pisoare” scris mic sub toalete și „cordon” sub garduri, doar când sunt în ofertă; pe paginile de produs e îngroșată categoria paginii
+      const CAT_B = [["CONTAINERE", /container/i], ["CABINE DE PAZA", /paza/i], ["TOALETE ECOLOGICE", /toalet|wc|pisoar/i, "pisoare", /pisoar/i], ["LAVOARE", /lavoar|spalator/i],
+        ["GARDURI", /gard|panou|cordon|barier/i, "cordon", /cordon|barier/i], ["GENERATOARE", /generator/i]];
       const nm = R.map(r => T([r.nume, r.produs].filter(Boolean).join(" ")));
-      const pe = re => nm.some(x => re.test(x) && !(re !== CAT_B[1][1] && /toalet/i.test(x)));   // „toaleta cu lavoar / pisoar” rămâne la toalete
+      const pe0 = re => nm.some(x => re.test(x) && !(re !== CAT_B[2][1] && /toalet/i.test(x)));   // „toaleta cu lavoar / pisoar” rămâne la toalete
+      const iPag = catPag ? CAT_B.findIndex(([, re]) => re.test(T(catPag))) : -1;
+      const pe = re => catPag && iPag >= 0 ? CAT_B[iPag][1] === re : pe0(re);
       // v11.44 (cerut de Ovidiu, 08.12): literele mai mari, iar categoria ofertei încă puțin mai mare decât restul;
       // dacă nu încap pe lățime (la foaia verticală), toate se micșorează la fel, cu spațiu minim de 4 mm între ele
       let fs = LAND ? 8.8 : 8.4; const cs = 0.55, MARE = 1.2, GMIN = 4;
-      const lat = sz => CAT_B.map(([t, re]) => { const on = pe(re); f(on ? "R8" : "R7", on ? sz * MARE : sz); return { t, on, w: d.getTextWidth(t) + cs * (t.length - 1) }; });
+      const lat = sz => CAT_B.map(([t, re, sb, sre]) => { const on = pe(re); f(on ? "R8" : "R7", on ? sz * MARE : sz); return { t, on, sb: sb && nm.some(x => sre.test(x)) ? sb : "", w: d.getTextWidth(t) + cs * (t.length - 1) }; });
       let L = lat(fs); const x0 = M, x1 = XR, tot = () => L.reduce((s, q) => s + q.w, 0);
       while(fs > 5.5 && x1 - x0 - tot() < GMIN * (L.length - 1)){ fs -= 0.2; L = lat(fs); }
       const gap = (x1 - x0 - tot()) / (L.length - 1);
       let x = x0; d.setCharSpace(cs);
       L.forEach((q, i) => { f(q.on ? "R8" : "R7", q.on ? fs * MARE : fs, q.on ? NAV : [128, 138, 158]); d.text(q.t, x, yb);
+        if(q.sb){ d.setCharSpace(0.3); f("R5", fs * 0.78, q.on ? ACC : [128, 138, 158]); d.text(q.sb, x + q.w / 2, yb + fs * 0.3528 * 1.05, { align: "center" }); d.setCharSpace(cs); }
         if(i < L.length - 1){ d.setFillColor(165, 174, 192); d.circle(x + q.w + gap / 2, yb - fs * 0.3528 * 0.36, 0.5, "F"); }
         x += q.w + gap; });
       d.setCharSpace(0); };
@@ -10015,14 +10052,16 @@ function ofChPdfDoc(jsPDF, o, F){
       const c = x.c || {}, ims = arPoze ? (F.img[x.g] || []) : [], im = ims[0] || null, ex = ims.slice(1, 4),   /* v11.21: până la 3 mici sub cea mare */ nume = T(c.titlu || x.V[0].nume);
       const dot = arTeh && c.dotari ? c.dotari.split("\n").map(s => s.trim()).filter(Boolean).map(cap) : [];
       const desc = arAv && c.descriere ? T(c.descriere).trim() : "";
-      const imW = (unul || PP) ? [66, 60, 54, 48, 42][niv] : [48, 46, 44, 40, 36][niv], imHmax = (unul || PP) ? [96, 84, 72, 60, 50][niv] : [62, 58, 54, 48, 42][niv];
+      const imW = PP ? 100 : unul ? [66, 60, 54, 48, 42][niv] : [48, 46, 44, 40, 36][niv], imHmax = PP ? 140 : unul ? [96, 84, 72, 60, 50][niv] : [62, 58, 54, 48, 42][niv];
+      const capO = PP ? 6 : 4;   // v12.02: nota pozelor mai mare pe pagina produsului
       const pad = 5 * z, xT = CX + pad + (im ? imW + 6 : 0), wT = CR - pad - xT;
       const fsD = [9.5, 9.2, 8.8, 8.5, 8.2][niv];
       const dot2 = arTeh && c.dotari2 ? c.dotari2.map(cap) : [], cuDot = !!dot2.length && !!dot.length;   // v11.12: coloana 2 = dotările
-      const doua = cuDot || (dot.length > 5 && wT > 120), wcol = doua ? (wT - 6) / 2 : wT;
+      const doua = !PP && (cuDot || (dot.length > 5 && wT > 120)), wcol = doua ? (wT - 6) / 2 : wT;
       f("R4", fsD); const DL = dot.map(s => d.splitTextToSize(s, wcol - 4));
-      let Dcol = [DL]; if(cuDot) Dcol = [DL, dot2.map(s => d.splitTextToSize(s, wcol - 4))]; else if(doua){ const jum = Math.ceil(DL.length / 2); Dcol = [DL.slice(0, jum), DL.slice(jum)]; }
-      const hD = dot.length ? 6 + Math.max(...Dcol.map(cc => cc.reduce((s, L) => s + L.length * lh(fsD), 0))) : 0;
+      const D2 = PP && cuDot ? dot2.map(s => d.splitTextToSize(s, wcol - 4)) : [], sumL = A => A.reduce((s, L) => s + L.length * lh(fsD), 0);
+      let Dcol = [DL]; if(cuDot && !PP) Dcol = [DL, dot2.map(s => d.splitTextToSize(s, wcol - 4))]; else if(doua){ const jum = Math.ceil(DL.length / 2); Dcol = [DL.slice(0, jum), DL.slice(jum)]; }
+      const hD = dot.length ? 6 + Math.max(...Dcol.map(cc => cc.reduce((s, L) => s + L.length * lh(fsD), 0))) + (D2.length ? 6.5 + sumL(D2) : 0) : 0;
       const rhP = 10 * Math.max(z, 0.85), hP = cuPret ? 7 + x.V.length * rhP : 0;   // v11.43: zona de preț cu litere mai mari
       const hNume = 7; let nsz = (unul || PP) ? 14 : 12.5; f("R8", nsz); let NL = d.splitTextToSize(nume, wT);   // v11.10: numele lung trece pe 2 rânduri
       while(NL.length > 2 && nsz > 9.5){ nsz -= 0.5; d.setFontSize(nsz); NL = d.splitTextToSize(nume, wT); } NL = NL.slice(0, 2); const hN2 = (NL.length - 1) * nsz * 0.3528 * 1.15;
@@ -10030,20 +10069,20 @@ function ofChPdfDoc(jsPDF, o, F){
       f("R4", 8.5); const SL = sub ? d.splitTextToSize(sub, wT).slice(0, 2) : [], hS2 = SL.length > 1 ? (SL.length - 1) * 3.6 : 0;
       const imHm = ex.length ? imHmax * 0.7 : imHmax;
       let imH = 0, imWr = 0; if(im){ imWr = Math.min(imW, imHm * im.w / im.h); imH = imWr * im.h / im.w; }
-      const hDreapta = hNume + hN2 + hS2 + (dot.length ? hD + 3 : 0);
+      const fsA = [8.6, 8.4, 8.2, 8, 7.8][niv];
+      f("R4", fsA); let LA = desc ? d.splitTextToSize(desc, PP ? wT : CWc - 2 * pad) : []; const maxA = PP ? 99 : unul ? [99, 99, 12, 9, 6][niv] : [99, 12, 9, 7, 5][niv];
+      if(LA.length > maxA){ LA = LA.slice(0, maxA); LA[maxA - 1] = LA[maxA - 1].replace(/[\s,;.]*\S*$/, "") + " ..."; }
+      const hA = LA.length ? 6 + LA.length * lh(fsA) + 2 : 0;
+      const hDreapta = hNume + hN2 + hS2 + (dot.length ? hD + 3 : 0) + (PP && hA ? hA + 3 : 0);
       // v11.48 (cerut de Ovidiu, 09.12): coloana din stânga folosește locul gol de lângă datele tehnice, dar NU face fișa mai înaltă
       // (oferta rămâne pe aceeași pagină): întâi rândul „Accesorii incluse” (pozele accesoriilor), apoi, la 1–2 poze mici, pozele cresc cât e loc
       const exDe = hm => { const ew = (imW - 3 * (ex.length - 1)) / ex.length; const D = ex.map(e => { let w = ew, h = w * e.h / e.w; if(h > hm){ h = hm; w = h * e.w / e.h; } return { e, w, h }; }); return { D, h: 3 + Math.max(...D.map(q => q.h)) }; };
-      let hEx = 0, exD = []; if(im && ex.length){ const q = exDe(imHmax * 0.27); exD = q.D; hEx = q.h; }   // v11.10: pozele 2 și 3, mici, sub cea mare
-      const acL = im ? ((F.acc || {})[x.g] || []) : [], hL0 = im ? imH + hEx + 4 : 0;
+      let hEx = 0, exD = []; if(im && ex.length){ const q = exDe(imHmax * (PP ? 0.3 : 0.27)); exD = q.D; hEx = q.h; }   // v11.10: pozele 2 și 3, mici, sub cea mare
+      const acL = im ? ((F.acc || {})[x.g] || []) : [], hL0 = im ? imH + hEx + capO : 0;
       let hAc = 0, acB = 0; if(acL.length){ const lib = hDreapta - hL0 - 13.5; acB = Math.min(17, lib); if(acB >= 10) hAc = 13.5 + acB; else acB = 0; }
-      if(im && ex.length && ex.length <= 2){ const lib = hDreapta - (hL0 + hAc); if(lib > 1){ const q = exDe(imHmax * 0.27 + lib); exD = q.D; hEx = q.h; } }
-      const hSus = Math.max(hDreapta, imH ? imH + hEx + 4 + hAc : 0);
-      const fsA = [8.6, 8.4, 8.2, 8, 7.8][niv];
-      f("R4", fsA); let LA = desc ? d.splitTextToSize(desc, CWc - 2 * pad) : []; const maxA = (unul || PP) ? [99, 99, 12, 9, 6][niv] : [99, 12, 9, 7, 5][niv];
-      if(LA.length > maxA){ LA = LA.slice(0, maxA); LA[maxA - 1] = LA[maxA - 1].replace(/[\s,;.]*\S*$/, "") + " ..."; }
-      const hA = LA.length ? 6 + LA.length * lh(fsA) + 2 : 0;
-      const hCard = pad + hSus + (cuPret ? 3 + hP : (hA ? 6 : 0)) + (hA ? hA + 2 : 0) + pad;   // v12.01: fără preț, „Avantaje” sub nota pozelor
+      if(im && ex.length && ex.length <= 2){ const lib = hDreapta - (hL0 + hAc); if(lib > 1){ const q = exDe(imHmax * (PP ? 0.3 : 0.27) + lib); exD = q.D; hEx = q.h; } }
+      const hSus = Math.max(hDreapta, imH ? imH + hEx + capO + hAc : 0);
+      const hA2 = PP ? 0 : hA, hCard = pad + hSus + (cuPret ? 3 + hP : (hA2 ? 6 : 0)) + (hA2 ? hA2 + 2 : 0) + pad;   // v12.01: fără preț, „Avantaje” sub nota pozelor
       if(gi) y += 5 * z; loc(Math.min(hCard, JOS - 28));
       const y0 = y;
       d.setDrawColor(...LIN); d.setLineWidth(0.35); d.roundedRect(CX, y0, CWc, hCard, 2.5, 2.5, "S");
@@ -10051,8 +10090,8 @@ function ofChPdfDoc(jsPDF, o, F){
       if(im){ d.addImage(im.d, im.fmt, CX + pad + (imW - imWr) / 2, y0 + pad + 1, imWr, imH);
         if(exD.length){ const tw = exD.reduce((s, q) => s + q.w, 0) + 3 * (exD.length - 1); let xe = CX + pad + (imW - tw) / 2; const ye = y0 + pad + 1 + imH + 3, hmx = hEx - 3;
           exD.forEach(q => { d.addImage(q.e.d, q.e.fmt, xe, ye + (hmx - q.h) / 2, q.w, q.h); xe += q.w + 3; }); }
-        f("R4", 6.5, MUT); d.text(exD.length ? "* imagini cu caracter informativ" : "* imagine cu caracter informativ", CX + pad + imW / 2, y0 + pad + imH + hEx + 4, { align: "center" });
-        if(hAc){ const ya = y0 + pad + imH + hEx + 4 + 5.5, xa = CX + pad, n = 3, gap = 2.5, bw = (imW - gap * (n - 1)) / n, xs0 = xa + (imW - (bw * acL.length + gap * (acL.length - 1))) / 2;
+        f("R4", PP ? 8.5 : 6.5, MUT); d.text(exD.length ? "* imagini cu caracter informativ" : "* imagine cu caracter informativ", CX + pad + imW / 2, y0 + pad + imH + hEx + capO, { align: "center" });
+        if(hAc){ const ya = y0 + pad + imH + hEx + capO + 5.5, xa = CX + pad, n = 3, gap = 2.5, bw = (imW - gap * (n - 1)) / n, xs0 = xa + (imW - (bw * acL.length + gap * (acL.length - 1))) / 2;
           lab("Accesorii incluse", xa, ya, MUT, null, 6.6); d.setDrawColor(...LIN); d.setLineWidth(0.25); f("R7", 6.6); d.line(xa + d.getTextWidth("ACCESORII INCLUSE") + 0.5 * 16 + 2, ya - 1, xa + imW, ya - 1);
           // numele accesoriilor: aceeași mărime la toate (se micșorează puțin dacă e nevoie), apoi trec pe 2 rânduri
           let fzA = 6.3; f("R4", fzA); while(fzA > 5.4 && acL.some(a => d.getTextWidth(a.et) > bw + 1)){ fzA -= 0.15; d.setFontSize(fzA); }
@@ -10063,9 +10102,12 @@ function ofChPdfDoc(jsPDF, o, F){
       let yy = y0 + pad + 4.5; f("R8", nsz, NAV); d.text(NL, xT, yy, { lineHeightFactor: 1.15 }); yy += hN2;
       if(SL.length){ f("R4", 8.5, MUT); d.text(SL, xT, yy + 4.8, { lineHeightFactor: 1.2 }); }
       yy += hNume + hS2 + (SL.length ? 2.8 : 0);
-      if(dot.length){ lab("Date tehnice", xT, yy); if(cuDot) lab("Dotari", xT + wcol + 6, yy); yy += 4.6;
+      if(dot.length){ lab("Date tehnice", xT, yy); if(cuDot && !PP) lab("Dotari", xT + wcol + 6, yy); yy += 4.6;
         Dcol.forEach((col, ci) => { let yd = yy; const xc = xT + ci * (wcol + 6);
-          col.forEach(L => { d.setFillColor(...ACC); d.circle(xc + 1, yd - fsD * 0.12, 0.7, "F"); f("R4", fsD, TX); d.text(L, xc + 3.5, yd, { lineHeightFactor: 1.32 }); yd += L.length * lh(fsD); }); }); }
+            col.forEach(L => { d.setFillColor(...ACC); d.circle(xc + 1, yd - fsD * 0.12, 0.7, "F"); f("R4", fsD, TX); d.text(L, xc + 3.5, yd, { lineHeightFactor: 1.32 }); yd += L.length * lh(fsD); }); });
+        yy += sumL(DL);
+        if(D2.length){ yy += 3; lab("Dotari", xT, yy); yy += 4.6; D2.forEach(L => { d.setFillColor(...ACC); d.circle(xT + 1, yy - fsD * 0.12, 0.7, "F"); f("R4", fsD, TX); d.text(L, xT + 3.5, yy, { lineHeightFactor: 1.32 }); yy += L.length * lh(fsD); }); } }
+      if(PP && LA.length){ yy += dot.length ? 6 : 2; lab("Avantaje", xT, yy); f("R4", fsA, TX); d.text(LA, xT, yy + 4.6, { lineHeightFactor: 1.32 }); }   // v12.02: sub datele tehnice
       let yp = y0 + pad + hSus + (cuPret ? 3 : 1);
       const xP = CX + pad, wP = CWc - 2 * pad;
       if(cuPret){
@@ -10081,7 +10123,7 @@ function ofChPdfDoc(jsPDF, o, F){
         const fr = OF_FR[r.frecventa] || r.frecventa; f("R5", 10.8, fr ? TX : MUT); d.text(fr ? T(fr) : "-", cS, mid);
         if(arT){ const tot = ofTotalRand(r, k.zile, k.per_u); f("R7", 11.8, NAV); d.text(tot != null ? bani(tot) + " " + MU : "-", cV - 2, mid, { align: "right" }); }
         yp += rhP; d.setDrawColor(...LIN); d.setLineWidth(0.2); d.line(xP, yp, cV, yp); }); }
-      if(LA.length){ yp += 5; lab("Avantaje", xP, yp); f("R4", fsA, TX);   /* v11.39: textul mai vizibil, ca „Va multumim…” */ d.text(LA, xP, yp + 4.6, { lineHeightFactor: 1.32 }); }
+      if(LA.length && !PP){ yp += 5; lab("Avantaje", xP, yp); f("R4", fsA, TX);   /* v11.39: textul mai vizibil, ca „Va multumim…” */ d.text(LA, xP, yp + 4.6, { lineHeightFactor: 1.32 }); }
       y = y0 + hCard;
     };
     const areFisa = x => (arPoze && (F.img[x.g] || []).length) || (x.c && ((arTeh && x.c.dotari) || (arAv && x.c.descriere)));
@@ -10090,7 +10132,7 @@ function ofChPdfDoc(jsPDF, o, F){
       // tabelul de prețuri: toate produsele pe prima pagină; fișele tehnice vin după semnătură, pe pagini separate
       sectiune("Oferta de pret", y + 3); y += 9 * z;
       const cQ = CX + CWc * (arT ? 0.50 : 0.56), cP = CX + CWc * (arT ? 0.53 : 0.60), cS = CX + CWc * (arT ? 0.72 : 0.80), th = 13;
-      const antet = () => { lab("Produs", CX + 2, y); lab("Cant.", cQ, y, MUT, "right"); lab("Pret / U.M. + TVA", cP, y); lab("Servisare", cS, y); if(arT) lab("Valoare " + ofPerT(k), CR - 2, y, MUT, "right");
+      const antet = () => { lab("Produs", CX + 2, y); lab("Cant.", cQ, y, MUT, "right"); lab("Pret / U.M. + TVA", cP, y); lab("Servisare", cS, y); if(arT) lab("Valoare " + ofPerT(k).replace(/\s*\(.*\)/, ""), CR - 2, y, MUT, "right");
         d.setDrawColor(...NAV); d.setLineWidth(0.45); d.line(CX, y + 2.2, CR, y + 2.2); y += 2.2; };
       antet();
       G.forEach((x, gi) => { const c = x.c || {}, im = arPoze ? (F.img[x.g] || [])[0] : null, rh = (x.V.length === 1 ? 12 : 8.5) * Math.max(z, 0.9);
@@ -10098,7 +10140,7 @@ function ofChPdfDoc(jsPDF, o, F){
         const sub = c.produs ? cap(T(c.produs).toLowerCase()) + (c.tip ? " " + T(c.tip).toLowerCase() : "") + (c.model ? " · model " + cap(T(c.model).toLowerCase()) : "") : "", hTxt = Ln.length * lh(fsn) + (sub ? 3.6 : 0);
         const hG = Math.max(x.V.length * rh, im ? th + 2 : 0, hTxt + 5);
         if(y + hG > JOS - 4){ paginaNoua(); antet(); }
-        const yg = y; if(gi % 2){ d.setFillColor(...SOFT); d.rect(CX, yg + 0.2, CWc, hG - 0.4, "F"); }
+        const yg = y;   // v12.02: fără rândurile colorate alternativ — pozele produselor au fundal alb
         if(im){ const bh = Math.min(th, hG - 2), bw = Math.min(11, bh * im.w / im.h), hh = bw * im.h / im.w; d.addImage(im.d, im.fmt, CX + 2 + (11 - bw) / 2, yg + (hG - hh) / 2, bw, hh); }
         f("R7", fsn, NAV); const ty = yg + (hG - hTxt) / 2 + lh(fsn) * 0.78;
         d.text(Ln, xn, ty, { lineHeightFactor: 1.32 }); if(sub){ f("R4", 7.8, MUT); d.text(d.splitTextToSize(sub, wn)[0], xn, ty + Ln.length * lh(fsn) + 0.6); }
@@ -10112,9 +10154,21 @@ function ofChPdfDoc(jsPDF, o, F){
         y = yg + hG; d.setDrawColor(...LIN); d.setLineWidth(0.25); d.line(CX, y, CR, y); });
       f("R4", 7.8, MUT); d.text("Preturile nu includ TVA (" + Math.round(OF_TVA * 100) + "%)." + (G.some(x => x.V.length > 1) ? " La produsele cu mai multe randuri alegeti varianta dorita." : "") + (G.some(areFisa) ? " Datele tehnice sunt pe paginile urmatoare." : ""), CX, y + 4.5); y += 4;
     }
+    // v12.02 (cerut de Ovidiu, 15.12): costurile o singură dată — transport (livrare + ridicare), macara, igienizare finală
+    const LC = []; if(trC) LC.push(["Transport livrare si ridicare", CO.km + " km dus-intors x " + bani(CO.pkm) + " " + MU + "/km x " + (CO.mas || 1) + ((CO.mas || 1) === 1 ? " masina" : " masini") + " x " + (CO.op ?? 2) + ((CO.op ?? 2) === 1 ? " cursa" : " curse"), trC]);
+    else if(k.transport && (maC || igC)) LC.push(["Transport", "pentru toate produsele", +k.transport]);
+    if(maC) LC.push(["Manipulari cu macaraua", CO.mac_n + " manipulari x " + bani(CO.mac_p) + " " + MU, maC]);
+    if(igC) LC.push(["Igienizare finala containere", CO.ig_n + " x " + bani(CO.ig_p) + " " + MU, igC]);
+    if(LC.length){ const rhc = 6.4 * Math.max(z, 0.9); y += 8 * z; loc(10 + LC.length * rhc); sectiune("Costuri unice (o singura data)", y + 3); y += 6;
+      LC.forEach(([t, det, v]) => { f("R7", 9.6, NAV); d.text(t, CX + 2, y + 4.4); f("R4", 7.8, MUT); d.text(det, CX + CWc * 0.33, y + 4.4);
+        const tv = bani(v) + " " + MU; f("R8", 10.2, NAV); d.text(tv, CR - 12, y + 4.4, { align: "right" }); f("R4", 7.5, MUT); d.text("+ TVA", CR - 2, y + 4.4, { align: "right" });
+        y += rhc; d.setDrawColor(...LIN); d.setLineWidth(0.2); d.line(CX, y, CR, y); });
+      if(LC.length > 1 && !arT){ f("R7", 9, TX); const st = bani(LC.reduce((a, q) => a + q[2], 0)) + " " + MU; d.text("Total costuri unice: " + st + " + TVA", CR - 2, y + 4.8, { align: "right" }); y += 6; } }
     if(val > 0){ const hT = 15; y += 6 * z; loc(hT + 2);
-      const wB = 92, xB = CR - wB; d.setDrawColor(...NAV); d.setLineWidth(0.5); d.roundedRect(xB, y, wB, hT, 2, 2, "S");
-      lab("Valoare totala" + (k.zile ? " · " + ofPerT(k) : "") + (k.transport ? " · cu transport" : ""), xB + 5, y + 5.2);
+      const lbT = arT ? "Valoare totala · " + ofPerT(k) + (k.transport || maC || igC ? " · cu costuri unice" : "") : "Total costuri unice";
+      f("R7", 7); let wL = d.getTextWidth(U(lbT)) + 0.5 * lbT.length; if(MU === "EUR" && CU){ f("R4", 7.8); wL += d.getTextWidth("= " + bani(val * CU) + " lei + TVA") + 6; }
+      const wB = Math.min(CWc, Math.max(92, wL + 10)), xB = CR - wB;   /* v12.02: caseta se lărgește cât e eticheta */ d.setDrawColor(...NAV); d.setLineWidth(0.5); d.roundedRect(xB, y, wB, hT, 2, 2, "S");
+      lab(lbT, xB + 5, y + 5.2);
       if(MU === "EUR" && CU){ f("R4", 7.8, MUT); d.text("= " + bani(val * CU) + " lei + TVA", CR - 5, y + 5.2, { align: "right" }); }   // v11.98: echivalentul în lei
       const tv = bani(val) + " " + MU; f("R8", 14, NAV); d.text(tv, xB + 5, y + 11.6); const wv = d.getTextWidth(tv); f("R5", 9, TX); d.text("+ TVA", xB + 5 + wv + 2, y + 11.6);
       f("R4", 8.3, MUT); d.text(bani(val * (1 + OF_TVA)) + " " + MU + " cu TVA", CR - 5, y + 11.6, { align: "right" });
@@ -10136,10 +10190,11 @@ function ofChPdfDoc(jsPDF, o, F){
       const X = sx - tw - sw - 2, Y = y - 4; if(F.st) d.addImage(F.st.d, F.st.fmt, X, Y, sw, sh); ofSemnPune(d, F.sg, X + sw / 2, Y + sh / 2); }
     y += hS; d.__rest = JOS - y; }
     // v12.01 (cerut de Ovidiu, 15.12): după pagina cu oferta de preț, câte o pagină pe fiecare categorie de produs (toalete, cabine de pază, containere…)
+    d.__p1 = d.getNumberOfPages();   // v12.02: câte pagini are partea cu oferta de preț
     if(!unul && G.some(areFisa)){ const catOf = x => U((x.c && x.c.produs) || x.V[0].nume || ""), CT = [];
       G.filter(areFisa).forEach(x => { const c = catOf(x); let e = CT.find(q => q.c === c); if(!e){ e = { c, L: [] }; CT.push(e); } e.L.push(x); });
       const TIT = { "TOALETA": "Toalete ecologice", "CABINA DE PAZA": "Cabine de paza", "CONTAINER": "Containere" };
-      CT.forEach(e => { paginaNoua(); PP = e.L.length === 1; sectiune(TIT[e.c] || (e.c ? cap(e.c.toLowerCase()) : "Date tehnice si specificatii"), y + 3); y += 9 * z; e.L.forEach((x, gi) => card(x, gi, false)); });
+      CT.forEach(e => { paginaNoua(e.c); PP = e.L.length === 1; sectiune(TIT[e.c] || (e.c ? cap(e.c.toLowerCase()) : "Date tehnice si specificatii"), y + 3); y += 9 * z; e.L.forEach((x, gi) => card(x, gi, false)); });
       PP = false; }
     const n = d.getNumberOfPages();
     for(let i = 1; i <= n; i++){ d.setPage(i); d.setDrawColor(...LIN); d.setLineWidth(0.3); d.line(M, H - 13, XR, H - 13);
@@ -10152,7 +10207,7 @@ function ofChPdfDoc(jsPDF, o, F){
   function bani4(v){ return (+v || 0).toLocaleString("ro-RO", { minimumFractionDigits: 4, maximumFractionDigits: 4 }); }
   let d = null;
   if(unul){ for(let niv = 0; niv <= 4; niv++){ d = fa(niv); if(d.getNumberOfPages() === 1){ if(d.__rest > 12) d = fa(niv, d.__rest - 6); break; } } }
-  else d = fa(0);
+  else { for(let niv = 0; niv <= 3; niv++){ d = fa(niv); if(d.__p1 === 1) break; } if(d.__p1 > 1) d = fa(0); }   // v12.02: pagina cu oferta de preț se strânge până încape pe o pagină
   return d;
 }
 async function ofChPdfBlob(o){ await cdLib(); return ofChPdfDoc(window.jspdf.jsPDF, o, await ofChRes(o)).output("blob"); }
