@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.99</span>
+  <span class="ver">v12.00</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8853,7 +8853,12 @@ function ofRC(r){
 function ofpPozeImpl(pc){
   // v11.21 (cerut de Ovidiu, 08.12): cu model ales — pozele modelului în ordinea din Catalog produse (★ principala = mare, următoarele 3 mici)
   // fără model: pozele tipului (dacă are), altfel ale categoriei — tot ★ mare + următoarele 3 mici
-  for(const id of [pc.mod, pc.tip, pc.cat]){ if(!id) continue; const M = catImg(id).slice(0, 4).map(i => i.id); if(M.length) return M; }
+  // v12.00 (cerut de Ovidiu, 15.12): la CONTAINERE doar 3 poze — principala + dedesubt „usa deschisa” și „interior” (2 poze mici, mai mari)
+  const cont = /CONTAINER/i.test(ofpV(pc.cat) || "");
+  for(const id of [pc.mod, pc.tip, pc.cat]){ if(!id) continue; const A = catImg(id); if(!A.length) continue;
+    if(cont){ const lat = A.find(i => /^lateral/i.test(i.titlu || "")), usa = A.find(i => /usa|deschis/i.test(i.titlu || "")), int = A.find(i => /interior/i.test(i.titlu || ""));
+      const L = []; [lat || A[0], usa, int].forEach(i => { if(i && !L.includes(i.id)) L.push(i.id); }); A.forEach(i => { if(L.length < 3 && !L.includes(i.id)) L.push(i.id); }); return L; }
+    return A.slice(0, 4).map(i => i.id); }
   const L = [], ad = i => { if(i && !L.includes(i.id) && L.length < 4) L.push(i.id); };
   if(pc.mod) ad(catPrinc(pc.mod)); if(pc.tip) ad(catPrinc(pc.tip));
   if(!L.length){ const o = catPozaOferta(pc.mod || pc.tip || pc.cat); if(o) ad(o.img); }
