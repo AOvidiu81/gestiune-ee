@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.96</span>
+  <span class="ver">v11.97</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -7233,7 +7233,7 @@ async function saveMiscareBaza(genereaza){
   }
   { const evp = tip === "EVENIMENT-A" && !mmExterior(), sv = evp ? evServLista() : [];   // v6.79: programul evenimentului
     rec.ev_rid = tip === "EVENIMENT-A" ? ($("mm-ev-rid").value || null) : null; rec.ev_serv = sv.length ? sv : null;   // v7.95: și la exterior
-    rec.ev_rid_ora = rec.ev_rid ? ($("mm-ev-rid-ora").value.trim() || null) : null; rec.ora = $("mm-ora").value.trim() || null;   // v7.95
+    rec.ev_rid_ora = rec.ev_rid ? (oraN($("mm-ev-rid-ora").value) || null) : null; rec.ora = oraN($("mm-ora").value) || null;   // v11.97: „14” → „14:00”   // v7.95
     if(sv.length && !rec.traseu) rec.traseu = "Traseu-EV"; }
   if(SP_TIP.test(tip)){ rec.anexa_id = null; rec.ev_rid = tip === "SPONSORIZARE-A" ? ($("mm-sp-rid").value || null) : null;   // v7.30
     if(tip === "SPONSORIZARE-A" && rec.ev_rid && rec.data && rec.ev_rid <= rec.data && !confirm("⚠ Ridicarea estimată (" + fmtD(rec.ev_rid) + ") nu e după amplasare (" + fmtD(rec.data) + ").\n\nSalvez așa?")) return false; }
@@ -7625,6 +7625,9 @@ $("mm-traseu").addEventListener("change", () => mmEvpDeseneaza());
 $("mm-contract").addEventListener("change", mmEvpArata);
 // La „Salvează și generează” pe EVENIMENT-A: anexa -R FINAL (dacă linia n-o are) + comanda EVENIMENT-R pe data ridicării, generată.
 // Dacă există deja (a doua apăsare), nu se dublează: la altă dată întreabă și mută ridicarea. Întoarce textul WhatsApp al ridicării.
+// v11.97 (cerut de Ovidiu, 15.12): ora scrisă scurt („14”, „8.30”) → „14:00”, „08:30”; altfel rămâne cum e scrisă
+function oraN(t){ t = String(t || "").trim(); const m = /^(\d{1,2})(?:[:.,h ]\s*(\d{1,2}))?$/i.exec(t); if(!m || +m[1] > 23 || (m[2] && +m[2] > 59)) return t;
+  return String(+m[1]).padStart(2, "0") + ":" + String(+(m[2] || 0)).padStart(2, "0"); }
 async function evRidCreeaza(aId, rec){
   const a = ANX.find(x => x.id === rec.anexa_id); if(!a) return null;
   const zi = rec.ev_rid, lin = anexeLinie(a.id), baza = lin.find(x => !x.tip_anexa) || a;
@@ -7639,6 +7642,8 @@ async function evRidCreeaza(aId, rec){
         const e2 = (await db.from("anexe").update({ data_emitere: zi, data_livrarii: zi }).eq("id", fin.id)).error; if(e2) throw e2;
         c.data = zi; await reloadClienti();
       }
+      { const o = oraN(rec.ev_rid_ora) || null;   // v11.97: ora ridicării trece și pe comanda de ridicare existentă
+        if(o && o !== (c.ora || null)){ const e4 = (await db.from("miscari").update({ ora: o }).eq("id", c.id)).error; if(!e4){ c.ora = o; const mm = (MISC || []).find(x => x.id === c.id); if(mm) mm.ora = o; } } }
       cmdDoiInfo = "comanda " + c.id + " · " + (fin.anexa || "");
       return textComandaSalvata(c);
     }
@@ -7655,7 +7660,7 @@ async function evRidCreeaza(aId, rec){
     if(error) throw error;
     fin = fa;
   }
-  const rr = { data: zi, tip_miscare: "EVENIMENT-R", buc: -Math.abs(+fin.cant || +rec.buc || 0), produs: rec.produs, model: rec.model, model_fizic: rec.model_fizic, accesorii: rec.accesorii,
+  const rr = { data: zi, ora: oraN(rec.ev_rid_ora) || null, tip_miscare: "EVENIMENT-R", buc: -Math.abs(+fin.cant || +rec.buc || 0),   // v11.97: și ora ridicării produs: rec.produs, model: rec.model, model_fizic: rec.model_fizic, accesorii: rec.accesorii,
     client_id: rec.client_id, client: rec.client, jud: rec.jud, loc: rec.loc, sat: rec.sat, contract: rec.contract, depozit: rec.depozit, pers_resp: rec.pers_resp, telefon: rec.telefon,
     frecv_serv: null, zi_serv: null, traseu: null, contract_id: rec.contract_id, anexa_id: fin.id,
     observatii: "Ridicare eveniment — creată din comanda " + aId + " (amplasare " + fmtD(rec.data) + ")",
@@ -19529,7 +19534,10 @@ function textComandaDin(d){
   if(/^EVENIMENT-[AR]$/.test(d.tip || "") && !svlc && locuri.length === 1){
     const R = d.tip === "EVENIMENT-R", E = [], sgn = R ? "-" : "", dZ = x => { const t = dz(x); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
     E.push("*" + d.tip + " [ " + (R ? "RIDICARE" : "AMPLASARE") + " ]*"); E.push(dZ(d.data));
-    if(String(d.ora || "").trim()) E.push("ORA " + (R ? "RIDICARE" : "AMPLASARE") + " : " + String(d.ora).trim());
+    let oraT = oraN(d.ora);
+    if(!oraT && R && a.id){ const ids = anexeLinie(a.id).map(x => x.id);   // v11.97: ridicarea generată — ora din „Ora ridicare” a amplasării
+      const am = (MISC || []).filter(x => x.tip_miscare === "EVENIMENT-A" && ids.includes(x.anexa_id) && x.ev_rid_ora).sort((x, y) => y.id - x.id)[0]; if(am) oraT = oraN(am.ev_rid_ora); }
+    if(oraT) E.push("ORA " + (R ? "RIDICARE" : "AMPLASARE") + " : " + oraT);
     const per = evPerAnexa(a);
     if(per){ const nz = Math.round((new Date(per.pana + "T12:00:00") - new Date(per.de + "T12:00:00")) / 864e5) + 1;
       E.push(""); E.push("*PERIOADA EVENIMENT*"); E.push("*" + dZ(per.de) + (per.pana !== per.de ? " - " + dZ(per.pana) : "") + "* - " + nz + (nz === 1 ? " zi" : " zile")); }
@@ -19548,7 +19556,7 @@ function textComandaDin(d){
     E.push(""); if(k.nr_ctr) E.push("CTR. : " + k.nr_ctr + (anx ? " · " + anx : "")); else if(d.cdep) E.push("CTR. : " + d.cdep);
     if(d.dep) E.push("DEP. : " + d.dep);
     if(!R){ const zr = a.data_ridicarii || d.evRid;
-      if(zr){ E.push(""); E.push("*DATA RIDICARE* : " + dz(zr)); if(String(d.evRidOra || "").trim()) E.push("ORA RIDICARE : " + String(d.evRidOra).trim()); } }
+      if(zr){ E.push(""); E.push("*DATA RIDICARE* : " + dz(zr)); if(String(d.evRidOra || "").trim()) E.push("ORA RIDICARE : " + oraN(d.evRidOra)); } }
     if(+a.transport) E.push("TRANSPORT : " + a.transport);
     const ob = (d.obs || "").trim(); if(ob){ E.push(""); E.push("OBS. : " + ob); }
     E.push(""); E.push("ROG PV DE - " + (R ? "RIDICARE" : "AMPLASARE") + " (" + d.tip + ")"); E.push("Multumesc.");
