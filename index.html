@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.94</span>
+  <span class="ver">v11.95</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -2871,7 +2871,7 @@ function numeFisScurt(n, max){
   <p class="muted" style="margin:0 0 10px">Se scrie singură din ce ai completat. Verific-o, corectează ce vrei direct aici, apoi copiaz-o și trimite-o pe WhatsApp.</p>
   <div class="ver-banda" id="cmd-ver" style="display:none;margin:0 0 10px;padding:10px;border-radius:10px"></div>
   <div style="display:flex;gap:8px;margin:0 0 8px"><label style="flex:1">Către <span class="muted" style="font-weight:400" id="cmd-dest-info"></span><input id="cmd-dest" placeholder="e-mailul depozitului"></label><label style="flex:1">Subiect<input id="cmd-sub"></label></div>
-  <div id="cmd-cap1" style="display:none;font-weight:700;margin:0 0 4px">AMPLASARE</div>
+  <div id="cmd-cap1" style="display:none;align-items:center;gap:10px;margin:0 0 4px"><b style="flex:1">AMPLASARE</b><button class="btn sm" onclick="copiazaComanda()">Copiază amplasarea</button></div>
   <textarea id="cmd-text" rows="15" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5"></textarea>
   <div id="cmd-doi" style="display:none;margin-top:12px">
     <div style="display:flex;align-items:center;gap:10px;margin:0 0 4px"><b style="flex:1">RIDICARE <span class="muted" style="font-weight:400" id="cmd-doi-info"></span></b><button class="btn sm" onclick="copiazaComanda2()">Copiază ridicarea</button></div>
@@ -2880,7 +2880,7 @@ function numeFisScurt(n, max){
   <div class="row" style="margin-top:12px;justify-content:flex-end">
     <div style="flex:1"></div>
     <div style="flex:0"><button class="btn sec" onclick="cmdInchide()">Închide</button></div>
-    <div style="flex:0"><button class="btn sec" onclick="copiazaComanda()">Copiază textul</button></div>
+    <div style="flex:0" id="cmd-cop1"><button class="btn sec" onclick="copiazaComanda()">Copiază textul</button></div>
     <div style="flex:0"><button class="btn sec" onclick="cmdWa()">WhatsApp</button></div>
     <div style="flex:0"><button class="btn" onclick="cmdEmail()">E-mail</button></div>
   </div>
@@ -7709,9 +7709,9 @@ async function evRidExterior(aId, rec){
 }
 function cmdDoi(t){
   const on = typeof t === "string" && !!t;
-  $("cmd-doi").style.display = on ? "" : "none"; $("cmd-cap1").style.display = on ? "" : "none";
+  $("cmd-doi").style.display = on ? "" : "none"; $("cmd-cap1").style.display = on ? "flex" : "none";
+  $("cmd-cop1").style.display = on ? "none" : "";   // v11.95 (cerut de Ovidiu, 15.12): „Copiază amplasarea” lângă AMPLASARE, „Copiază ridicarea” lângă RIDICARE; jos WhatsApp / E-mail = amândouă
   $("cmd-text2").value = on ? t : ""; $("cmd-doi-info").textContent = on && cmdDoiInfo ? "· " + cmdDoiInfo : "";
-  const b = document.querySelector('#mod-cmd button[onclick="copiazaComanda()"]'); if(b) b.textContent = on ? "Copiază amplasarea" : "Copiază textul";
   if(!on) cmdDoiInfo = "";
 }
 new MutationObserver(() => { if(!$("mod-cmd").classList.contains("on")) cmdDoi(null); }).observe($("mod-cmd"), { attributes: true, attributeFilter: ["class"] });
