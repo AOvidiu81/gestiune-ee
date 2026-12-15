@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v11.95</span>
+  <span class="ver">v11.96</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -19524,6 +19524,38 @@ function textComandaDin(d){
   const modN = (m, n) => Math.abs(+n) !== 1 && /^PROPRIE$/i.test(String(m || "").trim()) ? "PROPRII" : m;   // v7.38: acord „TOALETE PROPRII”
   const panT = x => { const t = panouInfo(x.produs, x.model, x.buc, "", true); return t ? "    ( " + t + " )" : ""; };   // v7.61 / v7.62
   const linieP = x => " " + semn + (Math.abs(+x.buc) || 0) + "    " + prodN(x.produs || "", x.buc) + (x.model ? "    " + modN(x.model, x.buc) : "") + panT(x);
+  // v11.96 (cerut de Ovidiu, 15.12): comenzile de EVENIMENT (o singură locație) după modelul lui — data pe rând separat,
+  // PERIOADA EVENIMENT îngroșată cu numărul de zile, produsele după client, „Servisari: NU sunt”, DATA RIDICARE îngroșată
+  if(/^EVENIMENT-[AR]$/.test(d.tip || "") && !svlc && locuri.length === 1){
+    const R = d.tip === "EVENIMENT-R", E = [], sgn = R ? "-" : "", dZ = x => { const t = dz(x); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
+    E.push("*" + d.tip + " [ " + (R ? "RIDICARE" : "AMPLASARE") + " ]*"); E.push(dZ(d.data));
+    if(String(d.ora || "").trim()) E.push("ORA " + (R ? "RIDICARE" : "AMPLASARE") + " : " + String(d.ora).trim());
+    const per = evPerAnexa(a);
+    if(per){ const nz = Math.round((new Date(per.pana + "T12:00:00") - new Date(per.de + "T12:00:00")) / 864e5) + 1;
+      E.push(""); E.push("*PERIOADA EVENIMENT*"); E.push("*" + dZ(per.de) + (per.pana !== per.de ? " - " + dZ(per.pana) : "") + "* - " + nz + (nz === 1 ? " zi" : " zile")); }
+    E.push(""); E.push("NUME CLIENT: " + ((d.client || "").trim() ? "*" + d.client.trim() + "*" : "—"));
+    E.push(""); toate.forEach(x => { E.push([sgn + (Math.abs(+x.buc) || 0), prodN(x.produs || "", x.buc), x.model ? modN(x.model, x.buc) : ""].filter(Boolean).join(" ") + panT(x)); if(x.acc) E.push("ACC. : " + accAcord(x.acc)); });
+    E.push(""); if(d.jud) E.push("JUD. : " + d.jud); if(d.loc) E.push("LOC. : " + d.loc); if(d.sat) E.push(d.sat);
+    if(!R){ E.push(""); if(Array.isArray(d.evServ) && d.evServ.length){ E.push("Servisari: " + d.evServ.map(dz).join(", ")); E.push("*RUTA* : " + (d.traseu || "Traseu-EV")); } else E.push("Servisari: NU sunt"); }
+    else if(d.traseu){ E.push(""); E.push("*RUTA* : " + d.traseu); }
+    if(d.pers || d.tel){ E.push(""); if(d.pers) E.push("PERS. RES. : " + d.pers); if(d.tel) E.push("TEL. : " + d.tel); }
+    let anx = [...new Set([a.anexa, ...(d.extra || []).map(x => x.anexa)].filter(Boolean))].join(", ");
+    { let cn = d.cmdNr || "", cd = d.cmdData || "";
+      if(!cn && !cd && R && a.id){ const ids = anexeLinie(a.id).map(x => x.id);
+        const am = (MISC || []).filter(x => x.tip_miscare === "EVENIMENT-A" && ids.includes(x.anexa_id) && (x.cmd_nr || x.cmd_data)).sort((x, y) => y.id - x.id)[0];
+        if(am){ cn = am.cmd_nr || ""; cd = am.cmd_data || ""; } }
+      if(cn || cd) anx = String(cn || "COMANDA").trim() + (cd ? " din " + cd.split("-").reverse().join(".") : ""); }
+    E.push(""); if(k.nr_ctr) E.push("CTR. : " + k.nr_ctr + (anx ? " · " + anx : "")); else if(d.cdep) E.push("CTR. : " + d.cdep);
+    if(d.dep) E.push("DEP. : " + d.dep);
+    if(!R){ const zr = a.data_ridicarii || d.evRid;
+      if(zr){ E.push(""); E.push("*DATA RIDICARE* : " + dz(zr)); if(String(d.evRidOra || "").trim()) E.push("ORA RIDICARE : " + String(d.evRidOra).trim()); } }
+    if(+a.transport) E.push("TRANSPORT : " + a.transport);
+    const ob = (d.obs || "").trim(); if(ob){ E.push(""); E.push("OBS. : " + ob); }
+    E.push(""); E.push("ROG PV DE - " + (R ? "RIDICARE" : "AMPLASARE") + " (" + d.tip + ")"); E.push("Multumesc.");
+    if(d.ser && d.ser.lista && d.ser.lista.length){ E.push(""); E.push("MODEL SI SERIE PRODUS" + (d.ser.alege ? " (ALEGE SOFERUL " + d.ser.alege + " DIN " + d.ser.lista.length + ")" : ""));
+      d.ser.lista.forEach(x => E.push(((x.model || x.produs || "").trim() + " Seria: " + (x.serie || "fara serie")).trim())); }
+    return E.join("\n");
+  }
   if(locuri.length > 1){
     const sum = {}; toate.forEach(x => { const k = (x.produs || "") + "|" + (x.model || ""); sum[k] = sum[k] || { produs: x.produs, model: x.model, buc: 0 }; sum[k].buc += Math.abs(+x.buc) || 0; });
     Object.values(sum).forEach(x => L.push(svlc ? [x.buc, prodN(x.produs || "", x.buc), modN(x.model, x.buc)].filter(Boolean).join(" ").toUpperCase() : linieP(x)));
