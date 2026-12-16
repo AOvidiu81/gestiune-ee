@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.10</span>
+  <span class="ver">v12.11</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -7242,6 +7242,7 @@ async function saveMiscareBaza(genereaza){
     jud:$("mm-jud").value||null,loc:$("mm-loc").value||null,sat:$("mm-sat").value||null,contract:$("mm-contract").value||null,depozit:$("mm-dep").value||null,
     pers_resp:$("mm-pers").value||null,telefon:$("mm-tel").value||null,frecv_serv:$("mm-frecv").value||null,zi_serv:$("mm-zi").value||null,traseu:$("mm-traseu").value||null,observatii:$("mm-obs").value||null,
     contract_id:+$("mm-ctr").value||null, anexa_id:+$("mm-anexa").value||null};
+  if(/^(RIDICARE|EVENIMENT-R|SPONSORIZARE-R)$/.test(tip)){ rec.frecv_serv = null; rec.zi_serv = null; }   // v12.11 (cerut de Ovidiu, 16.12 — ECO PUBLIC [ GENERAL MEEL ELECTRIC ]): la ridicare nu mai e servisare; fișa locației din exterior aducea frecvența
   if(tip === "VANZARE"){ const vz = mmVzText(); rec.observatii = [vz, String(rec.observatii || "").replace(MM_VZ_RE, "")].filter(Boolean).join("\n") || null; rec.anexa_id = null; rec.contract_id = null; }   // v9.67
   if(PP_TIP.test(tip)){   // v10.21: PRELUARE / PREDARE — contractul = depozitul proprietar; fără anexă, fără preț; seriile în Observații
     rec.client_id = null;   // v10.23: contractul rămâne cel ales (ex. ARAD), depozitul = de unde au fost livrate (ex. CRAIOVA) rec.contract_id = null; rec.anexa_id = null;
