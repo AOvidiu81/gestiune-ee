@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.03</span>
+  <span class="ver">v12.04</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -8676,6 +8676,7 @@ async function ofSterge(id){
 function ofForm(id, copie){
   if(id && ((OF.L.find(x => x.id === id) || {}).continut || {}).fel === "eveniment") return ofEvForm(id, copie);   // v8.88
   const o0 = id ? OF.L.find(x => x.id === id) : null, k = o0 ? JSON.parse(JSON.stringify(o0.continut || {})) : {}, nou = !o0 || copie;
+  OFINC = k.incarcare ? JSON.parse(JSON.stringify(k.incarcare)) : null;   // v12.04: încărcarea pe mașini a ofertei
   const sm = k.semnatar || { nume: OF_SEMN[0][0], functie: OF_SEMN[0][1], tel: OF_SEMN[0][2] };
   document.getElementById("mod-of")?.remove();
   const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-of"; w.dataset.id = nou ? "" : id;
@@ -8761,6 +8762,7 @@ function ofForm(id, copie){
         <div class="s3"><label>Igienizare finală <span class="muted">(containere)</span></label><input id="of-cin" type="number" min="0" value="${esc((k.costuri || {}).ig_n ?? "")}" oninput="ofCost()"></div>
         <div class="s3"><label>Preț / container <span class="muted">(<span class="of-mu">lei</span>)</span></label><input id="of-cip" type="number" step="0.01" min="0" value="${esc((k.costuri || {}).ig_p ?? "")}" oninput="ofCost()"></div>
         <div class="s12 muted" id="of-cost-i" style="font-size:12.5px"></div>
+        <div class="s12" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" class="btn sec" onclick="ofInc()">🚚 Încărcare pe mașini</button><span class="muted" id="of-inc-i" style="font-size:12.5px">${esc(incSumar(k.incarcare) ? incSumar(k.incarcare) + " — deschide ca să vezi sau să schimbi" : "Așază produsele ofertei pe mașini; câte mașini pleacă trece în „Nr. mașini”.")}</span></div>
       </div></div>
 
     <div class="of-sec"><div class="of-sh"><span class="n">3</span><b>Condiții</b></div>
@@ -8991,7 +8993,7 @@ function ofCiteste(){
   const randuri = [...$("of-rd").children].map(d => { const g = c => (d.querySelector(c) || { value: "" }).value.trim(), cat = g(".r-cat"), pc = d.dataset.pc ? JSON.parse(d.dataset.pc) : null, c = pc ? null : ofCat(cat), p = g(".r-pret");
     return { cat, ...(pc ? { pc } : {}), nume: g(".r-nume") || (c ? c.nume : pc ? ofpNume(pc) : ""), um: pc ? ofpUm(pc) : c ? c.um : "Bucata", buc: +g(".r-buc") || null, pret: p === "" ? null : Math.round(+p * 100) / 100, pe: g(".r-pe"), frecventa: g(".r-fr") }; }).filter(r => r.nume);
   const moneda = ofMonU() === "EUR" ? "EUR" : "lei", cursE = $("of-curs"); randuri.forEach(r => { r.mon = moneda; });   // v11.98
-  return { moneda, curs: cursE && cursE.value !== "" ? +cursE.value : null, curs_data: (cursE && cursE.dataset.zi) || null, titlu: v("of-titlu"), locatia: v("of-loc"), randuri, zile: +v("of-zile") || null, per_u: ($("of-per-u") && $("of-per-u").value) || "zile", per_de: $("of-per-de") && $("of-per-u").value === "interval" ? $("of-per-de").value || null : null, per_pana: $("of-per-pana") && $("of-per-u").value === "interval" ? $("of-per-pana").value || null : null, arata_total: $("of-tot").checked, sv_cerere: n("of-svc"), pret_ev: n("of-pev"), transport: n("of-tr"), transport_avans: $("of-trav").checked, costuri: ofCostCit(),
+  return { moneda, curs: cursE && cursE.value !== "" ? +cursE.value : null, curs_data: (cursE && cursE.dataset.zi) || null, titlu: v("of-titlu"), locatia: v("of-loc"), randuri, zile: +v("of-zile") || null, per_u: ($("of-per-u") && $("of-per-u").value) || "zile", per_de: $("of-per-de") && $("of-per-u").value === "interval" ? $("of-per-de").value || null : null, per_pana: $("of-per-pana") && $("of-per-u").value === "interval" ? $("of-per-pana").value || null : null, arata_total: $("of-tot").checked, sv_cerere: n("of-svc"), pret_ev: n("of-pev"), transport: n("of-tr"), transport_avans: $("of-trav").checked, costuri: ofCostCit(), incarcare: OFINC,
     minim_buc: v("of-minb"), minim_per: v("of-minp"), livrare: +v("of-liv") || null, valabil: +v("of-val") || null, plata: v("of-plata"), mentiuni: v("of-ment"),
     semnatar: { nume: sm[0], functie: sm[1], tel: sm[2] }, poze: $("of-poze").checked, tehnic: $("of-teh").checked, avantaje: $("of-av").checked, intro: faraDiac($("of-intro").value.trim()), orient: $("of-orient").value || null, stampila: $("of-stamp").checked, semnatura: $("of-semnimg") ? $("of-semnimg").checked : true };
 }
@@ -9045,6 +9047,174 @@ function ofCost(){
   if(el) el.innerHTML = c ? [t ? `Transport: ${c.km} km × ${ftBani(c.pkm)} ${U} × ${c.mas || 1} ${(c.mas || 1) === 1 ? "mașină" : "mașini"} × ${c.op ?? 2} ${(c.op ?? 2) === 1 ? "cursă" : "curse"} = <b>${ftBani(t)} ${U}</b>` : "",
     ofCostMac(c) ? `Macara: ${c.mac_n} × ${ftBani(c.mac_p)} = <b>${ftBani(ofCostMac(c))} ${U}</b>` : "", ofCostIg(c) ? `Igienizare finală: ${c.ig_n} × ${ftBani(c.ig_p)} = <b>${ftBani(ofCostIg(c))} ${U}</b>` : ""].filter(Boolean).join(" · ") : "";
   ofSuma();
+}
+// ── v12.04 (cerut de Ovidiu, 16.12): încărcarea pe mașini din oferta de chirie — produsele ofertei puse pe platformele mașinilor, văzute de sus,
+// la scară; câte mașini pleacă trece în „Nr. mașini” (calculul de transport). Mașinile sunt TIPURI (nu numerele din Flotă — acolo nu sunt camioane).
+// Dimensiunile mașinilor sunt aproximative și fixe aici (de pus mai târziu într-o zonă de setări); ale produselor se pot schimba în fereastră, pe oferta asta.
+let OFINC = null;
+const INC_VEH = {
+  c:  { n: "Camion cu macara", cls: "CAMION", p: [["Camion", 7.2, 2.45, 10000]] },
+  cr: { n: "Camion cu macara + remorcă", cls: "CAMION", p: [["Camion", 7.2, 2.45, 10000], ["Remorcă", 7.5, 2.45, 12000]] },
+  u:  { n: "Mașină 3,5 t (platformă)", cls: "MASINA 3,5 T", p: [["Platformă", 4.3, 2.2, 1200]] },
+  ur: { n: "Mașină 3,5 t + remorcă", cls: "MASINA 3,5 T", p: [["Platformă", 4.3, 2.2, 1200], ["Remorcă", 3.0, 2.0, 750]] } };
+const INC_CUL = { CONTAINER: ["#B5D4F4", "#185FA5", "#0C447C"], CABINA: ["#CECBF6", "#534AB7", "#3C3489"], TOALETA: ["#C0DD97", "#3B6D11", "#27500A"],
+  GARD: ["#FAC775", "#854F0B", "#633806"], CORDON: ["#F5C4B3", "#993C1D", "#712B13"], ALT: ["#D1D1D1", "#5E5E5E", "#2C2C2C"] };
+// dimensiunea de pe sol (a × b, m), kg pe unitate, câte bucăți intră într-o unitate (pachet / palet) — valori aproximative
+function incImplicit(r){
+  const C = faraDiac((r.pc ? ofpV(r.pc.cat) : ((ofCat(r.cat) || {}).produs || "")) || "").toUpperCase(), Mo = faraDiac([r.pc ? ofpV(r.pc.mod) : "", r.pc ? ofpV(r.pc.tip) : ""].join(" ")).toUpperCase(), N = faraDiac(r.nume || "").toUpperCase(), T = C + " " + N;
+  const dm = (Mo + " " + N).match(/(\d+(?:[.,]\d+)?)\s*[*X×]\s*(\d+(?:[.,]\d+)?)/), d2 = dm ? [+dm[1].replace(",", "."), +dm[2].replace(",", ".")] : null;
+  const u = (cul, a, b, kg, pp, et) => ({ cul, a, b, kg, pp: pp || 1, et: et || "" });
+  if(/CONTAINER/.test(T)) return u("CONTAINER", 6.06, 2.44, 1950);
+  if(/RULOTA/.test(T)) return u("CONTAINER", 6.0, 2.3, 1500);
+  if(/CABINA/.test(T)){ const ab = d2 && d2[0] < 4 && d2[1] < 4 ? d2 : [1.25, 2.4], s = ab[0] * ab[1]; return u("CABINA", ab[0], ab[1], Math.round(s < 2 ? 450 : s < 3.2 ? 650 : s < 4 ? 750 : 1000)); }
+  if(/PISOAR/.test(T)) return u("TOALETA", 1.0, 1.0, 60);
+  if(/TOALET/.test(T)) return u("TOALETA", 1.06, 1.06, 76);
+  if(/LAVOAR/.test(T)) return /MARE|80/.test(Mo + N) ? u("TOALETA", 0.8, 0.8, 45) : u("TOALETA", 0.6, 0.6, 35);
+  if(/CORDON/.test(T)) return u("CORDON", 2.5, 1.2, 13 * 30, 30, "pachet de 30 de bucăți culcate");
+  if(/POART/.test(T)) return u("GARD", 3.5, 2.0, 25 * 10, 10, "pachet de 10 porți culcate");
+  if(/TALP/.test(T)) return u("GARD", 1.2, 0.8, 30 * 40, 40, "palet cu 40 de tălpi");
+  if(/GARD/.test(T)) return u("GARD", 3.5, 2.0, 20 * 40, 40, "stivă de 40 de panouri culcate");
+  if(/CUB|IBC/.test(T)) return /0[.,]5/.test(Mo + N) ? u("ALT", 1.0, 0.8, 40) : u("ALT", 1.2, 1.0, 60);
+  if(/FOSA/.test(T)) return u("ALT", 1.2, 1.2, 100);
+  if(/CLEM|PANZA|ROATA/.test(T)) return null;   // nu ocupă loc pe platformă (merg lângă celelalte)
+  return u("ALT", 1.2, 1.0, 100);
+}
+function incRanduri(){
+  const R = ofCiteste().randuri, D = (OFINC && OFINC.dim) || {};
+  return R.map((r, i) => { const s = D[i] && D[i].nume === r.nume ? D[i] : null, im = incImplicit(r);
+    if(!im && !s) return { i, nume: r.nume, buc: r.buc || 0, fara: true, n: 0 };
+    const x = { ...(im || { cul: "ALT", et: "" }), ...(s || {}) }; x.pp = Math.max(1, +x.pp || 1);
+    return { i, nume: r.nume, buc: +r.buc || 0, ...x, n: Math.ceil((+r.buc || 0) / x.pp) }; });
+}
+// așază unitățile pe o platformă: coloane de-a lungul platformei; în coloană, unități de același fel una lângă alta pe lățime.
+// fiecare unitate e întoarsă așa încât să ocupe cât mai puțină lungime (dacă încape pe lățime)
+function incPack(lista, U, W){
+  const out = []; let x = 0, y = 0, col = 0, ant = null, lat = false;
+  lista.slice().sort((a, b) => a - b).forEach(ri => { const u = U[ri]; if(!u) return; let L = Math.max(u.a, u.b), l = Math.min(u.a, u.b);
+    if(L <= W + 0.001){ const t = L; L = l; l = t; }
+    if(l > W + 0.001) lat = true;
+    if(ant !== ri || y + l > W + 0.001){ x += col; y = 0; col = 0; }
+    out.push({ ri, x, y, L, l }); y += l; col = Math.max(col, L); ant = ri; });
+  return { out, len: x + col, lat, kg: lista.reduce((s, ri) => s + ((U[ri] || {}).kg || 0), 0) };
+}
+function incStare(){
+  const U = {}; INC.R.forEach(r => { if(!r.fara) U[r.i] = r; });
+  const pus = {}; INC.V.forEach(v => v.pl.forEach(p => p.forEach(ri => { pus[ri] = (pus[ri] || 0) + 1; })));
+  return { U, pus };
+}
+let INC = { R: [], V: [], sel: null };
+function ofInc(){
+  if(!$("of-rd")) return; const k = ofCiteste(); if(!k.randuri.length){ toast("Pune întâi produsele în ofertă", true); return; }
+  INC.R = incRanduri(); INC.V = OFINC && OFINC.veh ? JSON.parse(JSON.stringify(OFINC.veh)) : [];
+  const ok = new Set(INC.R.filter(r => !r.fara).map(r => r.i)); INC.V.forEach(v => { if(!INC_VEH[v.t]) v.t = "cr"; v.pl = (v.pl || []).map(p => p.filter(ri => ok.has(ri))); });
+  { const { pus } = incStare(); INC.V.forEach(v => v.pl.forEach((p, pi) => { v.pl[pi] = p.filter(ri => { const r = INC.R.find(x => x.i === ri); if(pus[ri] > r.n){ pus[ri]--; return false; } return true; }); })); }
+  INC.sel = (INC.R.find(r => !r.fara && r.n) || {}).i ?? null;
+  document.getElementById("mod-ofinc")?.remove();
+  const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-ofinc"; w.style.zIndex = 60;
+  w.innerHTML = `<div class="box" style="max-width:1080px"><h3 class="lux-cap cap-mut">🚚 Încărcare pe mașini</h3>
+    <style>#mod-ofinc .ip{display:grid;grid-template-columns:minmax(0,1fr) 96px 70px 70px 60px 110px;gap:6px;align-items:center;font-size:13px;padding:5px 6px;border:1px solid var(--bd);border-radius:8px;margin-bottom:5px;cursor:pointer}
+      #mod-ofinc .ip.on{border:2px solid #1a5fb4;background:rgba(26,95,180,.07)}#mod-ofinc .ip input{height:28px;padding:2px 5px;font-size:12.5px;width:100%}#mod-ofinc .ih{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;cursor:default;border:0;padding-top:0;padding-bottom:0;margin:0}
+      #mod-ofinc .iv{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:10px}#mod-ofinc .it{position:absolute;box-sizing:border-box;border-radius:3px;font-size:10.5px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;cursor:pointer;overflow:hidden;font-weight:600}
+      #mod-ofinc .pf{position:relative;border:1px dashed #9aa3ad;border-radius:3px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(var(--s) - 1px),rgba(127,127,127,.12) calc(var(--s) - 1px),rgba(127,127,127,.12) var(--s))}#mod-ofinc .pf.rau{border:2px solid #C0392B}
+      #mod-ofinc .sm{font-size:12px;color:var(--mut)}@media(max-width:720px){#mod-ofinc .ip{grid-template-columns:1fr 1fr 1fr 44px}#mod-ofinc .ip>span:first-child{grid-column:1/-1}#mod-ofinc .ip>span:last-child{grid-column:1/-1}#mod-ofinc .ih{display:none}}#mod-ofinc .rau-t{color:#C0392B;font-weight:600}</style>
+    <div class="sm" style="margin-bottom:8px">Alege un produs din listă, apoi „＋ Pune aici” la platforma dorită. Clic pe o bucată de pe platformă o scoate. Dimensiunile (aproximative) se pot schimba aici — rămân pe oferta asta.</div>
+    <div class="ip ih"><span>Produs din ofertă</span><span>Dimensiuni (m)</span><span>kg / unit.</span><span>buc. / unit.</span><span>unități</span><span>pe mașini</span></div>
+    <div id="inc-p"></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 10px">
+      <select id="inc-tip" style="height:34px">${Object.entries(INC_VEH).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join("")}</select>
+      <button class="btn sec" onclick="incAdauga()">＋ Adaugă mașina</button><button class="btn sec" onclick="incAuto()">⚡ Încarcă automat</button><button class="btn sec" onclick="INC.V=[];incDesen()">Golește</button>
+      <span class="sm">Încărcarea automată pune întâi produsele mari; la o mașină cu remorcă rămasă goală, remorca se scoate.</span></div>
+    <div id="inc-v"></div>
+    <div id="inc-rez" style="margin:6px 0 10px;font-size:14px"></div>
+    <div class="of-foot"><button class="btn sec" onclick="this.closest('.modal').remove()">Renunță</button><button class="btn" onclick="incFolosit()">✓ Folosește în ofertă</button></div></div>`;
+  document.body.appendChild(w);
+  { const t = $("inc-tip"); t.value = INC.R.some(r => !r.fara && (Math.max(r.a, r.b) > 4.3 || r.kg > 1000)) ? "cr" : "ur"; }
+  incDesen();
+}
+const incF = v => (Math.round(v * 100) / 100).toLocaleString("ro-RO", { maximumFractionDigits: 2 });
+function incDim(i, camp, el){
+  const r = INC.R.find(x => x.i === i); if(!r) return; let v = el.value.trim();
+  if(camp === "dim"){ const m = v.match(/(\d+(?:[.,]\d+)?)\s*[*x×X]\s*(\d+(?:[.,]\d+)?)/); if(!m){ el.style.borderColor = "#C0392B"; return; } el.style.borderColor = ""; r.a = +m[1].replace(",", "."); r.b = +m[2].replace(",", "."); }
+  else { v = +v.replace(",", "."); if(!(v > 0)) return; r[camp] = v; if(camp === "pp"){ r.pp = Math.max(1, Math.round(v)); r.n = Math.ceil(r.buc / r.pp); } }
+  r.ed = true; incDesen();
+}
+function incDesen(faraLista){
+  const { U, pus } = incStare(), P = $("inc-p");
+  if(P && !faraLista) P.innerHTML = INC.R.map(r => r.fara
+    ? `<div class="ip" style="cursor:default;opacity:.7"><span>${esc(r.nume)} <span class="sm">· ${r.buc || ""} buc.</span></span><span class="sm" style="grid-column:span 5">nu ocupă loc pe platformă (merge lângă celelalte)</span></div>`
+    : `<div class="ip${INC.sel === r.i ? " on" : ""}" onclick="if(event.target.tagName!=='INPUT'){INC.sel=${r.i};incDesen()}"><span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${INC_CUL[r.cul][0]};border:1px solid ${INC_CUL[r.cul][1]};margin-right:5px"></span>${esc(r.nume)} <span class="sm">· ${r.buc} buc.${r.pp > 1 ? " · " + esc(r.et || "") : ""}</span></span>
+      <input value="${incF(r.a)} × ${incF(r.b)}" onchange="incDim(${r.i},'dim',this)" title="lungime × lățime pe sol, în metri"><input value="${r.kg}" onchange="incDim(${r.i},'kg',this)" title="kg pe unitate (bucată / pachet / palet)"><input value="${r.pp}" onchange="incDim(${r.i},'pp',this)" title="câte bucăți intră într-o unitate (pachet / palet); 1 = bucată cu bucată"><b style="text-align:center">${r.n}</b><span id="inc-pus-${r.i}"></span></div>`).join("");
+  INC.R.forEach(r => { const e = $("inc-pus-" + r.i); if(e) e.innerHTML = (pus[r.i] || 0) >= r.n ? `<span style="color:#2E8B3C;font-weight:600">✓ ${pus[r.i] || 0} / ${r.n}</span>` : `<span class="rau-t">${pus[r.i] || 0} / ${r.n}</span>`; });
+  const V = $("inc-v"); if(!V) return;
+  const box = V.clientWidth || 980, maxL = Math.max(7.2, ...INC.V.map(v => INC_VEH[v.t].p.reduce((s, p) => s + p[1], 0))), S = Math.max(18, Math.min(46, (box - 40 - 34 - 30) / maxL));
+  const selU = INC.sel != null && U[INC.sel];
+  V.innerHTML = INC.V.length ? "" : `<div class="sm" style="padding:10px;border:1px dashed var(--bd);border-radius:10px;text-align:center">Nicio mașină încă — „⚡ Încarcă automat” sau „＋ Adaugă mașina”.</div>`;
+  let rau = false;
+  INC.V.forEach((v, vi) => { const T = INC_VEH[v.t]; while(v.pl.length < T.p.length) v.pl.push([]);
+    if(v.pl.length > T.p.length){ v.pl[0] = v.pl[0].concat(...v.pl.slice(T.p.length)); v.pl = v.pl.slice(0, T.p.length); }
+    const c = document.createElement("div"); c.className = "iv";
+    c.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap"><b>Mașina ${vi + 1}</b>
+      <select style="height:30px;font-size:13px" onchange="INC.V[${vi}].t=this.value;incDesen()">${Object.entries(INC_VEH).map(([k, x]) => `<option value="${k}"${k === v.t ? " selected" : ""}>${x.n}</option>`).join("")}</select>
+      <span style="flex:1"></span><button class="btn sec" style="padding:3px 9px;font-size:12px" onclick="INC.V.splice(${vi},1);incDesen()">✕ Scoate mașina</button></div>`;
+    const row = document.createElement("div"); row.style.cssText = "display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap";
+    row.innerHTML = `<div style="width:30px;height:${2.45 * S}px;margin-top:18px;background:var(--card);border:1px solid #9aa3ad;border-radius:8px 3px 3px 8px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--mut);writing-mode:vertical-rl;transform:rotate(180deg)">cabină</div>`;
+    T.p.forEach(([pn, pL, pW, cap], pi) => { const r = incPack(v.pl[pi], U, pW), over = r.len > pL + 0.001, greu = r.kg > cap, bad = over || greu || r.lat; if(bad) rau = true;
+      const col = document.createElement("div");
+      col.innerHTML = `<div class="sm" style="margin-bottom:3px">${pn} ${incF(pL)} × ${incF(pW)} m · <span class="${over ? "rau-t" : ""}">ocupat ${incF(r.len)} m${over ? " — nu încape" : " · liber " + incF(pL - r.len) + " m"}</span> · <span class="${greu ? "rau-t" : ""}">${Math.round(r.kg).toLocaleString("ro-RO")} / ${cap.toLocaleString("ro-RO")} kg</span>${r.lat ? ' · <span class="rau-t">prea lat</span>' : ""}</div>`;
+      const pf = document.createElement("div"); pf.className = "pf" + (bad ? " rau" : ""); pf.style.cssText += `width:${Math.max(pL, r.len) * S}px;height:${pW * S}px;--s:${S}px`;
+      if(r.len > pL) pf.insertAdjacentHTML("beforeend", `<div style="position:absolute;left:${pL * S}px;top:-3px;bottom:-3px;border-left:2px solid #C0392B"></div>`);
+      r.out.forEach((o, oi) => { const u = U[o.ri], cl = INC_CUL[u.cul], e = document.createElement("div"); e.className = "it";
+        e.style.cssText += `left:${o.x * S}px;top:${o.y * S}px;width:${o.L * S}px;height:${Math.min(o.l, pW) * S}px;background:${cl[0]};border:1px solid ${cl[1]};color:${cl[2]}`;
+        e.title = u.nume + (u.pp > 1 ? " — " + (u.et || "") : "") + " · " + incF(o.L) + " × " + incF(o.l) + " m · " + u.kg + " kg (clic = scoate)";
+        const sc = faraDiac(u.nume).split(/\s+/)[0].slice(0, 9); e.textContent = o.L * S > 34 && o.l * S > 18 ? sc : "";
+        e.onclick = () => { const a = v.pl[pi], k = a.lastIndexOf(o.ri); if(k >= 0) a.splice(k, 1); incDesen(); }; pf.appendChild(e); });
+      col.appendChild(pf);
+      const b = document.createElement("button"); b.className = "btn sec"; b.style.cssText = "margin-top:5px;padding:3px 9px;font-size:12px";
+      b.textContent = selU ? "＋ Pune aici: " + faraDiac(selU.nume).split(/\s+/).slice(0, 2).join(" ") : "alege un produs din listă";
+      b.onclick = () => { if(INC.sel == null || !U[INC.sel]){ toast("Alege întâi un produs din listă", true); return; } const { pus: p2 } = incStare();
+        if((p2[INC.sel] || 0) >= U[INC.sel].n) toast("Toate unitățile din „" + U[INC.sel].nume + "” sunt deja pe mașini — o pun în plus");
+        v.pl[pi].push(INC.sel); incDesen(); };
+      col.appendChild(b); row.appendChild(col); });
+    c.appendChild(row); V.appendChild(c); });
+  const rest = INC.R.filter(r => !r.fara && (pus[r.i] || 0) < r.n).map(r => (r.n - (pus[r.i] || 0)) + " × " + r.nume + (r.pp > 1 ? " (unități)" : ""));
+  const nr = {}; INC.V.forEach(v => { nr[v.t] = (nr[v.t] || 0) + 1; });
+  $("inc-rez").innerHTML = `<b>${INC.V.length} ${INC.V.length === 1 ? "mașină" : "mașini"}</b>${INC.V.length ? " (" + Object.entries(nr).map(([t, n]) => n + " × " + INC_VEH[t].n).join(", ") + ")" : ""} · `
+    + (rest.length ? `<span class="rau-t">neîncărcat: ${esc(rest.join(", "))}</span>` : `<span style="color:#2E8B3C;font-weight:600">toate produsele sunt pe mașini ✓</span>`)
+    + (rau ? ` · <span class="rau-t">o platformă e prea plină / prea grea</span>` : "");
+}
+function incAdauga(){ const t = $("inc-tip").value; INC.V.push({ t, pl: INC_VEH[t].p.map(() => []) }); incDesen(); }
+function incAuto(){
+  const t = $("inc-tip").value, T = INC_VEH[t], { U } = incStare(), V = [], nu = [];
+  const unit = []; INC.R.filter(r => !r.fara).forEach(r => { for(let j = 0; j < r.n; j++) unit.push(r.i); });
+  unit.sort((a, b) => (Math.max(U[b].a, U[b].b) * Math.min(U[b].a, U[b].b)) - (Math.max(U[a].a, U[a].b) * Math.min(U[a].a, U[a].b)) || a - b);
+  const intra = (lista, p) => { const r = incPack(lista, U, p[2]); return !r.lat && r.len <= p[1] + 0.001 && r.kg <= p[3]; };
+  // pasul 1, fără amestec: platforma care are deja același produs → o platformă goală a unei mașini existente → mașină nouă
+  const pune = (VV, ri, cond) => { for(const v of VV) for(let pi = 0; pi < v.pl.length; pi++) if(cond(v.pl[pi]) && intra(v.pl[pi].concat(ri), T.p[pi])){ v.pl[pi].push(ri); return true; } return false; };
+  unit.forEach(ri => {
+    if(pune(V, ri, p => p.includes(ri)) || pune(V, ri, p => !p.length)) return;
+    const nv = { t, pl: T.p.map(() => []) }, pi = T.p.findIndex(p => intra([ri], p)); if(pi < 0){ nu.push(ri); return; } nv.pl[pi].push(ri); V.push(nv); });
+  // pasul 2: o mașină se desființează dacă tot ce are încape în locul rămas liber pe celelalte (abia aici se amestecă produsele)
+  for(let vi = V.length - 1; vi >= 0; vi--){ const alte = JSON.parse(JSON.stringify(V.filter((_, j) => j !== vi))), lista = [].concat(...V[vi].pl);
+    if(lista.every(ri => pune(alte, ri, p => p.includes(ri)) || pune(alte, ri, () => true))){ V.splice(0, V.length, ...alte); vi = V.length; } }
+  // pasul 3: dacă tot ce e pe remorcă încape pe camion / platformă, remorca se scoate
+  V.forEach(v => { if(v.pl.length > 1 && intra(v.pl[0].concat(v.pl[1]), T.p[0])){ v.pl[0] = v.pl[0].concat(v.pl[1]); v.pl[1] = []; } });
+  V.forEach(v => { if(v.pl.length > 1 && !v.pl[1].length){ v.t = v.t === "cr" ? "c" : v.t === "ur" ? "u" : v.t; v.pl = [v.pl[0]]; } });
+  INC.V = V; incDesen();
+  if(nu.length) toast("N-au încăput pe „" + T.n + "”: " + [...new Set(nu)].map(ri => U[ri].nume).join(", ") + " — alege alt tip de mașină", true);
+}
+function incSumar(o){ if(!o || !o.veh || !o.veh.length) return ""; const nr = {}; o.veh.forEach(v => { nr[v.t] = (nr[v.t] || 0) + 1; });
+  return o.veh.length + " " + (o.veh.length === 1 ? "mașină" : "mașini") + ": " + Object.entries(nr).map(([t, n]) => n + " × " + (INC_VEH[t] || { n: t }).n).join(", "); }
+function incInfo(){ const e = $("of-inc-i"); if(e) e.textContent = OFINC && OFINC.veh && OFINC.veh.length ? incSumar(OFINC) + " — deschide ca să vezi sau să schimbi" : "Așază produsele ofertei pe mașini; câte mașini pleacă trece în „Nr. mașini”."; }
+function incFolosit(){
+  const dim = {}; INC.R.forEach(r => { if(r.ed) dim[r.i] = { nume: r.nume, a: r.a, b: r.b, kg: r.kg, pp: r.pp }; });
+  OFINC = INC.V.length || Object.keys(dim).length ? { veh: JSON.parse(JSON.stringify(INC.V)), dim } : null;
+  const n = INC.V.length; if(n && $("of-cmas")) $("of-cmas").value = n;
+  let msg = n ? "„Nr. mașini” = " + n : "Încărcarea a fost golită";
+  if(n && $("of-cpkm") && $("of-cpkm").value.trim() === ""){
+    const refs = INC.V.map(v => ofTrRef(INC_VEH[v.t].cls)); if(refs.every(Boolean)){ let p = refs.reduce((s, r) => s + r.v, 0) / refs.length;
+      if(ofMonU() === "EUR"){ const curs = +(($("of-curs") || {}).value) || 0; p = curs ? p / curs : 0; }
+      if(p){ $("of-cpkm").value = Math.round(p * 100) / 100; msg += " · „Preț / km” luat din setări (" + ftBani(p) + " " + ofMonU() + ", media mașinilor)"; } } }
+  ofCost(); incInfo(); document.getElementById("mod-ofinc")?.remove(); toast(msg);
 }
 function ofSuma(){
   const el = $("of-suma"); if(!el || !$("of-rd")) return; const k = ofCiteste(), val = ofValoare(k);
