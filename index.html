@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.06</span>
+  <span class="ver">v12.07</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -2960,13 +2960,13 @@ function numeFisScurt(n, max){
 <div class="modal" id="mod-arh"><div class="box" style="max-width:640px">
   <h3 class="lux-cap cap-mut">📎 Act semnat → arhiva clientului</h3>
   <div id="arh-cap" class="muted" style="margin-bottom:10px;line-height:1.5"></div>
-  <div><label>Actul</label><select id="arh-act" onchange="arhNume()"></select></div>
+  <div><label><b>1.</b> Ce act salvezi? <span class="muted" style="font-weight:400">(contractul sau anexa — alege-l întâi)</span></label><select id="arh-act" onchange="this.style.outline='';arhNume()"></select></div>
   <div id="arh-drop" style="margin-top:10px;border:2px dashed var(--bd);border-radius:10px;padding:18px;text-align:center;cursor:pointer" onclick="$('arh-fis').click()">
-    <b>Trage aici PDF-ul semnat</b> (din Outlook sau din folder)<br><span class="muted">sau fă clic să-l alegi</span>
+    <b>2. Trage aici PDF-ul semnat</b> (din Outlook sau din folder)<br><span class="muted">sau fă clic să-l alegi</span>
     <div id="arh-fis-n" style="margin-top:8px;font-weight:600;color:var(--g)"></div>
   </div>
   <input type="file" id="arh-fis" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="arhFisier(this.files[0])">
-  <div style="margin-top:10px"><label>Numele fișierului</label><input id="arh-nume"></div>
+  <div style="margin-top:10px"><label><b>3.</b> Verifică numele fișierului <span class="muted" style="font-weight:400">(la anexă trebuie să înceapă cu „ANEXA NR.”)</span></label><input id="arh-nume"></div>
   <div class="row" style="justify-content:flex-end;margin-top:12px">
     <div style="flex:0"><button class="btn sec" onclick="arhSchimbaRad()" title="Alege din nou folderul 1. Contracte Clienti EuroEcologic (G:\My Drive\EuroEcologic SYNC)">Folderul arhivei…</button></div>
     <div style="flex:0"><button class="btn sec" onclick="closeModal('mod-arh')">Renunță</button></div>
@@ -5446,7 +5446,8 @@ async function arhActDeschide(kid){
   ARH_K = k; ARH_F = null; ARH_DIR = null; ARH_GATA = false; $("arh-fis").value = ""; $("arh-fis-n").textContent = "";   // v8.49: nimic rămas de la clientul dinainte
   const anx = ANX.filter(a => a.contract_id === k.id && !a.linie_id).sort((x, y) => (x.data_emitere || "").localeCompare(y.data_emitere || "") || x.id - y.id);
   const vaz = new Set(), L = anx.filter(a => { const kk = a.doc_id ? a.doc_id + "|" + String(a.anexa || "").trim() : "i" + a.id; if(vaz.has(kk)) return false; vaz.add(kk); return true; });
-  $("arh-act").innerHTML = `<option value="ctr">Contractul ${esc(k.nr_ctr || "")}</option>` + L.map(a => `<option value="${a.id}">${esc(a.anexa || "Anexa")} · ${esc(fmtD(a.data_emitere))} · ${esc([a.loc, a.sat].filter(Boolean).join(", "))}</option>`).join("");
+  // v12.07 (cerut de Ovidiu, 16.12 — anexa 10 AF CONSULTING salvată cu numele contractului): lista pornește goală, actul se alege obligatoriu
+  $("arh-act").innerHTML = `<option value="">— alege: contractul sau anexa —</option><option value="ctr">Contractul ${esc(k.nr_ctr || "")}</option>` + L.map(a => `<option value="${a.id}">${esc(a.anexa || "Anexa")} · ${esc(fmtD(a.data_emitere))} · ${esc([a.loc, a.sat].filter(Boolean).join(", "))}</option>`).join("");
   $("arh-cap").innerHTML = `<b>${esc(c.nume || "")}</b> · CTR ${esc(k.nr_ctr || "")} · se caută folderul în arhivă…`;
   $("mod-arh").classList.add("on"); arhNume();
   let rad = null, dir = null;
@@ -5464,12 +5465,18 @@ function arhNume(){
   const numeCl = (ARH_DIR && ARH_DIR.name.replace(/^\s*\d+\s*[A-Z]{2}\s*[_-]?\s*(?:(?:pf|ev)\s*[_-]\s*)?/i, "").trim()) || c.nume || "";
   const ext = ARH_F && /\.(jpe?g|png)$/i.test(ARH_F.name) ? ARH_F.name.slice(ARH_F.name.lastIndexOf(".")).toLowerCase() : ".pdf";
   let n;
+  if(!v){ $("arh-nume").value = ""; return; }   // v12.07: actul nu e ales încă
   if(v === "ctr") n = (k.nr_ctr || "CTR") + "_ " + numeCl;
   else { const a = ANX.find(x => x.id == v) || {}, nr = String(a.anexa || "").replace(/^\s*ANEXA\s*(NR\.?)?\s*/i, "");
     n = "ANEXA NR. " + nr + " si PV din " + fmtD(a.data_livrarii || a.data_emitere).replace(/-/g, ".") + " _ " + [a.loc, a.sat].filter(Boolean).join(", ") + (a.jud ? " - " + a.jud : "") + " _ la CTR " + (k.nr_ctr || "") + " - " + numeCl; }
   $("arh-nume").value = arhCurat(n) + "-semnat" + ext;
 }
-function arhFisier(f){ if(!f) return; ARH_F = f; $("arh-fis-n").textContent = "✓ " + f.name + " (" + Math.round(f.size / 1024) + " KB)"; arhNume(); }
+function arhFisier(f){ if(!f) return; ARH_F = f; $("arh-fis-n").textContent = "✓ " + f.name + " (" + Math.round(f.size / 1024) + " KB)";
+  // v12.07: „ANEXA NR 10 …” în numele PDF-ului → se alege singură anexa 10 (dacă e una singură cu acel număr la contract)
+  const m = faraDiac(f.name).toUpperCase().match(/ANEXA\s*(?:NR\.?)?\s*0*(\d+)/), sel = $("arh-act");
+  if(m && !sel.value){ const nr = m[1], o = [...sel.options].filter(x => x.value && x.value !== "ctr" && (faraDiac(x.text).toUpperCase().match(/ANEXA\s*(?:NR\.?)?\s*0*(\d+)/) || [])[1] === nr);
+    if(o.length === 1){ sel.value = o[0].value; toast("Am ales din numele PDF-ului: " + o[0].text.split(" · ")[0] + " — verifică"); } }
+  arhNume(); }
 document.addEventListener("DOMContentLoaded", () => { const d = $("arh-drop"); if(!d) return;
   ["dragenter", "dragover"].forEach(e => d.addEventListener(e, v => { v.preventDefault(); d.style.borderColor = "var(--g)"; }));
   ["dragleave", "drop"].forEach(e => d.addEventListener(e, v => { v.preventDefault(); d.style.borderColor = ""; }));
@@ -5478,7 +5485,12 @@ document.addEventListener("DOMContentLoaded", () => { const d = $("arh-drop"); i
 async function arhActSalveaza(){
   if(!ARH_GATA){ toast("Aștept să găsesc folderul clientului în arhivă — încearcă din nou într-o secundă", true); return; }
   if(!ARH_F){ toast("Trage întâi PDF-ul semnat în chenar (sau alege-l)", true); return; }
+  if(!$("arh-act").value){ $("arh-act").style.outline = "2px solid var(--red)"; toast("Alege întâi la pasul 1 ce act salvezi: contractul sau anexa", true); return; }   // v12.07
   const nume = arhCurat($("arh-nume").value); if(!nume){ toast("Scrie numele fișierului", true); return; }
+  if($("arh-act").value === "ctr" && ARH_DIR){   // v12.07: contractul are deja PDF semnat → poate fi de fapt o anexă
+    const ex = []; try{ for await (const [n, h] of ARH_DIR.entries()){ if(h.kind === "file" && n !== nume && /semnat/i.test(n) && /\.pdf$/i.test(n) && ctrEsteContract(n, ARH_K)) ex.push(n); } }catch(e){}
+    if(ex.length && !confirm("Ai ales „Contractul " + (ARH_K.nr_ctr || "") + "”, dar contractul are deja PDF semnat în folder:\n" + ex.join("\n") +
+      "\n\nPDF-ul tras e o ANEXĂ? → Anulează și alege anexa la pasul 1.\nOK = e chiar contractul (îl salvez ca „" + nume + "”)")) return; }
   try{
     if(ARH_DIR){
       let exista = false; try{ await ARH_DIR.getFileHandle(nume); exista = true; }catch(e){}
