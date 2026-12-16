@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.09</span>
+  <span class="ver">v12.10</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -9197,9 +9197,12 @@ function incDesen(faraLista){
         e.onclick = () => { const a = v.pl[pi], k = a.lastIndexOf(o.ri); if(k >= 0) a.splice(k, 1); incDesen(); }; pf.appendChild(e); });
       col.appendChild(pf);
       const b = document.createElement("button"); b.className = "btn sec"; b.style.cssText = "margin-top:5px;padding:3px 9px;font-size:12px";
-      b.textContent = selU ? "＋ Pune aici: " + faraDiac(selU.nume).split(/\s+/).slice(0, 2).join(" ") : "alege un produs din listă";
+      { const rest = selU ? Math.max(0, selU.n - (pus[INC.sel] || 0)) : 0;   // v12.10: câte mai sunt de pus din produsul ales
+        b.textContent = selU ? "＋ Pune aici: " + faraDiac(selU.nume).split(/\s+/).slice(0, 2).join(" ") + " · mai sunt " + rest : "alege un produs din listă";
+        if(selU && !rest) b.style.opacity = ".45"; }
       b.onclick = () => { if(INC.sel == null || !U[INC.sel]){ toast("Alege întâi un produs din listă", true); return; } const { pus: p2 } = incStare();
-        if((p2[INC.sel] || 0) >= U[INC.sel].n) toast("Toate unitățile din „" + U[INC.sel].nume + "” sunt deja pe mașini — o pun în plus");
+        if((p2[INC.sel] || 0) >= U[INC.sel].n){   // v12.10 (cerut de Ovidiu, 16.12): nu mai mult decât e în ofertă
+          toast("„" + U[INC.sel].nume + "”: toate cele " + U[INC.sel].n + (U[INC.sel].pp > 1 ? " unități" : " bucăți") + " din ofertă sunt deja pe mașini. Ca să muți una, dă clic pe ea pe platformă (o scoate), apoi pune-o unde vrei.", true); return; }
         v.pl[pi].push(INC.sel); incDesen(); };
       col.appendChild(b); row.appendChild(col); });
     c.appendChild(row); V.appendChild(c); });
