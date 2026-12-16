@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.08</span>
+  <span class="ver">v12.09</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -19338,11 +19338,26 @@ function mmSvlDeseneaza(){
       `<td class="svl-s"><select class="st-${l.stare || "A"}" onchange="mmSvlSet(${i},'stare',this.value);this.className='st-'+(this.value||'A')">` +
         Object.keys(SVL_ST).map(k => `<option value="${k}"${(l.stare || "") === k ? " selected" : ""}>${SVL_ST[k]}</option>`).join("") + `</select></td>` +
       `<td class="svl-x">${MM_SVL.length > 1 ? `<button type="button" class="btn sm sec" title="Scoate locația" onclick="mmSvlScoate(${i})">✕</button>` : ""}</td></tr>`).join("") +
-    `</table></div><div class="svl-jos"><button type="button" class="btn sm sec" onclick="mmSvlAdauga()">＋ Locație</button><span id="mm-svl-tot"></span></div>`;
+    `</table></div><div class="svl-jos"><button type="button" class="btn sm sec" onclick="mmSvlAdauga()">＋ Locație</button> <button type="button" class="btn sm sec" onclick="mmSvlDinUrma()" title="Aduce locațiile (adresa scrisă identic, responsabil, telefon, bucăți) de pe ultima comandă de servisare a clientului — doar data și starea le pui tu. Așa „→ Rute” refolosește punctele de rută vechi, cu GPS-ul lor.">↺ Locațiile de data trecută</button><span id="mm-svl-tot"></span></div>`;
   mmSvlTot();
 }
 function mmSvlSet(i, c, v){ if(!MM_SVL[i]) return; MM_SVL[i][c] = c === "buc" ? (Math.abs(Math.round(+v || 0)) || "") : v;
   if(c === "stare" && v === "E" && !MM_SVL[i].data) toast("Pune și data la care s-a făcut servisarea"); mmSvlTot(); }
+// v12.09 (cerut de Ovidiu, 16.12 — UMB STEEL): locațiile de pe ultima comandă de servisare la cerere a clientului, scrise identic
+async function mmSvlDinUrma(){
+  const nume = $("mm-client").value.trim(); if(!nume){ toast("Alege întâi clientul", true); return; }
+  const c = clientulDinMiscare(), id = +$("mm-id").value || 0;
+  let q = db.from("miscari").select("id,data,locatii").eq("tip_miscare", "SERVISARE").not("locatii", "is", null).order("data", { ascending: false }).order("id", { ascending: false }).limit(20);
+  q = c ? q.eq("client_id", c.id) : q.ilike("client", nume);
+  const { data, error } = await q; if(error){ toast("Nu s-au putut citi comenzile: " + error.message, true); return; }
+  const r = (data || []).find(x => x.id !== id && Array.isArray(x.locatii) && x.locatii.some(l => l && l.sv));
+  if(!r){ toast("Clientul nu are încă o comandă de servisare pe locații — scrie-le acum; data viitoare le aduce butonul", true); return; }
+  const L = r.locatii.filter(l => l && l.sv).map(l => ({ sv: true, jud: l.jud || "", localitate: l.localitate || "", locatie: l.locatie || "", pers: l.pers || "", tel: l.tel || "", buc: Math.abs(+l.buc || 0) || 1, data: "", stare: "" }));
+  const gol = MM_SVL.every(l => !String(l.localitate || "").trim() && !String(l.locatie || "").trim());
+  if(!gol && !confirm("Înlocuiesc locațiile scrise acum cu cele " + L.length + " de pe comanda din " + fmtD(r.data) + "?")) return;
+  MM_SVL = L; mmSvlDeseneaza(); mmSvlTot();
+  toast("Am adus " + L.length + (L.length === 1 ? " locație" : " locații") + " de pe comanda din " + fmtD(r.data) + " — pune data servisării pe fiecare");
+}
 function mmSvlAdauga(){ const u = MM_SVL[MM_SVL.length - 1] || {};
   MM_SVL.push({ sv: true, jud: u.jud || "", localitate: "", locatie: "", pers: u.pers || "", tel: u.tel || "", buc: 1, data: "", stare: "" }); mmSvlDeseneaza(); }
 function mmSvlScoate(i){ MM_SVL.splice(i, 1); mmSvlDeseneaza(); }
