@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.05</span>
+  <span class="ver">v12.06</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -2506,6 +2506,8 @@ function numeFisScurt(n, max){
         <div><label>Zona de acoperire</label><input id="mk-sv-zona" placeholder="ex. HD, AB, AR, TM"></div>
         <div><label>Persoana pentru comenzi</label><input id="mk-sv-pers"></div><div><label>Telefon</label><input id="mk-sv-tel"></div></div>
     </div>
+    <div class="mk-sec"><label>Instrucțiuni pentru șoferi <span class="muted" style="text-transform:none;font-weight:400">(se pun singure în Observații la fiecare comandă nouă pe acest contract — apar în textul WhatsApp și pe cartela șoferului, NU pe PV)</span></label>
+      <textarea id="mk-instr" rows="2" placeholder="ex. CONFORM CONTRACT, LA FIECARE TOALETA: 3 BUC HARTIE IGIENICA · 1 PROSOP Z-VERDE · REFIL APA LAVOAR · REFIL SAPUN"></textarea></div>
     <div class="mk-sec"><label>Prelungire prin act adițional</label>
       <div id="mk-aa"></div>
       <button type="button" class="btn sm sec" onclick="mkAAadauga()">+ Act adițional</button>
@@ -4987,6 +4989,16 @@ function fillAnexeForClient(){
   // administratorul societatii, altcineva decat omul de pe santier. Responsabilul
   // vine din anexa, unde e trecut pe locatie.
 }
+// v12.06 (cerut de Ovidiu, 16.12): instrucțiunile contractului pentru șoferi (contracte.instr_sofer) intră singure în Observațiile
+// unei comenzi NOI pe acel contract — de acolo ajung în textul WhatsApp („OBS.”) și pe cartela șoferului (📝), dar nu pe PV.
+function mmInstrPropune(){
+  if($("mm-id").value) return;   // doar la comanda nouă
+  const k = CTR.find(x => x.id === +$("mm-ctr").value) || CTR.find(x => x.id === (ANX.find(a => a.id === +$("mm-anexa").value) || {}).contract_id);
+  const t = k && String(k.instr_sofer || "").trim(); if(!t) return;
+  const o = $("mm-obs"); if(o.value.includes(t)) return;
+  o.value = o.value.trim() ? o.value.trim() + " · " + t : t;
+  toast("Am pus în Observații instrucțiunile contractului " + (k.nr_ctr || "") + " pentru șoferi");
+}
 function fillAnexeForContract(){
   const c = clientulDinMiscare();
   const sel = $("mm-anexa"); sel.innerHTML = '<option value="">— alege din anexe —</option>';
@@ -6712,6 +6724,8 @@ function mmGestPropune(){
 ["mm-contract","mm-dep"].forEach(id => $(id).addEventListener("change", e => { if(e.isTrusted) $(id).dataset.manual = "1"; }));
 $("mm-client").addEventListener("change", () => setTimeout(mmGestPropune, 0));
 $("mm-ctr").addEventListener("change", () => setTimeout(mmGestPropune, 0));
+$("mm-ctr").addEventListener("change", () => setTimeout(mmInstrPropune, 0));   // v12.06
+$("mm-anexa").addEventListener("change", () => setTimeout(mmInstrPropune, 0));   // v12.06
 function mmCaz(){
   const el = $("mm-caz"); if(!el) return; const g = $("mm-contract").value, d = $("mm-dep").value, P = depPrincipal();
   if(!g || !d){ el.innerHTML = ""; return; }
@@ -11389,6 +11403,7 @@ function openContract(id,clientId){
   const k=id?CTR.find(x=>x.id===id):null; $("mk-title").textContent=k?"Editare contract":"Contract nou"; $("mk-id").value=k?k.id:""; $("mk-client").value=k?k.client_id:clientId;
   $("mk-nr").value=k?k.nr_ctr:""; $("mk-de").value=k?(k.data_emitere||""):today(); $("mk-dx").value=k?(k.data_expirare||""):""; $("mk-xt").value=k?(k.expirare_text||""):""; $("mk-stare").value=k?k.stare:"ACTIV";
   $("mk-intern").checked = !!(k && k.intern);   // v6.71
+  $("mk-instr").value = k ? (k.instr_sofer || "") : "";   // v12.06
   { const fd = (k && k.fel_date) || {}; $("mk-fel").value = ctrFel(k); $("mk-sv-pret").value = fd.pret ?? ""; $("mk-sv-mon").value = fd.moneda || "RON";   // v9.01
     $("mk-sv-zona").value = fd.zona || ""; $("mk-sv-pers").value = fd.pers || ""; $("mk-sv-tel").value = fd.tel || ""; mkFel(); }
   MK_SC = k && Array.isArray(k.sicap) ? k.sicap.map(x => ({ ...x })) : []; mkScDeseneaza(k);   // v8.83
@@ -11551,7 +11566,7 @@ async function mkAnuleaza(){
 }
 function mkGoleste(){
   if(!confirm("Ștergeți informațiile din acest card?")) return;
-  $("mk-nr").value = ""; $("mk-de").value = today(); $("mk-dx").value = ""; $("mk-xt").value = ""; $("mk-stare").value = "ACTIV"; $("mk-tacit").checked = false; $("mk-tdin").value = ""; MK_AA = []; mkAADeseneaza(); MK_SC = []; mkScDeseneaza(null);
+  $("mk-instr").value = ""; $("mk-nr").value = ""; $("mk-de").value = today(); $("mk-dx").value = ""; $("mk-xt").value = ""; $("mk-stare").value = "ACTIV"; $("mk-tacit").checked = false; $("mk-tdin").value = ""; MK_AA = []; mkAADeseneaza(); MK_SC = []; mkScDeseneaza(null);
   MK_CIORNA = null; mkCiorneDeseneaza();
 }
 // v5.20 (cerut de Ovidiu, 11.10): perioada dintre emitere și expirare, doar informativ (ambele zile incluse).
@@ -11610,6 +11625,7 @@ async function saveContract(dupa){
   rec.expirare_text = dk.prelungire_tacita ? "Nedeterminat" : null;
   rec.sicap = dk.sicap.length ? dk.sicap : null;   // v8.83
   rec.fel = $("mk-fel").value || "perioada";   // v9.01
+  rec.instr_sofer = $("mk-instr").value.trim() || null;   // v12.06 (cerut de Ovidiu, 16.12): instrucțiuni pentru șoferi
   rec.fel_date = rec.fel === "servicii" ? { pret: $("mk-sv-pret").value === "" ? null : +$("mk-sv-pret").value, moneda: $("mk-sv-mon").value, zona: $("mk-sv-zona").value.trim(), pers: $("mk-sv-pers").value.trim(), tel: $("mk-sv-tel").value.trim() } : null;
   if(!rec.nr_ctr){toast("Nr. contract obligatoriu",true);return;}
   $("mk-conf").classList.remove("on");
