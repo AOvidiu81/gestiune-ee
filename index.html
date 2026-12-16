@@ -1362,7 +1362,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.07</span>
+  <span class="ver">v12.08</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -3219,7 +3219,7 @@ function evFaraRute(r){
   return r.tip_miscare === "EVENIMENT-R";   // v6.81: la amplasare se fac punctele pe locații (RT contează)   // la ridicarea evenimentului punctele de servisare (dacă au fost) s-au stins singure
 }
 function flaguriNuConteaza(r){ const n = new Set();
-  if(r && /^Transfer/i.test(r.tip_miscare || "")){ ["rpt","rt","fac","pv","act","waap"].forEach(f => n.add(f)); return n; }   // v9.70: transferul între depozite n-are nimic de bifat
+  if(r && /^(Transfer|MUTARE)/i.test(r.tip_miscare || "")){ ["rpt","rt","fac","pv","act","waap"].forEach(f => n.add(f)); return n; }   // v12.08: și MUTARE (informativ)   // v9.70: transferul între depozite n-are nimic de bifat
   if(ppEste(r)){ (r.tip_miscare === "PRELUARE" ? ["rpt","fac","act"] : ["rpt","fac","pv","act"]).forEach(f => n.add(f)); return n; }   // v10.21: doar RT și WaAp; v10.24: PRELUARE are PV (AMPLASARE [ PRELUARE ], făcut de șofer)
   if(r && r.tip_miscare === "VANZARE") ["rpt","act"].forEach(f => n.add(f));   /* v9.70: vânzarea n-are Raport lună / act */
   if(ctrExterior(r)) ["rpt","fac","act"].forEach(f => n.add(f)); if(livrExterior(r)) n.add("rt"); if(r && r.tip_miscare === "SERVISARE") n.add("rpt"); if(r && SP_TIP.test(r.tip_miscare || "")) ["rpt","fac","act"].forEach(f => n.add(f));   /* v7.30 */ if(servFaraFact(r)) n.add("fac"); if(evFaraRute(r)) n.add("rt"); return n; }   // v6.42: servisările nu intră în Raport lună   // v5.79: PV contează și la livrarea din alt depozit (X → V / L)
@@ -4929,7 +4929,7 @@ function renderMiscari(){
   const clCls = clStare;   // v5.75: doar bifele care contează la comanda asta
   const sTit = M_SORT.camp === "data" ? (M_SORT.dir < 0 ? "Acum: nou → vechi. Apasă: vechi → nou" : M_SORT.dir > 0 ? "Acum: vechi → nou. Apasă: pe grupe (Azi, săptămâna asta, trecută, viitoare)" : "Acum: pe grupe (Azi, săptămâna asta, trecută, viitoare, apoi restul). Apasă: nou → vechi") : "Apasă ca să sortezi după dată";
   let h=`<tr><th class="sortabil" onclick="sorteazaComenzi('data')" title="${sTit}">Data${sg("data")}</th><th>Comandă</th><th>Buc</th><th>Produs</th><th title="Tip îngroșat și subliniat = are accesorii (lista la mouse)">Tip</th><th title="Dublu clic pe nume (sau ține mouse-ul 1,5 s) → contractul și anexa">Client</th><th>Jud</th><th>Loc./Com.</th><th>Sat/Str./Locație</th><th>Contract</th><th>Depozit</th><th>Resp. șantier</th><th>Telefon</th><th>Rpt</th><th>RT</th><th>FAC</th><th>PV</th><th>ACT</th><th>WaAp</th><th>Frecv.</th><th class="noprint"></th></tr>`;
-  h+=mOrdonat(MISC.filter(r=>!(r.grup_id&&r.grup_id!==r.id&&MISC.some(x=>x.id===r.grup_id)&&mGrupStrans(r.grup_id)))).map(r=>{const sr=subReferinta(r); const gS=r.grup_id===r.id&&mGrupStrans(r.id), gD=r.grup_id===r.id&&M_DESCHISE.has(r.id)&&mGrupFii(r.id).length, gF=gS?mGrupFii(r.id):[]; const gz=grupaZilei(r.data); return `<tr data-mid="${r.id}"${M_SEL===r.id?' class="r-ales"':''}><td${gz?` class="zd-${gz}"`:""}><span class="zd">${ziScurtData(r.data)}</span>${sr?` <span class="pill p-T" title="Mai veche decât data de referință a stocului (${fmtD(sr)}) — nu intră în stoc">sub referință</span>`:""}</td><td${ppEste(r)?` class="pp-cel" title="${esc(ppTitlu(r.tip_miscare, r.contract, r.depozit))}"`:""}>${gS||gD?`<span class="${clCls(r)}" style="cursor:pointer;user-select:none;font-size:13px" title="${gS?"Comanda are "+(gF.length+1)+" produse — clic ca să le vezi pe rânduri":"Clic ca să strângi produsele într-un rând"}" onclick="mGrupComuta(${r.id})">${gS?"▶":"▼"}</span> `:""}${r.grup_id&&r.grup_id!==r.id?'<span class="muted" title="Produs din aceeași comandă cu #'+r.grup_id+'">↳ </span>':""}${tipTxt(r.tip_miscare, r)}${r.grup_id===r.id?' <span class="muted" title="Comanda are mai multe produse">+'+MISC.filter(x=>x.grup_id===r.id&&x.id!==r.id).length+'</span>':""}</td><td class="tc tc-${tipLit(r.tip_miscare)}"${gS?` title="${esc([r, ...gF].map(x => Math.abs(+x.buc || 0) + " " + (x.produs || "")).join(" + "))}"`:""}>${gS?[r, ...gF].reduce((t,x)=>t+(+x.buc||0),0):r.buc}</td><td>${gS && mAmestec(r, gF) ? `<b class="muted" style="cursor:help" title="${esc([r, ...gF].map(x => Math.abs(+x.buc || 0) + " " + prodN(x.produs || "", x.buc) + " " + [x.model, x.model_fizic].filter(Boolean).join(" ")).join("\n"))}">PRODUSE</b>` : esc(prodN(r.produs, gS ? [r, ...gF].reduce((t,x)=>t+(+x.buc||0),0) : r.buc))}${gS && !mAmestec(r, gF)?` <span class="muted" title="${esc(gF.map(x => Math.abs(+x.buc || 0) + " " + (x.produs || "") + (x.model ? " " + x.model : "")).join("\n"))}">+ ${esc(gF.map(x => [x.model, x.model_fizic].filter(Boolean).join(" ") || x.produs || "").join(", "))}</span>`:""}</td><td>${gS && mAmestec(r, gF) ? '<span class="muted">—</span>' : tipAcc([r.model, r.model_fizic].filter(Boolean).join(" "), r.accesorii)}</td><td><b class="${clCls(r)} cl-pop" data-mid="${r.id}">${esc(r.client)}</b>${r.din_telefon?' <span class="tel-v" title="Făcută pe telefon — deschide cu Edit, verifică și apasă Salvează pe PC">📱 de verificat</span>':""}</td><td>${esc(r.jud)}</td><td>${svLoc(r)?svlLocCel(r):esc(r.loc)}</td><td>${svLoc(r)?svlSatCel(r):esc(r.sat)}</td><td${depCls(r.contract)}>${esc(r.contract)}</td><td${depCls(r.depozit)}>${esc(r.depozit)}</td><td>${esc(r.pers_resp)}</td><td>${esc(r.telefon)}</td><td>${flNC(r, "rpt", flVer(r, "rpt"))}${mGrupDif(r,"rpt")}</td><td>${flNC(r, "rt", flVer(r, "rt"))}${mGrupDif(r,"rt")}</td><td>${flNC(facR(r), "fac", svLoc(r) ? flagBtn(r, "fac") : flVer(facR(r), "fac"))}${mGrupDif(r,"fac")}</td><td>${flNC(pvR(r), "pv", pvFlag(r))}${mGrupDif(r,"pv")}</td><td>${flNC(actR(r), "act", flVer(actR(r), "act"))}${mGrupDif(r,"act")}</td><td>${flNC(r, "waap", flVer(r, "waap"))}${mGrupDif(r,"waap")}</td><td>${esc(r.frecv_serv)}</td><td class="noprint actions">${riEditBtn(r)} ${livrExterior(r) ? `<button class="btn sm sec" disabled style="opacity:.45;cursor:default" title="Livrat din depozitul ${esc(r.depozit)} — fără punct de rută la tine (rămân Facturare și Raport lună)">→ Rute</button>` : /^Transfer/i.test(r.tip_miscare || "") ? `<button class="btn sm sec" disabled style="opacity:.45;cursor:default" title="Transfer între depozite — fără punct de rută">→ Rute</button>` : `<button class="btn sm" ${ruteStil(r)} onclick="spreRute(${r.id})" title="Verde = comanda e trecută pe rută (RT = V) și punctul are GPS; portocaliu = mai ai de făcut (RT nu e V, fără punct sau fără GPS). Deschide punctul de rută completat din comandă. Nu se salvează nimic până nu verifici și apeși Salvează.">→ Rute</button>`}</td></tr>`;}).join("");
+  h+=mOrdonat(MISC.filter(r=>!(r.grup_id&&r.grup_id!==r.id&&MISC.some(x=>x.id===r.grup_id)&&mGrupStrans(r.grup_id)))).map(r=>{const sr=subReferinta(r); const gS=r.grup_id===r.id&&mGrupStrans(r.id), gD=r.grup_id===r.id&&M_DESCHISE.has(r.id)&&mGrupFii(r.id).length, gF=gS?mGrupFii(r.id):[]; const gz=grupaZilei(r.data); return `<tr data-mid="${r.id}"${M_SEL===r.id?' class="r-ales"':''}><td${gz?` class="zd-${gz}"`:""}><span class="zd">${ziScurtData(r.data)}</span>${sr?` <span class="pill p-T" title="Mai veche decât data de referință a stocului (${fmtD(sr)}) — nu intră în stoc">sub referință</span>`:""}</td><td${ppEste(r)?` class="pp-cel" title="${esc(ppTitlu(r.tip_miscare, r.contract, r.depozit))}"`:""}>${gS||gD?`<span class="${clCls(r)}" style="cursor:pointer;user-select:none;font-size:13px" title="${gS?"Comanda are "+(gF.length+1)+" produse — clic ca să le vezi pe rânduri":"Clic ca să strângi produsele într-un rând"}" onclick="mGrupComuta(${r.id})">${gS?"▶":"▼"}</span> `:""}${r.grup_id&&r.grup_id!==r.id?'<span class="muted" title="Produs din aceeași comandă cu #'+r.grup_id+'">↳ </span>':""}${tipTxt(r.tip_miscare, r)}${r.grup_id===r.id?' <span class="muted" title="Comanda are mai multe produse">+'+MISC.filter(x=>x.grup_id===r.id&&x.id!==r.id).length+'</span>':""}</td><td class="tc tc-${tipLit(r.tip_miscare)}"${gS?` title="${esc([r, ...gF].map(x => Math.abs(+x.buc || 0) + " " + (x.produs || "")).join(" + "))}"`:""}>${gS?[r, ...gF].reduce((t,x)=>t+(+x.buc||0),0):r.buc}</td><td>${gS && mAmestec(r, gF) ? `<b class="muted" style="cursor:help" title="${esc([r, ...gF].map(x => Math.abs(+x.buc || 0) + " " + prodN(x.produs || "", x.buc) + " " + [x.model, x.model_fizic].filter(Boolean).join(" ")).join("\n"))}">PRODUSE</b>` : esc(prodN(r.produs, gS ? [r, ...gF].reduce((t,x)=>t+(+x.buc||0),0) : r.buc))}${gS && !mAmestec(r, gF)?` <span class="muted" title="${esc(gF.map(x => Math.abs(+x.buc || 0) + " " + (x.produs || "") + (x.model ? " " + x.model : "")).join("\n"))}">+ ${esc(gF.map(x => [x.model, x.model_fizic].filter(Boolean).join(" ") || x.produs || "").join(", "))}</span>`:""}</td><td>${gS && mAmestec(r, gF) ? '<span class="muted">—</span>' : tipAcc([r.model, r.model_fizic].filter(Boolean).join(" "), r.accesorii)}</td><td><b class="${clCls(r)} cl-pop" data-mid="${r.id}">${esc(r.client)}</b>${r.din_telefon?' <span class="tel-v" title="Făcută pe telefon — deschide cu Edit, verifică și apasă Salvează pe PC">📱 de verificat</span>':""}</td><td>${esc(r.jud)}</td><td>${svLoc(r)?svlLocCel(r):esc(r.loc)}</td><td>${svLoc(r)?svlSatCel(r):esc(r.sat)}</td><td${depCls(r.contract)}>${esc(r.contract)}</td><td${depCls(r.depozit)}>${esc(r.depozit)}</td><td>${esc(r.pers_resp)}</td><td>${esc(r.telefon)}</td><td>${flNC(r, "rpt", flVer(r, "rpt"))}${mGrupDif(r,"rpt")}</td><td>${flNC(r, "rt", flVer(r, "rt"))}${mGrupDif(r,"rt")}</td><td>${flNC(facR(r), "fac", svLoc(r) ? flagBtn(r, "fac") : flVer(facR(r), "fac"))}${mGrupDif(r,"fac")}</td><td>${flNC(pvR(r), "pv", pvFlag(r))}${mGrupDif(r,"pv")}</td><td>${flNC(actR(r), "act", flVer(actR(r), "act"))}${mGrupDif(r,"act")}</td><td>${flNC(r, "waap", flVer(r, "waap"))}${mGrupDif(r,"waap")}</td><td>${esc(r.frecv_serv)}</td><td class="noprint actions">${riEditBtn(r)} ${livrExterior(r) ? `<button class="btn sm sec" disabled style="opacity:.45;cursor:default" title="Livrat din depozitul ${esc(r.depozit)} — fără punct de rută la tine (rămân Facturare și Raport lună)">→ Rute</button>` : r.tip_miscare === "MUTARE" ? `<button class="btn sm sec" disabled style="opacity:.45;cursor:default" title="Mutare între locații — punctele de rută s-au schimbat la salvare">→ Rute</button>`: /^Transfer/i.test(r.tip_miscare || "") ? `<button class="btn sm sec" disabled style="opacity:.45;cursor:default" title="Transfer între depozite — fără punct de rută">→ Rute</button>` : `<button class="btn sm" ${ruteStil(r)} onclick="spreRute(${r.id})" title="Verde = comanda e trecută pe rută (RT = V) și punctul are GPS; portocaliu = mai ai de făcut (RT nu e V, fără punct sau fără GPS). Deschide punctul de rută completat din comandă. Nu se salvează nimic până nu verifici și apeși Salvează.">→ Rute</button>`}</td></tr>`;}).join("");
   mScrieTabel(h?`<colgroup>${M_LAT.map(w=>`<col style="width:${w}px">`).join("")}</colgroup>`+h:"<tr><td>Nicio comandă.</td></tr>");   // v6.65   // v10.53: doar rândurile schimbate
   mVieBara();
   $("m-tbl").style.setProperty("--m-lat", M_LAT.reduce((t,w)=>t+w,0)+"px");
@@ -5079,7 +5079,7 @@ function mmExterior(){
 async function mmExtIncarca(){
   const sec = DEP.filter(d => d.tip === "secundar").map(d => d.nume);
   if(!sec.length){ MM_EXT = []; return; }
-  const { data, error } = await db.from("miscari").select("id,data,tip_miscare,buc,produs,model,accesorii,client,jud,loc,sat,pers_resp,telefon,frecv_serv,contract")
+  const { data, error } = await db.from("miscari").select("id,data,tip_miscare,buc,produs,model,accesorii,client,jud,loc,sat,pers_resp,telefon,frecv_serv,contract,locatii")
     .in("contract", sec).not("client", "is", null).order("data", { ascending: false }).order("id", { ascending: false }).limit(3000);
   if(!error) MM_EXT = data || [];
   mmExtListaUmple();
@@ -8003,6 +8003,7 @@ function riDeFacut(r){
   return L.length ? L : null;
 }
 function riEditBtn(r){
+  if(r && r.tip_miscare === "MUTARE") return `<button class="btn sm sec" onclick="muxVezi(${r.id})" title="Mutare între locații (informativ)">Vezi</button>`;   // v12.08
   const L = riDeFacut(r);
   if(!L) return `<button class="btn sm sec" onclick="openMiscare(${r.id})">Edit</button>`;
   const t = "Ridicare de închis (după PV):\n• " + L.join("\n• ") + "\n\nEdit → butonul verde „✓ Închide ridicarea” → verifici bifele → apeși. Totul se face într-un pas.";
@@ -19799,8 +19800,11 @@ function cmdRamane(d){
   if(!d.anexa_id && String(d.client || "").trim() && (MM_EXT || []).length){
     const lk = x => [x.jud, x.loc, x.sat].map(v => extNorm(v)).join("|"), cl = extNorm(d.client), loc = lk(d);
     const ale = MM_EXT.filter(x => extNorm(x.client) === cl && lk(x) === loc && extCamp(x.produs) === camp && x.id !== d.id && (!d.id || x.id < d.id));
-    if(!ale.length) return null;
-    let t = ale.reduce((s2, x) => s2 + (/^(AMPLASARE|SUPLIMENTARE|PRELUARE)$/.test(x.tip_miscare) ? 1 : /^(REDUCERE|RIDICARE)$/.test(x.tip_miscare) ? -1 : 0) * Math.abs(+x.buc || 0), 0);
+    // v12.08: mutările plecate de pe această locație (locatii[0] = „din”)
+    const pl = MM_EXT.filter(x => x.tip_miscare === "MUTARE" && extNorm(x.client) === cl && Array.isArray(x.locatii) && x.locatii[0] && lk({ jud: x.locatii[0].jud, loc: x.locatii[0].localitate, sat: x.locatii[0].locatie }) === loc && extCamp(x.produs) === camp && (!d.id || x.id < d.id));
+    if(!ale.length && !pl.length) return null;
+    let t = ale.reduce((s2, x) => s2 + (/^(AMPLASARE|SUPLIMENTARE|PRELUARE|MUTARE)$/.test(x.tip_miscare) ? 1 : /^(REDUCERE|RIDICARE)$/.test(x.tip_miscare) ? -1 : 0) * Math.abs(+x.buc || 0), 0)
+      - pl.reduce((s2, x) => s2 + Math.abs(+x.buc || 0), 0);
     t += (minus ? -1 : 1) * n;
     return Math.max(0, t);
   }
@@ -22980,6 +22984,120 @@ async function pbSalveaza(){
   toast(gresite ? `${sel.length - gresite} schimbate, ${gresite} nu (vezi consola)` : `${sel.length} puncte: ${ce}${viitor ? " din " + muDataRo(PB_V.data) : ""}`, !!gresite);
   PB_SEL.clear(); await adminIncarca(); if(typeof incarcaPct === "function") incarcaPct(); pbBara();
 }
+// ================= v12.08 (cerut de Ovidiu, 16.12 — CONFIND, Bustuchin): MUTARE ÎNTRE LOCAȚIILE UNUI CLIENT DIN EXTERIOR =================
+// Punctele din exterior (cod C…) nu țin de o anexă, așa că „⇄ Mută produse” de la anexe nu merge pe ele. Aici: bucățile trec de pe un punct
+// pe altul al aceluiași client (sau pe o locație nouă), fără anexă, PV, stoc sau facturare. Mutarea rămâne în Comenzi ca rând informativ
+// „MUTARE” (tip fără efect de stoc; locatii = [din, în]) — evidența mișcărilor pe locații — și se dă textul pentru șoferi (WhatsApp).
+let MUX = null;
+const muxCampDe = p => ["toalete", "containere", "garduri"].find(c => +p[c] > 0) || "toalete";
+const muxProdus = c => ({ toalete: "TOALETA", containere: "CONTAINER", garduri: "GARD" })[c];
+function muxLocuri(puncte){
+  const g = new Map();
+  puncte.forEach(p => { const b = peBaza(p.client_key), r = g.get(b) || { cod: b, puncte: [], activ: [], jud: p.jud || "", loc: p.localitate || "", locatie: p.locatie || "" };
+    r.puncte.push(p); if(p.status !== "INACTIV"){ r.activ.push(p); r.jud = p.jud || r.jud; r.loc = p.localitate || r.loc; r.locatie = p.locatie || r.locatie; } g.set(b, r); });
+  return g;
+}
+const muxUm = (camp, n) => prodN(muxProdus(camp), n);   // „1 TOALETA” / „2 TOALETE”
+const muxCate = (L, camp) => L && L.activ.length ? Math.max(...L.activ.map(p => +p[camp] || 0)) : 0;
+async function openMutareExt(id){
+  const r = (A_ROWS || []).find(x => String(x.id) === String(id)); if(!r) return;
+  const src = peBaza(r.client_key);
+  const { data, error } = await db.from("clients").select("*").eq("client", r.client).like("client_key", "C%").limit(1000);
+  if(error){ toast("Nu s-au putut citi punctele clientului: " + error.message, true); return; }
+  const locs = muxLocuri(data || []); if(!locs.get(src)){ toast("Punctul " + src + " nu se găsește", true); return; }
+  const camp = muxCampDe(locs.get(src).activ[0] || r);
+  MUX = { r, src, locs, camp, client: r.client, dest: "", n: 1, data: muZi(), gol: true, nou: { loc: locs.get(src).loc, locatie: "", gps: "" } };
+  const alte = [...locs.values()].filter(L => L.cod !== src && L.activ.length).sort((a, b) => peNrBaza(a.cod) - peNrBaza(b.cod));
+  if(alte.length === 1) MUX.dest = alte[0].cod;
+  let w = $("mod-mux"); if(!w){ w = document.createElement("div"); w.className = "modal"; w.id = "mod-mux"; document.body.appendChild(w); }
+  w.innerHTML = `<div class="box" style="max-width:640px"><h3 class="lux-cap cap-mut">⇄ Mută produse · ${esc(src)} · ${esc(locs.get(src).locatie)}</h3>
+    <div class="muted" style="margin-bottom:10px">${esc(MUX.client)} · client din exterior · fără anexă, PV, stoc sau facturare — rămâne în Comenzi ca rând „MUTARE” (evidență)</div>
+    <div class="row"><div><label>Câte ${esc(camp)} muți <span class="muted">(pe ${esc(src)} acum: ${muxCate(locs.get(src), camp)} ${esc(muxUm(camp, muxCate(locs.get(src), camp)).toLowerCase())})</span></label><input id="mux-n" type="number" min="1" value="1" oninput="MUX.n=+this.value||0;muxDesen()"></div>
+      <div><label>Data mutării</label><input id="mux-data" type="date" value="${MUX.data}" onchange="MUX.data=this.value;muxDesen()"></div></div>
+    <div style="margin-top:8px"><label>Unde se mută</label><select id="mux-dest" onchange="MUX.dest=this.value;muxDesen()"><option value="">— alege locația —</option>
+      ${alte.map(L => `<option value="${esc(L.cod)}"${L.cod === MUX.dest ? " selected" : ""}>${esc(L.cod)} · ${esc(L.locatie)} · acum ${muxCate(L, camp)} ${esc(muxUm(camp, muxCate(L, camp)).toLowerCase())}</option>`).join("")}
+      <option value="nou">＋ Locație nouă a clientului</option></select></div>
+    <div id="mux-nou" class="row" style="display:none;margin-top:8px"><div><label>Localitate</label><input id="mux-nloc" value="${esc(MUX.nou.loc)}" oninput="MUX.nou.loc=this.value;muxDesen()"></div>
+      <div style="flex:2"><label>Strada / locația</label><input id="mux-nlocatie" placeholder="ex. ZONA PARC 3 [ SANTIER ]" oninput="MUX.nou.locatie=this.value;muxDesen()"></div>
+      <div><label>GPS <span class="muted">(opțional)</span></label><input id="mux-ngps" placeholder="45.75, 22.90" oninput="MUX.nou.gps=this.value;muxDesen()"></div></div>
+    <label class="mk-chip" id="mux-gol-w" style="margin-top:8px;display:none"><input type="checkbox" id="mux-gol" checked onchange="MUX.gol=this.checked"><span>Punctul ${esc(src)} rămâne gol → trece pe INACTIV</span></label>
+    <div style="margin-top:10px"><label>Textul mutării <span class="muted">(pentru șoferi pe WhatsApp; rămâne și pe rândul din Comenzi)</span></label><textarea id="mux-text" rows="8" readonly style="font-family:inherit"></textarea></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><div style="flex:0"><button class="btn sec" onclick="navigator.clipboard.writeText($('mux-text').value).then(()=>toast('Textul e copiat'))">📋 Copiază textul</button></div>
+      <div style="flex:0"><button class="btn sec" onclick="closeModal('mod-mux')">Renunță</button></div><div style="flex:0"><button class="btn" onclick="muxSalveaza()">Salvează mutarea</button></div></div></div>`;
+  w.classList.add("on"); muxDesen();
+}
+const muxGps = t => { const m = String(t || "").replace(/;/g, ",").match(/-?\d+(?:\.\d+)?/g); return m && m.length === 2 ? { lat: +m[0], lon: +m[1] } : null; };
+function muxDestInfo(){ if(MUX.dest === "nou") return { cod: "(cod nou)", loc: MUX.nou.loc.trim().toUpperCase(), locatie: MUX.nou.locatie.trim().toUpperCase(), jud: MUX.locs.get(MUX.src).jud };
+  const L = MUX.locs.get(MUX.dest); return L ? { cod: L.cod, loc: L.loc, locatie: L.locatie, jud: L.jud } : null; }
+function muxText(cod){
+  const S = MUX.locs.get(MUX.src), D = muxDestInfo(), are = muxCate(S, MUX.camp), dupa = are - MUX.n, um = n => muxUm(MUX.camp, n);
+  const dn = D && MUX.dest !== "nou" ? muxCate(MUX.locs.get(MUX.dest), MUX.camp) + MUX.n : MUX.n;
+  return ["*🔁 MUTARE PRODUSE*", "DATA  :  " + muDataRo(MUX.data), "NUME CLIENT:  *" + MUX.client + "*", "",
+    MUX.n + " " + um(MUX.n), "",
+    "DIN  :  " + [S.jud, S.loc].filter(Boolean).join(" / ") + "  –  " + S.locatie + "  (" + MUX.src + ")",
+    "        rămân  :  " + Math.max(0, dupa) + " " + um(Math.max(0, dupa)).toLowerCase(),
+    "ÎN  :  " + (D ? [D.jud, D.loc].filter(Boolean).join(" / ") + "  –  " + (D.locatie || "(scrie locația)") + "  (" + (cod || D.cod) + (MUX.dest === "nou" ? ", LOCAȚIE NOUĂ" : "") + ")" : "(alege locația)"),
+    "        vor fi  :  " + dn + " " + um(dn).toLowerCase(),
+    (() => { const g = MUX.dest === "nou" && muxGps(MUX.nou.gps); return g ? "GPS  :  https://maps.google.com/?q=" + g.lat + "," + g.lon : ""; })(),
+    "", "Fără PV — mutare pe aceeași lucrare."].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n").trim();
+}
+function muxDesen(){
+  const S = MUX.locs.get(MUX.src), are = muxCate(S, MUX.camp);
+  $("mux-nou").style.display = MUX.dest === "nou" ? "flex" : "none";
+  $("mux-gol-w").style.display = are - MUX.n === 0 ? "" : "none";
+  $("mux-text").value = muxText();
+}
+async function muxSalveaza(){
+  const S = MUX.locs.get(MUX.src), are = muxCate(S, MUX.camp), dupa = are - MUX.n, nou = MUX.dest === "nou", D = muxDestInfo(), camp = MUX.camp;
+  if(!MUX.dest){ toast("Alege unde se mută", true); return; }
+  if(MUX.n < 1){ toast("Scrie câte " + camp + " muți", true); return; }
+  if(MUX.n > are){ toast("Pe " + MUX.src + " sunt doar " + are + " " + camp, true); return; }
+  if(!MUX.data){ toast("Alege data mutării", true); return; }
+  if(nou && !D.locatie){ toast("Scrie strada / locația nouă", true); return; }
+  if(nou && MUX.nou.gps.trim() && !muxGps(MUX.nou.gps)){ toast("GPS-ul nu se înțelege — „lat, lon” sau lasă gol", true); return; }
+  if(!confirm("Muți " + MUX.n + " " + camp + " din " + MUX.src + " (" + S.locatie + ") în " + (nou ? "locația nouă " + D.locatie : D.cod + " (" + D.locatie + ")") + ", la " + muDataRo(MUX.data) + "?")) return;
+  // comanda de bază a punctului sursă (C195 → miscarea 195): contractul, depozitul, produsul
+  const baza = await db.from("miscari").select("id,contract,depozit,produs,model,accesorii").eq("id", +MUX.src.replace(/^C(\d+).*$/, "$1")).maybeSingle();
+  const b = baza.data || {}, p0 = S.activ[0] || S.puncte[0], acum = new Date().toISOString();
+  const din = { rol: "din", cod: MUX.src, jud: S.jud, localitate: S.loc, locatie: S.locatie, buc: MUX.n, ramase: dupa };
+  const rec = { data: MUX.data, tip_miscare: "MUTARE", buc: MUX.n, produs: b.produs || muxProdus(camp), model: b.model || null, accesorii: b.accesorii || null,
+    client: MUX.client, client_id: null, contract_id: null, anexa_id: null, jud: D.jud || null, loc: D.loc || null, sat: D.locatie || null,
+    contract: b.contract || null, depozit: b.depozit || null, pers_resp: nou ? (p0.pers_resp || null) : ((MUX.locs.get(MUX.dest).activ[0] || {}).pers_resp || null),
+    telefon: nou ? (p0.telefon || null) : ((MUX.locs.get(MUX.dest).activ[0] || {}).telefon || null), frecv_serv: p0.frecventa || null,
+    rpt: "-", rt: "V", fac: "-", pv: "-", act: "-", waap: "V",
+    locatii: [din, { rol: "in", cod: nou ? null : D.cod, jud: D.jud, localitate: D.loc, locatie: D.locatie, buc: MUX.n, nou }], observatii: null };
+  const ins = await db.from("miscari").insert(rec).select("id").single();
+  if(ins.error){ toast("Mutarea nu s-a salvat: " + ins.error.message, true); return; }
+  const mid = ins.data.id, codDest = nou ? "C" + mid : D.cod, text = muxText(codDest);
+  rec.locatii[1].cod = codDest;
+  const fin = await db.from("miscari").update({ locatii: rec.locatii, observatii: text.replace(/\*/g, "").replace(/\n+/g, " · ").replace(/\s{2,}/g, " ") }).eq("id", mid);
+  if(fin.error){ toast("Mutarea s-a salvat, dar textul nu: " + fin.error.message, true); }
+  if(nou){   // locația nouă = copie a punctelor sursei (aceleași zile), cu codul C<id mutare>
+    const g = muxGps(MUX.nou.gps), surse = S.activ.length ? S.activ : S.puncte;
+    const pr = surse.map(t => { const r = { ...t }; ["id", "schimbare", "updated_at", "verificat_la", "verificat_de", "note_verificare"].forEach(f => delete r[f]);
+      const suf = (/-([A-Z]{2})$/.exec(t.client_key || "") || [])[1];
+      return Object.assign(r, { client_key: codDest + (suf ? "-" + suf : ""), localitate: D.loc || r.localitate, locatie: D.locatie, lat: g ? g.lat : null, lon: g ? g.lon : null,
+        toalete: 0, containere: 0, garduri: 0, [camp]: MUX.n, status: "ACTIV", observatii: "locație nouă — mutare din " + MUX.src + " la " + muDataRo(MUX.data) }); });
+    const ip = await db.from("clients").insert(pr); if(ip.error){ toast("Locația nouă nu s-a creat: " + ip.error.message, true); return; }
+  } else {
+    const L = MUX.locs.get(MUX.dest), nn = muxCate(L, camp) + MUX.n;
+    for(const p of L.activ){ const { error } = await db.from("clients").update({ [camp]: nn, updated_at: acum }).eq("id", p.id); if(error){ toast("Punctul " + p.client_key + ": " + error.message, true); return; } }
+  }
+  for(const p of S.activ){ const u = { [camp]: Math.max(0, dupa), updated_at: acum }; if(dupa === 0 && MUX.gol) u.status = "INACTIV";
+    const { error } = await db.from("clients").update(u).eq("id", p.id); if(error){ toast("Punctul " + p.client_key + ": " + error.message, true); return; } }
+  try{ await navigator.clipboard.writeText(text); }catch(e){}
+  closeModal("mod-mux"); toast("Mutat: " + MUX.n + " " + camp + " din " + MUX.src + " în " + codDest + " · textul e copiat pentru WhatsApp");
+  if(typeof adminIncarca === "function") await adminIncarca(); if(typeof mmExtIncarca === "function") mmExtIncarca(); if(typeof loadMiscari === "function") loadMiscari();
+}
+function muxVezi(id){ const m = (MISC || []).find(x => x.id === id); if(!m) return;
+  let w = $("mod-muxv"); if(!w){ w = document.createElement("div"); w.className = "modal"; w.id = "mod-muxv"; document.body.appendChild(w); }
+  const [d, i] = Array.isArray(m.locatii) ? m.locatii : [];
+  w.innerHTML = `<div class="box" style="max-width:560px"><h3 class="lux-cap cap-mut">🔁 Mutare · ${esc(m.client || "")} · ${esc(fmtD(m.data))}</h3>
+    <p><b>${Math.abs(+m.buc || 0)} ${esc(m.produs || "")}</b><br>din <b>${esc(d ? d.cod + " · " + d.locatie : "?")}</b><br>în <b>${esc(i ? (i.cod || "") + " · " + i.locatie : (m.sat || ""))}</b></p>
+    <p class="muted">Rând informativ (evidența mișcărilor pe locații) — punctele de rută s-au schimbat la salvare; fără PV, stoc sau facturare.</p>
+    <textarea readonly rows="5" style="width:100%">${esc(m.observatii || "")}</textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><div style="flex:0"><button class="btn" onclick="closeModal('mod-muxv')">Închide</button></div></div></div>`;
+  w.classList.add("on"); }
 // Meniul ⋯ de pe punct: Copiază · Mută produse · Schimbă zilele · Harta
 function ptMeniu(ev, id){
   ev.stopPropagation();
@@ -22991,7 +23109,8 @@ function ptMeniu(ev, id){
   const gps = r.lat != null && r.lon != null && +r.lat && +r.lon, sid = String(r.id).replace(/'/g, "");
   const it = (txt, fn, ok, tip) => `<button ${ok ? `onclick="$('pt-meniu').style.display='none';${fn}"` : "disabled"} title="${esc(tip || "")}">${txt}</button>`;
   m.innerHTML = it("⧉ Copiază punctul", `adminCopie('${sid}')`, true, "Punct nou copiat din acesta (următoarea locație, aceeași zi)") +
-    it("⇄ Mută produse", `openMutare(${l ? l.anexa : 0},'${key}')`, areAnx, areAnx ? "Mută bucăți pe altă locație a anexei sau pe una nouă" : "Punctul nu ține de o anexă") +
+    (!areAnx && /^C\d+/.test(r.client_key || "") ? it("⇄ Mută produse", `openMutareExt('${sid}')`, true, "Client din exterior: mută bucăți pe alt punct al clientului sau pe o locație nouă (rămâne în Comenzi ca MUTARE)")   // v12.08
+    : it("⇄ Mută produse", `openMutare(${l ? l.anexa : 0},'${key}')`, areAnx, areAnx ? "Mută bucăți pe altă locație a anexei sau pe una nouă" : "Punctul nu ține de o anexă")) +
     it("📅 Schimbă zilele / frecvența", `openSchZi(${l ? l.anexa : 0},'${key}')`, areAnx, areAnx ? "Zile adăugate / scoase, frecvența, de la o dată" : "Punctul nu ține de o anexă") +
     it("📍 Deschide harta", `window.open('https://www.google.com/maps?q=${+r.lat},${+r.lon}','_blank','noopener')`, gps, gps ? "Google Maps" : "Punctul nu are coordonate GPS");
   m.style.display = "block";
