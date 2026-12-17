@@ -907,6 +907,7 @@ function numeFisScurt(n, max){
   button.btn.danger{background:var(--red);color:#fff}
 
   .kpi{gap:12px}
+  .kpi div.kpi-btn[onclick]:hover{border-color:var(--g);box-shadow:0 0 0 2px var(--g) inset}   /* v12.12: Registru — casete-buton */
   .kpi div{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--umbra);
            padding:12px 16px;min-width:132px;color:var(--mut);font-size:12px}
   .kpi div b{display:block;font-size:24px;font-weight:700;color:var(--tx);margin-top:3px;letter-spacing:-.02em}
@@ -1362,7 +1363,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.11</span>
+  <span class="ver">v12.12</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -15745,8 +15746,19 @@ function renderDoc(){
     }).join("") + "</tbody>";
   const neprimite = r.filter(d => (d.status_prim || "") !== "PRIMIT").length;
   const retrimise = r.filter(d => d.retrimiteri > 0).length;
-  $("g-kpi").innerHTML = `<div>Documente<b>${r.length}</b></div>` +
-    `<div>Neprimite<b>${neprimite}</b></div><div>Cu retrimiteri<b>${retrimise}</b></div>`;
+  // v12.12 (cerut de Ovidiu, 17.12): Neprimite / Cu retrimiteri = butoane — fiecare apăsare marchează următorul document din grup
+  const poz = f => { const L = docGrup(f), i = L.indexOf(DOC_ALES); return DOC_KPI.f === f && i >= 0 ? `<small style="font-weight:400;font-size:12px;margin-left:6px">${i + 1} / ${L.length}</small>` : ""; };
+  const kb = (f, et, n) => `<div class="kpi-btn" style="cursor:${n ? "pointer" : "default"}" ${n ? `onclick="docKpiUrm('${f}')"` : ""} title="${n ? "Apasă: marchează următorul document " + (f === "np" ? "neprimit" : "cu retrimiteri") + " din tabel (la fiecare apăsare, următorul)" : ""}">${et}<b>${n}${poz(f)}</b></div>`;
+  $("g-kpi").innerHTML = `<div>Documente<b>${r.length}</b></div>` + kb("np", "Neprimite", neprimite) + kb("rt", "Cu retrimiteri", retrimise);
+}
+let DOC_KPI = { f: null };
+const docGrup = f => docFiltrate().filter(d => f === "np" ? (d.status_prim || "") !== "PRIMIT" : d.retrimiteri > 0).map(d => d.id);
+function docKpiUrm(f){
+  const L = docGrup(f); if(!L.length) return;
+  const i = DOC_KPI.f === f ? L.indexOf(DOC_ALES) : -1;
+  DOC_KPI.f = f; DOC_ALES = L[(i + 1) % L.length]; renderDoc();
+  const tr = document.querySelector(`#g-tbl tr[data-doc="${DOC_ALES}"]`);
+  if(tr){ tr.scrollIntoView({ block: "center", behavior: "smooth" }); if(typeof howClipeste === "function") setTimeout(() => howClipeste(`#g-tbl tr[data-doc="${DOC_ALES}"] td`), 250); }
 }
 
 // v8.73: deschide Registru documente filtrat pe contract, cu rândul documentului marcat; „Primit azi” clipește
