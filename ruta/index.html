@@ -1116,7 +1116,7 @@ let dayStart = {}; // {brand, plate, kmStart, driver1, driver2, startTime}
 let lastRouteRows = [];
 
 // --- Șofer EE: aplicatia ruleaza in fila „Rută” (../sofer/), care trimite datele zilei ---
-const EE_RUTA_VERSION = 'v60'; // aceeasi cu VERSIUNE din sw.js; Șofer EE o arata langa rotita
+const EE_RUTA_VERSION = 'v61'; // aceeasi cu VERSIUNE din sw.js; Șofer EE o arata langa rotita
 const SOFER_MODE = new URLSearchParams(location.search).get('sofer') === '1';
 let multiZile = null;   // mai multe zile bifate (ruta complementara), altfel null
 let multiTrasee = null; // mai multe trasee bifate, altfel null
@@ -3511,12 +3511,15 @@ function laNumeFisier(){ return laNumeBaza() + '_FISA'; }
 function laQDb(){ return new Promise((ok, no) => { const q = indexedDB.open('ruta-la', 1); q.onupgradeneeded = () => q.result.createObjectStore('q', { keyPath: 'uid' }); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
 async function laQOp(mod, fn){ const d = await laQDb(); return new Promise((ok, no) => { const t = d.transaction('q', mod), st = t.objectStore('q'); let r; const q = fn(st); if(q) q.onsuccess = () => { r = q.result; }; t.oncomplete = () => ok(r); t.onerror = () => no(t.error); }); }
 const laQPune = it => laQOp('readwrite', st => st.put(it)), laQScoate = uid => laQOp('readwrite', st => st.delete(uid)), laQToate = () => laQOp('readonly', st => st.getAll());
+// v61 (17.12, TEHNOSTRADE Lăpugiu): semnalul a căzut la poza P3 și cererea a rămas agățată — rândul nu s-a mai făcut și nici reîncercarea nu mai pornea.
+// Acum fiecare urcare are cel mult 60 s (rândul 30 s); dacă nu termină, renunță și dovada rămâne în coadă pentru reîncercare.
+const laTimp = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('fără semnal (timp depășit)')), ms))]);
 async function laQTrimite(it){   // urcă fișierele + rândul; ce există deja (reîncercare) se sare
-  for(const [pth, b] of it.fis){ const up = await sb.storage.from('lipsa-acces').upload(pth, b, { contentType: pth.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg', upsert: false });
+  for(const [pth, b] of it.fis){ const up = await laTimp(sb.storage.from('lipsa-acces').upload(pth, b, { contentType: pth.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg', upsert: false }), 60000);
     if(up.error && !/exist|duplicate|409/i.test((up.error.message || '') + ' ' + (up.error.statusCode || ''))) throw up.error; }
-  const ins = await sb.from('lipsa_acces').insert(it.rand).select('id').single();
+  const ins = await laTimp(sb.from('lipsa_acces').insert(it.rand).select('id').single(), 30000);
   if(!ins.error) return ins.data.id;
-  if(ins.error.code === '23505'){ const { data } = await sb.from('lipsa_acces').select('id').eq('uid', it.rand.uid).maybeSingle(); if(data) return data.id; }
+  if(ins.error.code === '23505'){ const { data } = await laTimp(sb.from('lipsa_acces').select('id').eq('uid', it.rand.uid).maybeSingle(), 30000); if(data) return data.id; }
   throw ins.error;
 }
 let laQMerge = false;
