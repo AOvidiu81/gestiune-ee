@@ -1363,7 +1363,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.12</span>
+  <span class="ver">v12.13</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -1770,6 +1770,7 @@ function numeFisScurt(n, max){
       <div style="min-width:160px"><label>Caută</label><input id="fp-caut" placeholder="zonă, șofer, mașină…" oninput="fpAfiseaza()"></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="loadFP(true)">Reîncarcă</button></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="exportFP()">Export Excel</button></div>
+      <div class="fp-doar-foi" style="flex:0"><label>&nbsp;</label><button class="btn sec" id="fp-print-b" style="display:none" onclick="fpTiparesteBifate()" title="Toate zilele bifate într-un singur PDF, câte o pagină pe zi">🖨 Tipărește bifate</button></div>
       <div class="fp-doar-foi" style="flex:0"><label>&nbsp;</label><button class="btn sec" id="fp-sterge-b" style="border-color:#C0392B;color:#C0392B;display:none" onclick="fpStergeBifate()">🗑 Șterge bifate</button></div>
       <div class="fp-doar-dep" style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="pdDeschide(null)">+ Prezență manuală</button></div>
     </div>
@@ -2894,7 +2895,17 @@ function numeFisScurt(n, max){
   <div id="fpv-corp" style="max-height:70vh;overflow:auto"></div>
   <div class="row" style="justify-content:flex-end;margin-top:12px">
     <div style="flex:0"><button class="btn sec" onclick="closeModal('mod-fpv')">Închide</button></div>
+    <div style="flex:0"><button class="btn sec" onclick="fpTiparesteUna()" title="Deschide raportul ca PDF în aplicație și tipărești direct, fără descărcare">🖨 Tipărește</button></div>
     <div style="flex:0"><button class="btn" onclick="fpDescarcaPdf()">⬇ Descarcă PDF</button></div>
+  </div>
+</div></div>
+
+<div class="modal" id="mod-fpp"><div class="box" style="max-width:1250px;width:96vw"><!-- v12.13: tipărire rapoarte zilnice -->
+  <h3 class="lux-cap cap-mut" id="fpp-titlu">🖨 Tipărire</h3>
+  <iframe id="fpp-fr" title="Raport zilnic" style="width:100%;height:74vh;border:0;display:block;background:#525659"></iframe>
+  <div class="row" style="justify-content:flex-end;margin-top:12px">
+    <div style="flex:0"><button class="btn sec" onclick="fpPrintInchide()">Închide</button></div>
+    <div style="flex:0"><button class="btn" onclick="fpPrintAcum()">🖨 Tipărește</button></div>
   </div>
 </div></div>
 
@@ -17880,7 +17891,8 @@ async function fpZonaSalv(){
 // rândul „fără rută” = ziua deschisă în Șofer EE (inceput_zi). Punctele de rută, comenzile, anexele și PV-urile NU se ating.
 let FP_BIF = new Set();
 const fpCheie = x => x.fara ? "iz:" + x.izId : "s:" + x.s.id;
-function fpStergeBtn(){ const b = $("fp-sterge-b"); if(!b) return; b.style.display = FP_BIF.size ? "" : "none"; b.textContent = `🗑 Șterge bifate (${FP_BIF.size})`; }
+function fpStergeBtn(){ const b = $("fp-sterge-b"); if(!b) return; b.style.display = FP_BIF.size ? "" : "none"; b.textContent = `🗑 Șterge bifate (${FP_BIF.size})`;
+  const p = $("fp-print-b"); if(p){ p.parentElement.style.display = FP_BIF.size ? "" : "none"; p.style.display = ""; p.textContent = `🖨 Tipărește bifate (${FP_BIF.size})`; } }
 function fpBifa(i, da){ const x = FP_ROWS[i]; if(!x) return; da ? FP_BIF.add(fpCheie(x)) : FP_BIF.delete(fpCheie(x)); fpAfiseaza(); }
 function fpBifaToate(da){ FP_ROWS.forEach(x => da ? FP_BIF.add(fpCheie(x)) : FP_BIF.delete(fpCheie(x))); fpAfiseaza(); }
 function fpStergeBifate(){ const idx = FP_ROWS.map((x, i) => FP_BIF.has(fpCheie(x)) ? i : -1).filter(i => i >= 0); if(idx.length) fpSterge(idx); }
@@ -17962,13 +17974,13 @@ function fpArata(x){
   FP_VIZ_PDF = { x };
   $("mod-fpv").classList.add("on");
 }
-async function fpFacePdf(x){
+async function fpFacePdf(x, doc){   // v12.13: cu `doc` dat, raportul se pune pe o pagină nouă a lui (tipărirea mai multor zile)
     if(!window.jspdf){
       await fpScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
       await fpScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js");
     }
     const s = x.s, [a, l, z] = x.zi.split("-").map(Number);
-    const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    if(doc) doc.addPage(); else doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     const data = `${zi2(z)} ${FP_LUNI[l - 1]} ${a}, ${FP_ZILE[new Date(a, l - 1, z).getDay()]}`;
     doc.setFontSize(16);
     doc.text(fpFaraDiac(`Raport zilnic - Euro Ecologic    ${data}${s.zona ? ", Zona " + s.zona : ""}${fpTrSuf(s)}`), 14, 16);
@@ -18000,6 +18012,42 @@ async function fpDescarcaPdf(){
     } else s.pdf_generat_at = acum;
     fpAfiseaza();
   }catch(e){ toast("PDF: " + e.message, true); }
+}
+// v12.13 (cerut de Ovidiu, 18.12): tipărire direct din aplicație — o zi (din fereastra Raport zilnic) sau toate zilele bifate într-un PDF
+let FP_PRINT_URL = null;
+function fpPrintArata(doc, titlu){
+  if(FP_PRINT_URL) URL.revokeObjectURL(FP_PRINT_URL);
+  FP_PRINT_URL = URL.createObjectURL(doc.output("blob"));
+  $("fpp-titlu").textContent = "🖨 " + titlu;
+  const fr = $("fpp-fr"); fr.onload = () => setTimeout(fpPrintAcum, 400); fr.src = FP_PRINT_URL;
+  $("mod-fpp").classList.add("on");
+}
+function fpPrintAcum(){
+  const fr = $("fpp-fr"); if(!FP_PRINT_URL) return; fr.onload = null;
+  try{ fr.contentWindow.focus(); fr.contentWindow.print(); }
+  catch(e){ window.open(FP_PRINT_URL, "_blank"); toast("Am deschis PDF-ul într-o filă nouă — tipărește de acolo (Ctrl+P)"); }
+}
+function fpPrintInchide(){ closeModal("mod-fpp"); const fr = $("fpp-fr"); fr.onload = null; fr.removeAttribute("src"); if(FP_PRINT_URL){ URL.revokeObjectURL(FP_PRINT_URL); FP_PRINT_URL = null; } }
+async function fpTiparesteUna(){
+  const x = FP_VIZ_PDF.x; if(!x) return;
+  try{ const doc = await fpFacePdf(x); fpPrintArata(doc, $("fpv-titlu").textContent); }
+  catch(e){ toast("Tipărire: " + e.message, true); }
+}
+async function fpTiparesteBifate(){
+  let L = FP_ROWS.filter(x => FP_BIF.has(fpCheie(x)));
+  const fara = L.filter(x => x.fara || !x.s || !x.s.id).length; L = L.filter(x => !x.fara && x.s && x.s.id);
+  if(!L.length){ toast("Zilele bifate n-au rută — nu e nimic de tipărit", true); return; }
+  try{
+    const ids = L.map(x => x.s.id);   // ca la PDF-ul unei zile: rutele și vizitele citite proaspăt
+    const [rs, rv] = await Promise.all([db.from("route_sessions").select("*").in("id", ids), db.from("visit_logs").select("*").in("session_id", ids)]);
+    if(rs.error) throw rs.error; if(rv.error) throw rv.error;
+    (rs.data || []).forEach(s => { const k = FP.ses.findIndex(y => y.id === s.id); if(k >= 0) FP.ses[k] = s; FP_VIZ[s.id] = (rv.data || []).filter(v => v.session_id === s.id); });
+    FP.vis = FP.vis.filter(v => !ids.includes(v.session_id)).concat(rv.data || []);
+    const X = (rs.data || []).map(fpRand).sort((a, b) => a.zi.localeCompare(b.zi) || String(a.s.driver1 || "").localeCompare(String(b.s.driver1 || "")));
+    let doc = null; for(const x of X) doc = await fpFacePdf(x, doc);
+    fpPrintArata(doc, `Rapoarte zilnice — ${X.length} ${X.length === 1 ? "zi" : "zile"}`);
+    if(fara) toast(fara + (fara === 1 ? " zi bifată n-are rută — sărită" : " zile bifate n-au rută — sărite"));
+  }catch(e){ toast("Tipărire: " + e.message, true); }
 }
 function exportFP(){
   if(FP_SUB === "depozit"){   // v6.32: exportul filei deschise
