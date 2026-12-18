@@ -61,7 +61,8 @@ async function ensureCatalogSeeded() {
  * prefix; prefixul e adaugat la afisarea in PDF (pdf-print.js). */
 function seriesField({ label, value, onInput }) {
   const input = el('input', { class: 'field-input series-suffix-input', value: value || '' });
-  input.addEventListener('input', () => onInput(input.value));
+  // v107 (cerut de Ovidiu, 18.12): „E7555/2” / „EE7555/2” / „EE-7555/2” → „7555/2” (prefixul EE- e deja pus; altfel ieșea EE-E7555/2)
+  input.addEventListener('input', () => { const c = String(input.value).replace(/^\s*E{1,2}[\s\-_.]*(?=\d)/i, ''); if (c !== input.value) input.value = c; onInput(input.value); });
   const wrap = el('div', { class: 'series-input-wrap' }, [el('span', { class: 'series-prefix' }, ['EE-']), input]);
   return el('div', { class: 'field' }, [el('label', { class: 'field-label' }, [label]), wrap]);
 }
@@ -776,7 +777,7 @@ export async function openProcessVerbalForm({ driver, car, depot, processType, p
     // v92 (cerut de Ovidiu, 26.10): fiecare poza cu GPS-ul, adresa, ora si seriile ei (ex. 2 toalete pe 2 locatii).
     // Implicit: tot atatea poze cate serii → poza 1 = seria 1, poza 2 = seria 2; altfel toate seriile pe fiecare poza.
     // Soferul schimba din butoanele de sub poza.
-    const cuEE = (s) => (/^EE-/i.test(s) ? s : `EE-${s}`);
+    const cuEE = (s) => (/^EE-/i.test(s) ? s : `EE-${String(s).replace(/^E{1,2}[\s\-_.]*(?=\d)/i, '')}`);   // v107
     function toateSeriile() {
       if (state.noSeriesMode) return [];
       return state.productEntries.filter((e) => e.model.trim()).flatMap((e) => e.series.map((s) => s.trim()).filter(Boolean));

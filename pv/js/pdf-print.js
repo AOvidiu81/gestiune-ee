@@ -78,7 +78,7 @@ function splitModelType(combined) {
 function withSeriesPrefix(raw) {
   const clean = String(raw || '').trim();
   if (!clean) return '';
-  return /^EE-/i.test(clean) ? clean : `EE-${clean}`;
+  return /^EE-/i.test(clean) ? clean : `EE-${clean.replace(/^E{1,2}[\s\-_.]*(?=\d)/i, '')}`;   // v107: „E7555/2” → „EE-7555/2”
 }
 
 /** Randeaza lista de serii ale unui produs ca text cu delimitator "; ",
