@@ -1363,7 +1363,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.14</span>
+  <span class="ver">v12.15</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -1721,6 +1721,7 @@ function numeFisScurt(n, max){
       <div style="flex:0;min-width:140px"><label>Coloane</label><select id="rr-col" onchange="rrAfiseaza()"><option value="">esențiale</option><option value="toate">toate</option></select></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="loadRR(true)">Reîncarcă</button></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="exportRR()">Export Excel</button></div>
+      <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="rrExSDeschide()" title="Excel pe o săptămână întreagă, pe traseele bifate: Sumar, Toate, Rămase și câte o foaie pe traseu">📊 Excel săptămână</button></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="rrTipareste()" title="Tipărește ce vezi în tabel (filtrele alese), cu istoricul săptămânilor — pagină lată, antet ca la Raportul zilnic; câte o pagină pe rută">🖨 Tipărește</button></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn sec" onclick="rrExtraDeschide()" title="Adaugi tu o vizită pe o rută (ex. șoferul a fost la un client din altă zi și a uitat să-l pună ca punct extra) — Recuperare sau La cerere">+ Vizită extra</button></div>
       <div style="flex:0"><label>&nbsp;</label><button class="btn" onclick="rcvDeschide()" title="Raport pe client: locații, produse, frecvență, traseu și vizitele (data, ora) pe lunile alese — PDF / Excel">📄 Raport vizite client</button></div>
@@ -17315,6 +17316,67 @@ function exportRR(){
   XLSX.writeFile(wb, `Verificare_rute_soferi_${$("rr-sapt").value ? $("rr-an").value + "_" + rrEt(+$("rr-sapt").value) : ""}_${today()}.xlsx`);
 }
 
+// ════════ v12.15 (cerut de Ovidiu, 18.12): 📊 EXCEL SĂPTĂMÂNĂ — toate zilele, traseele bifate ════════
+// Foi: SUMAR (traseu × zi: puncte active / vizitate / omise / lipsă acces / rămase), TOATE (toate punctele, ACTIV + INACTIV),
+// RAMASE (active nevizitate, pe traseu și zi) și câte o foaie pe traseu. Vizita = ca în tabel (codul punctului, în avans la săpt. următoare).
+function rrExSDeschide(){
+  if(!RR_GATA){ toast("Se încarcă rutele…", true); return; }
+  let m = $("mod-rrexs");
+  if(!m){ document.body.insertAdjacentHTML("beforeend", `<div class="modal" id="mod-rrexs"><div class="box" style="max-width:520px">
+    <h3 class="lux-cap cap-mut">📊 Excel săptămână</h3>
+    <div class="row"><div><label>Săptămâna</label><select id="rrexs-w"></select></div></div>
+    <label style="margin-top:10px;display:block">Traseele</label><div id="rrexs-tr" style="display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 8px"></div>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">Toate zilele săptămânii. Foi: <b>Sumar</b>, <b>Toate</b>, <b>Rămase</b> (active nevizitate) și câte una pe traseu. Istoricul: 4 săptămâni dinainte.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><div style="flex:0"><button class="btn sec" onclick="closeModal('mod-rrexs')">Închide</button></div>
+    <div style="flex:0"><button class="btn" onclick="rrExSFace()">📊 Fă Excelul</button></div></div></div></div>`); m = $("mod-rrexs"); }
+  const sel = $("rrexs-w"); sel.innerHTML = $("rr-sapt").innerHTML; sel.value = $("rr-sapt").value || (sel.options[0] && sel.options[0].value) || "";
+  const trs = [...new Set(RR.cl.map(c => c.masina).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ro", { numeric: true })), ales = $("rr-traseu").value;
+  $("rrexs-tr").innerHTML = trs.map(t => `<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" value="${esc(t)}" ${!ales || ales === t ? "checked" : ""}> ${esc(t)}</label>`).join("")
+    + `<label style="display:flex;gap:6px;align-items:center;font-weight:400" class="muted"><input type="checkbox" onchange="document.querySelectorAll('#rrexs-tr input[value]').forEach(i => i.checked = this.checked)" ${!ales ? "checked" : ""}> toate</label>`;
+  m.classList.add("on");
+}
+function rrExSFace(){
+  const W = +$("rrexs-w").value, trs = [...document.querySelectorAll("#rrexs-tr input[value]")].filter(i => i.checked).map(i => i.value);
+  if(!W){ toast("Alege săptămâna", true); return; }
+  if(!trs.length){ toast("Bifează cel puțin un traseu", true); return; }
+  const ses = {}; RR.sess.forEach(x => ses[x.id] = { ...x, w: rrSapt(x.session_date) });
+  const viz = {}; RR.vis.forEach(v => { const x = ses[v.session_id]; if(!x || !x.w) return; const w = v.in_avans ? sMuta(x.w, 1) : x.w; ((viz[v.client_key || v.client_id] ||= {})[w] ||= []).push({ ...v, s: x }); });
+  const cw = {}; RR.cw.forEach(c => ((cw[c.client_key] ||= {})[c.week_num] = c.code));
+  const viziteDe = (chei, w) => chei.flatMap(k => (viz[k] && viz[k][w]) || []).sort((a, b) => String(b.arrive_time || b.updated_at || "").localeCompare(String(a.arrive_time || a.updated_at || "")));
+  const codDe = (chei, w, v) => { for(const k of chei) if(cw[k] && cw[k][w]) return cw[k][w]; return v ? rrCod(v) : ""; };
+  const IST = [1, 2, 3, 4].map(i => sMuta(W, -i)), ZO = ["LUNI", "MARTI", "MIERCURI", "JOI", "VINERI", "SAMBATA", "DUMINICA"];
+  const hm = t => { if(!t) return ""; const d = new Date(t); return zi2(d.getHours()) + ":" + zi2(d.getMinutes()); };
+  const OBS = { O: "OMIS", LA: "LIPSA ACCES" }, zIdx = z => { const i = ZO.indexOf(rrNorm(z || "")); return i < 0 ? 9 : i; };
+  const L = RR.cl.filter(c => trs.includes(c.masina)).map(c => {
+    const chei = [c.client_key, rrKey(c)].filter(Boolean), v = viziteDe(chei, W)[0] || null, ok = v && !v.obs;
+    const o = { TRASEU: c.masina || "", ZIUA: c.ziua || "", CLIENT: c.client || "", JUDET: c.jud || "", LOCALITATE: c.localitate || "", LOCATIE: c.locatie || "",
+      TOALETE: +c.toalete || "", CONTAINERE: +c.containere || "", GARDURI: +c.garduri || "", ECHIPAMENTE: echScurt(echFaraP(c.echipamente)) || "", FRECVENTA: c.frecventa || "",
+      STATUS: c.status || "", VIZITAT: ok ? "DA" : "NU", OBSERVATIE: v && v.obs ? (OBS[v.obs] || v.obs) : "",
+      DATA_VIZITEI: v ? fmtD(v.s.session_date) + (v.in_avans ? " (in avans)" : "") + (v.extra ? (v.extra === "RECUPERARE" ? " (recuperare)" : " (la cerere)") : "") : "",
+      SOSIRE: v ? hm(v.arrive_time) : "", PLECARE: v ? hm(v.leave_time) : "", COD: codDe(chei, W, v),
+      SOFERI: v ? [v.s.driver1, v.s.driver2].filter(Boolean).join(" & ") : "", MASINA: v ? [v.s.vehicle_brand, v.s.vehicle_plate].filter(Boolean).join(" ") : "" };
+    IST.forEach(w => { const x = viziteDe(chei, w)[0]; o[rrEt(w)] = codDe(chei, w, x); });
+    return o; })
+    .sort((a, b) => a.TRASEU.localeCompare(b.TRASEU, "ro", { numeric: true }) || zIdx(a.ZIUA) - zIdx(b.ZIUA) || (a.STATUS === "ACTIV" ? 0 : 1) - (b.STATUS === "ACTIV" ? 0 : 1) || a.CLIENT.localeCompare(b.CLIENT, "ro"));
+  if(!L.length){ toast("Niciun punct pe traseele bifate", true); return; }
+  const foaie = (rows, latimi) => { const ws = XLSX.utils.json_to_sheet(rows); if(rows.length){ const ref = ws["!ref"]; ws["!autofilter"] = { ref };
+      ws["!cols"] = Object.keys(rows[0]).map(k => ({ wch: latimi[k] || Math.min(40, Math.max(k.length + 2, ...rows.slice(0, 300).map(r => String(r[k] ?? "").length + 1))) })); } return ws; };
+  const lat = { CLIENT: 34, LOCATIE: 36, LOCALITATE: 18 };
+  const wb = XLSX.utils.book_new(), act = L.filter(o => o.STATUS === "ACTIV");
+  const sum = []; trs.forEach(t => { const D = [...new Set(act.filter(o => o.TRASEU === t).map(o => rrNorm(o.ZIUA)))].sort((a, b) => zIdx(a) - zIdx(b));
+    const lin = z => { const P = act.filter(o => o.TRASEU === t && (z == null || rrNorm(o.ZIUA) === z));
+      return { TRASEU: t, ZIUA: z == null ? "TOTAL " + t : z, PUNCTE_ACTIVE: P.length, VIZITATE: P.filter(o => o.VIZITAT === "DA").length, OMISE: P.filter(o => o.OBSERVATIE === "OMIS").length,
+        LIPSA_ACCES: P.filter(o => o.OBSERVATIE === "LIPSA ACCES").length, RAMASE: P.filter(o => o.VIZITAT !== "DA").length,
+        PROCENT_FACUT: P.length ? Math.round(100 * P.filter(o => o.VIZITAT === "DA").length / P.length) + "%" : "-", INACTIVE: L.filter(o => o.TRASEU === t && o.STATUS !== "ACTIV" && (z == null || rrNorm(o.ZIUA) === z)).length }; };
+    D.forEach(z => sum.push(lin(z))); sum.push(lin(null)); sum.push({}); });
+  const wi = sInfo(W);
+  XLSX.utils.book_append_sheet(wb, foaie([{ TRASEU: `${rrEt(W)} (${fmtD(wi.start)} - ${fmtD(wi.end)})` }, {}].concat(sum), { TRASEU: 30, ZIUA: 18 }), "SUMAR");
+  XLSX.utils.book_append_sheet(wb, foaie(L, lat), "TOATE");
+  XLSX.utils.book_append_sheet(wb, foaie(act.filter(o => o.VIZITAT !== "DA"), lat), "RAMASE");
+  trs.forEach(t => { const R = L.filter(o => o.TRASEU === t); if(R.length) XLSX.utils.book_append_sheet(wb, foaie(R, lat), String(t).replace(/[\\/?*\[\]:]/g, " ").slice(0, 31).toUpperCase()); });
+  XLSX.writeFile(wb, `Rute_${$("rr-an").value}_${rrEt(W)}_${trs.map(t => String(t).replace(/^Traseu\s*/i, "")).join("-").replace(/[^A-Za-z0-9-]+/g, "")}.xlsx`);
+  closeModal("mod-rrexs"); toast(`Excel făcut: ${L.length} puncte, ${act.filter(o => o.VIZITAT !== "DA").length} rămase`);
+}
 // ================= v7.69 (cerut de Ovidiu, 04.11): RAPORT VIZITE CLIENT =================
 // Pentru colegi / clienți care vor explicit data, ora și zilele în care mașina a fost pe locațiile cu produse închiriate.
 // Alegi clientul și lunile (de la – până la); pe fiecare locație: produsele, frecvența, apoi un rând pe fiecare zi din program
