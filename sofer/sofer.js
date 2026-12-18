@@ -27,7 +27,7 @@ import { openHistoryScreen } from '../pv/js/screens-history.js';
 import { buildComenziActive } from '../pv/js/screens-comenzi.js';
 import { openSettingsScreen } from '../pv/js/screens-setup.js';
 
-export const SOFER_VERSION = 's78';
+export const SOFER_VERSION = 's79';
 
 const KEY_ZI = 'ee-sofer-zi'; // ziua deschisa: { zi, coleg, carId, km, trasee, zile, zona, ordine, ruta }
 const KEY_ULTIMA = 'ee-sofer-ultima'; // ultimele alegeri (masina, traseu, zona) — precompletare
@@ -1386,6 +1386,48 @@ function ecranFile() {
 }
 
 // ---------- pornirea ----------
+// s79 (cerut de Ovidiu, 18.12): ACTUALIZARE AUTOMATĂ. Versiunile de pe server (sw.js al Șofer EE, al PV-ului și al rutei)
+// se compară cu cele din telefon. După introducerea codului (login nou: zi nouă sau reconectare) → dacă telefonul e în urmă,
+// se actualizează singur (ca butonul „Forțează actualizarea”). În timpul zilei nu se forțează (ruta / PV-ul în lucru):
+// la revenirea în aplicație apare doar o bară „Versiune nouă — Actualizează”.
+const KEY_FU = 'ee-sofer-fu'; // ultima actualizare automată încercată: { zi, tinta } — fără bucle dacă serverul încă dă versiunea veche
+async function versiuneNoua() {
+  try {
+    const t = Date.now(), txt = (u) => fetch(new URL(u + '?v=' + t, import.meta.url), { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''));
+    const [a, b, c] = await Promise.race([Promise.all([txt('./sw.js'), txt('../pv/sw.js'), txt('../ruta/sw.js')]), new Promise((_, no) => setTimeout(() => no(new Error('timp')), 8000))]);
+    const srv = { sofer: (/'(sofer-ee-s\d+)'/.exec(a) || [])[1], pv: (/'(pv-euro-ecologic-v\d+)'/.exec(b) || [])[1], ruta: (/'(ruta-ee-v\d+)'/.exec(c) || [])[1] };
+    if (!srv.sofer && !srv.pv) return null;
+    let vechi = (srv.sofer && srv.sofer !== 'sofer-ee-' + SOFER_VERSION) || (srv.pv && srv.pv !== 'pv-euro-ecologic-' + PV_VERSION);
+    if (!vechi && 'caches' in window) {   // ruta (cadrul ../ruta/) — după numele cache-ului ei
+      const k = await caches.keys();
+      vechi = Object.entries({ 'ruta-ee-': srv.ruta, 'pv-euro-ecologic-': srv.pv, 'sofer-ee-': srv.sofer })
+        .some(([pre, v]) => v && k.some((x) => x.startsWith(pre)) && !k.includes(v));
+    }
+    return vechi ? [srv.sofer, srv.pv, srv.ruta].filter(Boolean).join('|') : null;
+  } catch (e) { return null; }   // fără semnal: se lucrează cu ce e pe telefon
+}
+async function actualizeazaDacaENevoie() {
+  const tinta = await versiuneNoua(); if (!tinta) return false;
+  const f = citeste(KEY_FU) || {};
+  if (f.zi === aziIso() && f.tinta === tinta) return false;   // am încercat deja azi spre aceeași versiune — nu intrăm în buclă
+  scrie(KEY_FU, { zi: aziIso(), tinta });
+  showToast('⟳ Se instalează ultima versiune a aplicației…');
+  await new Promise((r) => setTimeout(r, 700));
+  await forceUpdateApp();
+  return true;
+}
+let barVerT = 0;
+async function baraVersiune() {
+  if (Date.now() - barVerT < 30 * 60000 || document.getElementById('ee-bara-ver')) return; barVerT = Date.now();
+  if (!(await versiuneNoua())) return;
+  const b = el('div', { id: 'ee-bara-ver', style: 'position:fixed;left:10px;right:10px;bottom:12px;z-index:9500;background:#0f3d6e;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:.9rem' }, [
+    el('div', { style: 'flex:1;line-height:1.35' }, ['⟳ Există o versiune nouă a aplicației. Actualizează când termini ce ai în lucru.']),
+    el('button', { class: 'btn', style: 'background:#fff;color:#0f3d6e;border:0;border-radius:8px;padding:8px 10px;font-weight:700;white-space:nowrap', onclick: () => forceUpdateApp() }, ['Actualizează']),
+    el('button', { style: 'background:none;border:0;color:#fff;font-size:1.2rem;padding:0 4px', 'aria-label': 'Închide', onclick: () => b.remove() }, ['✕']),
+  ]);
+  document.body.appendChild(b);
+}
+
 async function boot() {
   if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(() => {});
 
@@ -1402,7 +1444,9 @@ async function boot() {
   try { const p = await getCurrentProfile(); eraLogat = !!(p && p.active); } catch (e) {}
   await runLoginGate(); // login + semnatura + sincronizarea datelor (din /pv/)
   if (!eraLogat) { try { localStorage.removeItem(KEY_ZI); } catch (e) {} }
-  scrie(KEY_LOGAT, aziIso());
+  // s79: după cod (login nou) → ultima versiune, înainte de deschiderea zilei; la pornire în aceeași zi doar o dată pe zi
+  scrie(KEY_LOGAT, aziIso());   // înainte de actualizare — după reîncărcare nu mai cere codul încă o dată
+  if ((!eraLogat || (citeste(KEY_FU) || {}).zi !== aziIso()) && !citeste(KEY_ZI) && await actualizeazaDacaENevoie()) return;
   checkBirthdays();
 
   await incarcaLocal();
@@ -1434,6 +1478,7 @@ async function boot() {
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible') return;
     if (stare.zi?.zi !== aziIso()) { location.reload(); return; }
+    baraVersiune();   // s79: doar informare în timpul zilei
     trimiteInceput();
     await resincronizeaza();
     await incarcaLocal();
