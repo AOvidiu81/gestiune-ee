@@ -1363,7 +1363,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.15</span>
+  <span class="ver">v12.16</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -3597,6 +3597,18 @@ async function trIncarca(){
   if(n.length){ TRASEE_NUME.length = 0; TRASEE_NUME.push(...n); if(!TRASEE_NUME.includes("Traseu-EV")) TRASEE_NUME.push("Traseu-EV"); }
   const sel = $("mm-traseu"); if(sel){ const v = sel.value; sel.innerHTML = '<option value=""></option>' + TRASEE_NUME.map(t => `<option>${esc(t)}</option>`).join(""); sel.value = v; }
 }
+// v12.16 (cerut de Ovidiu, 18.12): la mouse over pe orice listă de trasee (Comandă nouă, puncte de rută, → Rute…) — ce mașină are traseul
+// (mașina obișnuită din Administrare → Trasee). Titlurile se pun abia când treci cu mouse-ul, deci merg și la listele făcute mai târziu.
+function trMasTxt(n){
+  const t = TRS.find(x => x.nume === n); if(!t) return "";
+  const m = t.masina_id ? (MAS || []).find(x => x.id === t.masina_id) : null;
+  return m ? `${n} = mașina ${m.nr}${m.marca ? " (" + m.marca + ")" : ""}` : `${n} = fără mașină fixă${t.nota ? " (" + t.nota + ")" : ""}`;
+}
+document.addEventListener("mouseover", e => {
+  const sel = e.target && e.target.closest ? e.target.closest("select") : null; if(!sel || !TRS.length) return;
+  let are = false; [...sel.options].forEach(o => { const t = trMasTxt(o.value || o.text); if(t){ o.title = t; are = true; } });
+  if(are) sel.title = trMasTxt(sel.value) || TRS.map(t => trMasTxt(t.nume)).join("\n");
+}, true);
 function trDeseneaza(){
   const optM = ales => '<option value="">— fără mașină fixă —</option>' + (MAS || []).map(m => `<option value="${m.id}"${+ales === m.id ? " selected" : ""}>${esc(m.nr)}${m.marca ? " · " + esc(m.marca) : ""}</option>`).join("");
   $("tr-tbl").innerHTML = `<tr><th>Traseu</th><th>Mașina obișnuită</th><th title="Apare mic sub butonul traseului în Șofer EE doar când traseul nu are mașină obișnuită (ex. Traseu-EV → evenimente)">Text sub buton (doar fără mașină)</th><th>Ordine</th><th>Activ</th></tr>` +
