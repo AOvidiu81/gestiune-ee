@@ -1116,7 +1116,7 @@ let dayStart = {}; // {brand, plate, kmStart, driver1, driver2, startTime}
 let lastRouteRows = [];
 
 // --- Șofer EE: aplicatia ruleaza in fila „Rută” (../sofer/), care trimite datele zilei ---
-const EE_RUTA_VERSION = 'v61'; // aceeasi cu VERSIUNE din sw.js; Șofer EE o arata langa rotita
+const EE_RUTA_VERSION = 'v62'; // aceeasi cu VERSIUNE din sw.js; Șofer EE o arata langa rotita
 const SOFER_MODE = new URLSearchParams(location.search).get('sofer') === '1';
 let multiZile = null;   // mai multe zile bifate (ruta complementara), altfel null
 let multiTrasee = null; // mai multe trasee bifate, altfel null
@@ -1126,9 +1126,14 @@ function eeAsiguraOptiune(sel, val, text){
     const o = document.createElement('option'); o.value = val; o.textContent = text || val; sel.appendChild(o);
   }
 }
+// v62 (cerut de Ovidiu, 18.12): RUTĂ LIBERĂ — toți clienții activi (orice traseu, orice zi), cei mai apropiați de telefon sus,
+// restul prin căutare. Vizita se pune pe codul punctului (apare la clientul ei, cu data reală). La final: doar ce s-a făcut.
+const RUTA_LIBERA = 'Rută liberă';
+const eLibera = () => !multiTrasee && masinaSel.value === RUTA_LIBERA;
 function setZiTraseu(z, m){
   const lz = String(z || 'TOATE').split('+').filter(Boolean);
-  const lm = String(m || 'TOATE').split('+').filter(Boolean);
+  let lm = String(m || 'TOATE').split('+').filter(Boolean);
+  if(lm.includes(RUTA_LIBERA)) lm = [RUTA_LIBERA];
   multiZile = lz.length > 1 ? lz : null;
   multiTrasee = lm.length > 1 ? lm : null;
   const vz = multiZile ? 'TOATE' : (lz[0] || 'TOATE');
@@ -1956,15 +1961,15 @@ function showFinishPage(){
     else if(v.obs === 'O') omis++;
     else normal++;
   });
-  const notVisited = total - visited - coleg;
+  const notVisited = total - visited - coleg, lib = eLibera();   // v62: la ruta liberă — doar ce s-a făcut
 
-  finishSummary.innerHTML = `${visited} din ${total}<span>clienți vizitați</span>`;
+  finishSummary.innerHTML = lib ? `${visited}<span>clienți vizitați · ${RUTA_LIBERA.toLowerCase()}</span>` : `${visited} din ${total}<span>clienți vizitați</span>`;
   finishBreakdown.innerHTML = `
     <div class="item"><b>${normal}</b>Normal</div>
     <div class="item"><b>${la}</b>Lipsă acces</div>
     <div class="item"><b>${omis}</b>Omis</div>
     ${coleg ? `<div class="item"><b>${coleg}</b>Făcuți de coleg</div>` : ''}
-    <div class="item"><b>${notVisited}</b>Nevizitați</div>
+    ${lib ? '' : `<div class="item"><b>${notVisited}</b>Nevizitați</div>`}
   `;
   pageApp.style.display = 'none';
   pageFinish.style.display = 'block';
@@ -2231,6 +2236,7 @@ function eeSemnLista(arr){ return JSON.stringify(arr.map(r => [r.clientKey, r.st
 function eeInFiltru(r){
   const ziua = ziuaSel.value, masina = masinaSel.value;
   if(currentStatus !== 'TOATE' && r.status !== currentStatus) return false;
+  if(eLibera()) return true;   // v62
   if(multiZile ? !multiZile.includes(r.ziua) : (ziua !== 'TOATE' && r.ziua !== ziua)) return false;
   if(multiTrasee ? !multiTrasee.includes(r.masina) : (masina !== 'TOATE' && r.masina !== masina)) return false;
   return true;
@@ -2458,7 +2464,7 @@ function renderDayStartSummary(){
 function renderRouteConfigSummary(){
   const traseu = multiTrasee ? multiTrasee.join(' + ') : ((masinaSel.value && masinaSel.value !== 'TOATE') ? masinaSel.value : 'Toate traseele');
   const ziScurt = z => ({Luni:'Lun.', Marti:'Mar.', Miercuri:'Mie.', Vineri:'Vin.', Sambata:'Sâm.', Duminica:'Dum.'}[z] || z);
-  const zileTxt = multiZile ? multiZile.map(ziScurt).join(' + ') : (ziuaSel.value !== 'TOATE' ? ziScurt(ziuaSel.value) : null);
+  const zileTxt = eLibera() ? null : multiZile ? multiZile.map(ziScurt).join(' + ') : (ziuaSel.value !== 'TOATE' ? ziScurt(ziuaSel.value) : null);
   const zona = dayStart.zona ? dayStart.zona : null;
   const label = [traseu, SOFER_MODE ? zileTxt : null, zona ? `Zona ${zona}` : null].filter(Boolean).join(' · ');
   routeConfigSummary.innerHTML = `<div>${escapeHtml(label)}</div><div class="edit-icon" id="editRouteConfig">✏️</div>`;
@@ -3050,6 +3056,7 @@ function updateGeoProximity(pos){
   } else {
     applyGeoHighlight();
   }
+  liberaPeDrum();   // v62
 }
 
 let geoStatusMsg = null; // motiv vizibil daca viteza nu se poate inregistra
@@ -3728,6 +3735,48 @@ function depotCardHtml(sub){
   return `<div class="depot-card"><div class="icon">🏭</div><div><div class="txt">${DEPOT.name}</div><div class="sub">${sub}</div></div></div>`;
 }
 
+// v62: lista rutei libere — făcute azi / în lucru sus, apoi cele mai apropiate (după GPS-ul telefonului; fără semnal → de la depozit),
+// fără căutare doar primele 25 (restul prin căutare); punctele fără pin GPS doar la căutare.
+var liberaPoz = null, liberaT = 0, LIBERA_MAX = 25;   // var: render() poate rula înainte de linia asta
+function renderLibera(q){
+  const toate = DATA.filter(r => currentStatus === 'TOATE' || r.status === currentStatus);
+  lastRouteRows = toate;
+  const potr = r => !q || (r.client+' '+r.localitate+' '+r.locatie+' '+r.jud+' '+seriiPunct(r)).toLowerCase().includes(q);
+  const p = lastKnownPosition || {lat: DEPOT.lat, lon: DEPOT.lon};
+  liberaPoz = lastKnownPosition ? {...lastKnownPosition} : null; liberaT = Date.now();
+  const areGps = r => r.lat != null && r.lon != null && +r.lat && +r.lon;
+  const dist = r => areGps(r) ? haversine(p.lat, p.lon, +r.lat, +r.lon) : Infinity;
+  const inLucru = toate.filter(r => isVisitInProgress(r));
+  const gata = toate.filter(r => isVisitDone(r) && !isVisitInProgress(r));
+  const rest = toate.filter(r => !isVisitDone(r) && !isVisitInProgress(r) && potr(r));
+  const cuGps = rest.filter(areGps).map(r => ({r, d: dist(r)})).sort((a, b) => a.d - b.d);
+  const faraGps = rest.filter(r => !areGps(r));
+  countBadge.textContent = toate.length + ' clienți · ' + RUTA_LIBERA.toLowerCase();
+  routeSummary.style.display = 'flex';
+  routeSummary.innerHTML = `<div><b>🧭 ${RUTA_LIBERA}</b> — sus sunt clienții cei mai apropiați de tine${lastKnownPosition ? '' : ' (aștept GPS-ul telefonului; până atunci, de la depozit)'}.
+    <div class="route-note">Nu-l vezi? Scrie numele clientului sau localitatea în căutare. La final, raportul cuprinde doar ce ați făcut azi.</div></div>`;
+  let html = '';
+  if(inLucru.length){ html += `<div class="group-title">⏱️ În lucru (${inLucru.length})</div>`; inLucru.forEach(r => { html += cardHtml(r); }); }
+  const arata = q ? cuGps : cuGps.slice(0, LIBERA_MAX);
+  if(arata.length) html += `<div class="group-title">📍 ${q ? 'Găsiți' : 'Cei mai apropiați'} (${q ? cuGps.length : arata.length + ' din ' + cuGps.length})</div>`;
+  arata.forEach((x, i) => { html += `<div class="leg-dist">📍 <span>${x.d < 1 ? Math.round(x.d * 1000) + ' m' : x.d.toFixed(1) + ' km'}</span></div>` + cardHtml(x.r, i + 1); });
+  if(!q && cuGps.length > arata.length) html += `<div class="empty" style="padding:10px">… încă ${cuGps.length - arata.length} clienți mai departe — caută-i după nume sau localitate.</div>`;
+  if(q && faraGps.length){ html += `<div class="group-title">🚚 Fără pin GPS (${faraGps.length})</div>`; faraGps.forEach(r => { html += cardHtml(r); }); }
+  else if(!q && faraGps.length) html += `<div class="empty" style="padding:6px 10px">${faraGps.length} clienți fără pin GPS — îi găsești cu căutarea.</div>`;
+  if(q && !arata.length && !faraGps.length) html += '<div class="empty">Niciun client găsit.</div>';
+  if(gata.length){ html += `<div class="group-title">✅ Făcuți azi (${gata.length})</div>`; gata.forEach(r => { html += cardHtml(r); }); }
+  html += currentSessionId ? `<div class="finish-route-btn" id="btnFinishRoute">🏁 Finalizează ruta</div>` : '';
+  listEl.innerHTML = html;
+  applyGeoHighlight();
+}
+// reordonare când mașina s-a mutat ~300 m (cel mult o dată la 20 s), fără să strice ce scrie șoferul
+function liberaPeDrum(){
+  if(!eLibera() || !lastKnownPosition) return;
+  const ae = document.activeElement; if(ae && ae !== searchInput && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+  if(Date.now() - liberaT < 20000) return;
+  if(liberaPoz && haversine(liberaPoz.lat, liberaPoz.lon, lastKnownPosition.lat, lastKnownPosition.lon) < 0.3) return;
+  render();
+}
 function finishBtnHtml(rows){
   const extra = currentSessionId ? `<div class="extra-add-btn" id="btnExtraAdd">➕ Adaug punct extra</div>` : '';
   if(!rows || rows.length === 0) return extra;
@@ -3768,6 +3817,7 @@ function render(){
   const ziua = ziuaSel.value;
   const masina = masinaSel.value;
   const q = searchInput.value.trim().toLowerCase();
+  if(eLibera()){ renderLibera(q); return; }   // v62
 
   let rows = DATA.filter(r=>{
     if(r.clientKey && EXTRA[r.clientKey] && !q) return true;   // v42: punct extra de azi

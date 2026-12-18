@@ -27,7 +27,7 @@ import { openHistoryScreen } from '../pv/js/screens-history.js';
 import { buildComenziActive } from '../pv/js/screens-comenzi.js';
 import { openSettingsScreen } from '../pv/js/screens-setup.js';
 
-export const SOFER_VERSION = 's76';
+export const SOFER_VERSION = 's77';
 
 const KEY_ZI = 'ee-sofer-zi'; // ziua deschisa: { zi, coleg, carId, km, trasee, zile, zona, ordine, ruta }
 const KEY_ULTIMA = 'ee-sofer-ultima'; // ultimele alegeri (masina, traseu, zona) — precompletare
@@ -147,6 +147,7 @@ async function resincronizeaza() {
 // ---------- listele pentru „Ziua de azi” (colegi, trasee, zone, saptamani) ----------
 // Traseul evenimentelor: se poate bifa langa orice traseu, in orice zi, pe orice masina
 const TRASEU_EV = 'Traseu-EV';
+const RUTA_LIBERA = 'Rută liberă';   // s77: aceeași valoare și în ../ruta/ (RUTA_LIBERA)
 function listeImplicite() {
   return { colegi: [], trasee: ['Traseu I', 'Traseu II', 'Traseu III', TRASEU_EV], traseeInfo: {}, zone: [], saptamani: [], ...(citeste(KEY_LISTE) || {}) };
 }
@@ -321,20 +322,30 @@ function construiesteZiua({ initial, liste, gata, inapoi, cereColeg, nota }) {
 
   // s69 (cerut de Ovidiu, 03.12): butoane cu colturi de 8px, alese = fundal verde (fara bifa), asezate egal pe latime;
   // sub traseu scrie mic masina obisnuita (Nomenclatoare → Trasee din GestiuneEE) — doar informativ
-  function bife(valori, alese, clsRand, laSchimbare) {
+  // s77: `singur` = valoarea care se alege SINGURĂ (Rută liberă): o bifezi → celelalte se debifează; bifezi alta → ea se debifează
+  function bife(valori, alese, clsRand, laSchimbare, singur) {
     const rand = el('div', { class: 'sofer-bife ' + (clsRand || '') });
-    const set = new Set(alese);
-    valori.forEach(({ v, t, sub }) => {
-      const b = el('button', { class: 'sofer-bifa', type: 'button' }, [el('span', { class: 'sofer-bifa-t' }, [t]), sub ? el('span', { class: 'sofer-bifa-sub' }, [sub]) : null]);
-      b.classList.toggle('on', set.has(v));
-      b.addEventListener('click', () => { if (set.has(v)) set.delete(v); else set.add(v); b.classList.toggle('on', set.has(v)); laSchimbare?.(); });
+    const set = new Set(alese), btn = {};
+    if (singur && set.has(singur) && set.size > 1) set.delete(singur);
+    const deseneaza = () => Object.entries(btn).forEach(([v, b]) => b.classList.toggle('on', set.has(v)));
+    valori.forEach(({ v, t, sub, cls }) => {
+      const b = el('button', { class: 'sofer-bifa' + (cls ? ' ' + cls : ''), type: 'button' }, [el('span', { class: 'sofer-bifa-t' }, [t]), sub ? el('span', { class: 'sofer-bifa-sub' }, [sub]) : null]);
+      btn[v] = b;
+      b.addEventListener('click', () => {
+        if (set.has(v)) set.delete(v);
+        else { if (singur && v === singur) set.clear(); else if (singur) set.delete(singur); set.add(v); }
+        deseneaza(); laSchimbare?.();
+      });
       rand.appendChild(b);
     });
+    deseneaza();
     return { nod: rand, valori: () => valori.map((x) => x.v).filter((v) => set.has(v)) };
   }
   const infoTr = liste.traseeInfo || {};
   const subTr = (t) => infoTr[t]?.masina || infoTr[t]?.nota || (t === TRASEU_EV ? 'evenimente' : '');
-  const trasee = bife(liste.trasee.map((t) => ({ v: t, t, sub: subTr(t) })), z.trasee, liste.trasee.length <= 4 ? 'sofer-bife-tr4' : 'sofer-bife-tr3', () => arataInfoMasina());
+  // s77 (cerut de Ovidiu, 18.12): „Rută liberă” — toți clienții activi, cei mai apropiați de mașină sus; oricare mașină, și două deodată
+  const trLista = liste.trasee.map((t) => ({ v: t, t, sub: subTr(t) })).concat([{ v: RUTA_LIBERA, t: '🧭 ' + RUTA_LIBERA, sub: 'toți clienții · cei mai apropiați sus · oricare mașină', cls: 'sofer-bifa-lib' }]);
+  const trasee = bife(trLista, z.trasee, liste.trasee.length <= 4 ? 'sofer-bife-tr4' : 'sofer-bife-tr3', () => arataInfoMasina(), RUTA_LIBERA);
   const zile = bife(ZILE, z.zile, 'sofer-bife-zile');
   // informare (nu blocheaza nimic): masina aleasa azi difera de masina obisnuita a traseului bifat
   const infoMasina = el('div', { class: 'sofer-info-masina' }, ['']);
@@ -386,7 +397,7 @@ function construiesteZiua({ initial, liste, gata, inapoi, cereColeg, nota }) {
     echipa,
     masina.nod,
     km.nod,
-    camp('Traseu', el('div', {}, [trasee.nod, infoMasina]), 'Poți bifa mai multe. Nimic bifat = toate traseele.'),
+    camp('Traseu', el('div', {}, [trasee.nod, infoMasina]), 'Poți bifa mai multe. Nimic bifat = toate traseele. Rută liberă = toți clienții, cei mai apropiați sus.'),
     camp('Ziua', zile.nod, 'Poți bifa mai multe zile (rută complementară).'),
     camp('Zona', el('div', {}, [zona, zone])),
     camp('Ordinea rutei', ordine),
