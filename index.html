@@ -288,7 +288,8 @@ function numeFisScurt(n, max){
   .cdx-n{width:24px;height:24px;border-radius:50%;background:#E87722;color:#fff;font-size:10.5px;letter-spacing:0;display:flex;align-items:center;justify-content:center;flex:0 0 24px}
   .cdx-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}.cdx-f{display:flex;flex-direction:column;gap:4px;min-width:0}.cdx-f.lat{grid-column:1/-1}
   #mod-cd .cdx-f label{margin:0;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);white-space:normal}
-  #mod-cd .cdx-f input,#mod-cd .cdx-f textarea{width:100%;font-family:inherit;font-size:14px;padding:7px 10px;border-radius:8px}.cdx-f textarea{white-space:pre-wrap;resize:vertical}
+  #mod-cd .cdx-f input,#mod-cd .cdx-f textarea{width:100%;font-family:inherit;font-size:14px;padding:7px 10px;border-radius:8px}
+  #mod-cd .cdx-per{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#mod-cd .cdx-per span{font-size:12px;font-weight:700;color:var(--mut)}#mod-cd .cdx-per input[type=date]{width:auto;flex:0 0 auto}#mod-cd .cdx-per input.cdx-pl{width:150px;flex:0 0 auto;margin-left:auto}.cdx-f textarea{white-space:pre-wrap;resize:vertical}
   .cdx-fix{padding:7px 0;font-weight:600;white-space:normal}
   @media(max-width:700px){.cdx-g{grid-template-columns:1fr}.cdx .cdx-hd{flex-direction:column}.cdx-tt{text-align:left}}
   .ct-wrap{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:14px;align-items:start}
@@ -1363,7 +1364,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.20</span>
+  <span class="ver">v12.21</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -10600,7 +10601,7 @@ function cdCampuri(cat, felul){
     L.push(["sediu","Adresa sediului"],["iban", cat === "INSTITUTIE" ? "Cont IBAN (Trezorerie)" : "Cont IBAN"],["banca", cat === "INSTITUTIE" ? "Trezoreria" : "Banca"],
       ["reprezentant","Semnează — nume"],["functie","Semnează — funcția"],["semnatari","Alți semnatari (nume — funcția)"],["telefon","Telefon"],["email","E-mail"],["email_efactura","E-mail facturi"]);
   }
-  L.push(["notif_adresa","Adresa pentru notificări"],["notif_atentie","În atenția"],["livrare_adresa","Adresa de livrare"],["liv_reper","Reper locație"],["livrare_gps","GPS livrare"],["contact_nume","Persoana de contact la locație"],["contact_tel","Telefonul ei"],["contacte_extra","Alte persoane de contact"],["produse","Produse (bucăți, tip)"]);   // v8.20
+  L.push(["notif_adresa","Adresa pentru notificări"],["notif_atentie","În atenția"],["livrare_adresa","Adresa de livrare"],["liv_reper","Reper locație"],["livrare_gps","GPS livrare"],["contact_nume","Persoana de contact la locație"],["contact_tel","Telefon"],["contacte_extra","Alte persoane de contact"],["produse","Produse (bucăți, tip)"]);   // v8.20
   if(cat === "INSTITUTIE") L.push(["sicap","Achiziție SICAP (nr.)"]);   // v8.82
   L.push(["conditii","Condiții / plata (din ofertă)"]);
   if(felul === "eveniment") L.push(["eveniment","Evenimentul (zile, ore, servisări)"]); else L.push(["perioada_de","Perioada — de la"],["perioada_pana","Perioada — până la"],["perioada_text","Perioada (text)"]);
@@ -10619,14 +10620,19 @@ function cdVezi(id){
   const TIT = { "Date de identificare": "Date de identificare", "Reprezentare si semnatari": "Reprezentare și semnatari", "Contact si notificari": "Contact și notificări",
     "Livrare si persoane de contact": "Livrare și persoane de contact", "Comanda": "Comanda", "Observatii": "Observații" };
   const puse = new Set(), dt = k => /^(ci_expira|perioada_de|perioada_pana)$/.test(k);
-  const fld = (k, l) => { puse.add(k); const v = cdVal(k, R[k]), lat = CD_LAT.test(k), fix = k === "semnatari" || k === "contacte_extra", lung = v.length > 60 || /adresa|sediu|domiciliu|produse|eveniment|observatii|inregistrare|conditii/.test(k);
+  const fld = (k, l) => { if(k === "perioada"){ ["perioada_de","perioada_pana","perioada_text"].forEach(q => puse.add(q));
+      const pa = perLuni(R.perioada_de, R.perioada_pana), tx = String(R.perioada_text || "").trim(), au = !tx || tx === pa;
+      return `<div class="cdx-f lat"><label>Perioada de închiriere</label><div class="cdx-per"><span>De la:</span><input type="date" data-k="perioada_de" value="${esc(R.perioada_de || "")}" oninput="perAuto(this)">`
+        + `<span>Până la:</span><input type="date" data-k="perioada_pana" value="${esc(R.perioada_pana || "")}" oninput="perAuto(this)">`
+        + `<input class="cdx-pl" data-k="perioada_text" data-auto="${au ? 1 : 0}" value="${esc(au ? pa : tx)}" placeholder="ex. 6 LUNI" oninput="this.dataset.auto=this.value.trim()?0:1" title="Se calculează din date; dacă scrii tu lunile, rămân cele scrise de tine"></div></div>`; }
+    puse.add(k); const v = cdVal(k, R[k]), lat = CD_LAT.test(k), fix = k === "semnatari" || k === "contacte_extra", lung = v.length > 60 || /adresa|sediu|domiciliu|produse|eveniment|observatii|inregistrare|conditii/.test(k);
     return `<div class="cdx-f${lat ? " lat" : ""}"><label>${esc(l)}</label>` + (fix ? `<div class="cdx-fix">${esc(v) || '<span class="muted">—</span>'}${v ? ' <span class="muted" style="font-size:11px">(se corectează în fișa clientului)</span>' : ""}</div>`
       : lung ? `<textarea data-k="${k}" rows="${Math.min(5, Math.max(2, Math.ceil(v.length / 70)))}">${esc(v)}</textarea>`
       : `<input data-k="${k}" ${dt(k) ? 'type="date"' : ""} value="${esc(dt(k) ? (R[k] || "") : v)}">`) + `</div>`; };
-  const ET = {}; L.forEach(([k, l]) => ET[k] = l);
+  const ET = {}; L.forEach(([k, l]) => ET[k] = l); if(ET.perioada_de) ET.perioada = "Perioada de închiriere";
   let nrS = 0; const sect = (t, chei) => { const C = chei.filter(k => ET[k]); if(!C.length) return "";
     return `<section class="cdx-s"><div class="cdx-sh"><span class="cdx-n">${String(++nrS).padStart(2, "0")}</span>${esc(t)}</div><div class="cdx-g">${C.map(k => fld(k, ET[k])).join("")}</div></section>`; };
-  let corp = CD_SECT.map(([t, chei]) => sect(TIT[t] || t, chei)).join("");
+  let corp = CD_SECT.map(([t, chei]) => sect(TIT[t] || t, perChei(chei))).join("");
   const rest = L.filter(([k]) => !puse.has(k)).map(([k]) => k); if(rest.length) corp += sect("Alte date", rest);
   const cuSt = fol ? `<span class="cdx-st ok">✔ client creat${cl ? ": " + esc(cl.nume) : ""}</span>` : `<span class="cdx-st">✔ completată ${fmtD((x.completat_la || "").slice(0, 10))}</span>`;
   w.innerHTML = `<div class="box cdx" style="max-width:920px"><h3 class="lux-cap cap-mut">Fișa client — ${esc(cdNume(x))}</h3>
@@ -10712,6 +10718,24 @@ async function cdPdfDate(id){
 }
 // v11.51 (cerut de Ovidiu, 09.12): PDF-ul „Fișă client — date pentru contract”, desenat direct (jsPDF, fonturile Roboto și logo-ul din ofertă),
 // cu antet Euro Ecologic, secțiuni numerotate în chenare, două coloane, subsol cu datele firmei; fără diacritice (ca toate documentele)
+// v12.20 (cerut de Ovidiu, 19.12): perioada pe un singur rând — De la / Până la + lunile (calculate din date, rotunjite:
+// rest până la 15 zile → în jos, peste 15 zile → în sus; sub o lună → zile). Dacă scrie el lunile, rămân cele scrise de el.
+function perLuni(de, pana){
+  if(!de || !pana) return "";
+  const a = new Date(de + "T12:00:00"), b = new Date(pana + "T12:00:00"); if(isNaN(a) || isNaN(b) || b < a) return "";
+  b.setDate(b.getDate() + 1);   // „până la” inclusiv
+  const zile = Math.round((b - a) / 864e5);
+  let n = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+  const ad = k => { const d = new Date(a); d.setDate(1); d.setMonth(d.getMonth() + k); d.setDate(Math.min(a.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d; };
+  if(ad(n) > b) n--;
+  const rest = Math.round((b - ad(n)) / 864e5); if(rest > 15) n++;
+  if(n < 1) return zile + (zile === 1 ? " ZI" : " ZILE");
+  return n + (n === 1 ? " LUNA" : " LUNI");
+}
+const perChei = chei => { const i = chei.findIndex(k => /^perioada_(de|pana|text)$/.test(k)); if(i < 0) return chei;
+  const c = chei.filter(k => !/^perioada_(de|pana|text)$/.test(k)); c.splice(i, 0, "perioada"); return c; };
+function perAuto(el){ const b = el.closest(".cdx-per"), t = b && b.querySelector('[data-k="perioada_text"]'); if(!t || t.dataset.auto !== "1") return;
+  t.value = perLuni(b.querySelector('[data-k="perioada_de"]').value, b.querySelector('[data-k="perioada_pana"]').value); }
 const CD_SECT = [
   ["Date de identificare", ["nume","cnp","ci_serie","ci_numar","ci_emis_de","ci_expira","domiciliu","denumire","cui","nr_reg","inregistrare","sediu","iban","banca"]],
   ["Reprezentare si semnatari", ["reprezentant","functie","semnatari"]],
@@ -10719,7 +10743,7 @@ const CD_SECT = [
   ["Livrare si persoane de contact", ["livrare_adresa","liv_reper","livrare_gps","contact_nume","contact_tel","contacte_extra"]],
   ["Comanda", ["produse","sicap","eveniment","perioada_de","perioada_pana","perioada_text","conditii"]],
   ["Observatii", ["observatii"]]];
-const CD_LAT = /^(sediu|domiciliu|denumire|inregistrare|semnatari|livrare_adresa|contacte_extra|produse|eveniment|conditii|observatii)$/;
+const CD_LAT = /^(perioada|sediu|domiciliu|denumire|inregistrare|semnatari|livrare_adresa|contacte_extra|produse|eveniment|conditii|observatii)$/;
 // câmpurile opționale goale nu mai apar (fișa rămâne pe o pagină); cele de bază apar cu „—” dacă lipsesc
 const CD_OPT = /^(email_efactura|notif_adresa|notif_atentie|liv_reper|livrare_gps|contacte_extra|semnatari|sicap|conditii|perioada_text|observatii|inregistrare|ci_emis_de)$/;
 function cdPdfDoc(jsPDF, x, F, ci){
@@ -10788,7 +10812,9 @@ function cdPdfDoc(jsPDF, x, F, ci){
   // un câmp = etichetă mică (litere rare) + valoarea; „—” când e gol
   const PAD = 5, GAP = 7; let FV = 9.4, LHV = FV * 0.3528 * 1.28;   // v11.62: FV se alege mai jos (cât de mare încape pe o pagină)
   // v12.20 (cerut de Ovidiu, 19.12): „Semneaza” pe un singur rând, ca la alti semnatari — „Nume — Functia”
-  const camp = (k, w) => { const v = T(k === "semneaza" ? [R.reprezentant, R.functie].map(q => String(q || "").trim()).filter(Boolean).join(" — ") : cdVal(k, R[k])).trim();
+  const perV = () => { const tx = String(R.perioada_text || "").trim() || perLuni(R.perioada_de, R.perioada_pana);
+    return "De la: " + (R.perioada_de ? fmtD(R.perioada_de) : "—") + "      Pana la: " + (R.perioada_pana ? fmtD(R.perioada_pana) : "—") + (tx ? "      " + tx.toUpperCase() : ""); };
+  const camp = (k, w) => { const v = T(k === "perioada" ? perV() : k === "semneaza" ? [R.reprezentant, R.functie].map(q => String(q || "").trim()).filter(Boolean).join(" — ") : cdVal(k, R[k])).trim();
     f("R5", FV); const Lv = v ? d.splitTextToSize(v, w - 1) : ["—"];
     return { k, et: U(et[k] || k), v, Lv, h: 3.9 + Lv.length * LHV + 1.6 }; };
   const deseneazaCamp = (c, x0, y0) => { f("R7", 6.2, MUT); sp(c.et, x0, y0 + 2.5, 0.55);
@@ -10812,7 +10838,8 @@ function cdPdfDoc(jsPDF, x, F, ci){
   };
   antet(false);
   const S = CD_SECT.map(([t, chei]) => [t, chei.filter(k => et[k] && (!CD_OPT.test(k) || String(cdVal(k, R[k]) || "").trim()))]).filter(q => q[1].length);
-  et.semneaza = "Semneaza (nume — functia)";
+  et.semneaza = "Semneaza (nume — functia)"; et.perioada = "Perioada de inchiriere";
+  S.forEach(q => { q[1] = perChei(q[1]); });
   S.forEach(q => { const i = q[1].indexOf("reprezentant"); if(i >= 0) q[1] = q[1].filter(k => k !== "reprezentant" && k !== "functie"), q[1].splice(i, 0, "semneaza");
     else { const j = q[1].indexOf("functie"); if(j >= 0) q[1].splice(j, 1, "semneaza"); } });
   // v11.62 (cerut de Ovidiu, 10.12): valorile completate de client cât mai mari (12 → 9,4), cât timp fișa rămâne pe O pagină
