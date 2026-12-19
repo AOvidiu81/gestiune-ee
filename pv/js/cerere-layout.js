@@ -80,6 +80,8 @@ const CSS = `
 export function cererePageHtml({ title, bodyHtml, nume, semnaturaUrl, dataEmitere, depot = {}, isPreview = false }) {
   const dep = up(depot.nume || 'HUNEDOARA');
   const rep = up(depot.reprezentant || 'ANITOIU OVIDIU');
+  // v110 (cerut de Ovidiu, 19.12): in subsol numele de familie doar cu initiala (A. OVIDIU), ca pe PV; la AVIZAT ramane intreg
+  const repScurt = ((p) => p.length > 1 ? p[0].charAt(0) + '. ' + p.slice(1).join(' ') : rep)(rep.split(/\s+/).filter(Boolean));
   const adresa = String(depot.adresa || '').trim();
   const email = String(depot.email || '').trim() || `${dep.toLowerCase().replace(/[^a-z0-9]+/g, '')}@eurowc.ro`;
   const tel = String(depot.telefon || '').trim() || '0735 214 762';
@@ -109,7 +111,7 @@ export function cererePageHtml({ title, bodyHtml, nume, semnaturaUrl, dataEmiter
   <div class="c-foot"><div class="c-fr"></div><div class="c-frow"><img src="assets/logo/euro_ecologic_logo.png" alt=""/><div class="c-fsep"></div><div class="c-ft">
     <div><b>SC EURO ECOLOGIC SRL</b> | Sediu social: ${esc(SEDIU)}.</div>
     <div>0742 029 410 | Nr. Reg. Com.: J 2007000205190 | CUI: RO 21311085 | Website: www.eurowc.ro</div>
-    <div>Punct de lucru <b>${esc(dep)}</b>: ${esc(email)} / <b>${esc(tel)}</b> &#160;|&#160; <b>${esc(rep)}</b></div></div>
+    <div>Punct de lucru <b>${esc(dep)}</b>: ${esc(email)} / <b>${esc(tel)}</b> &#160;|&#160; <b>${esc(repScurt)}</b></div></div>
     <div class="c-fsep"></div><div class="c-fp">Pagina 1 din 1</div></div></div>
 </section>`;
 }
