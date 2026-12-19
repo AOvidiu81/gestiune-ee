@@ -199,7 +199,7 @@ export function runningFooter(model, depotEmail, depotPhone, pageIndex, pageTota
           <div><strong>${esc(COMPANY_INFO.name)}</strong> | Sediu social: ${esc(COMPANY_INFO.address)}.</div>
           <div>${esc(COMPANY_INFO.phone)} | Nr. Reg. Com.: ${esc(COMPANY_INFO.regCom)} | CUI: ${esc(COMPANY_INFO.cui)} | Website: ${esc(COMPANY_INFO.website)}</div>
           <div>Punct de lucru <strong>${esc((model.depotName || '').toUpperCase())}</strong>: ${esc(depotEmail)} / <strong>${esc(depotPhone)}</strong>
-            &nbsp;|&nbsp; <strong>${esc((model.depotRepresentativeName || 'RESPONSABIL DEPOZIT').toUpperCase())}</strong></div>
+            &nbsp;|&nbsp; <strong>${esc(model.depotRepresentativeName ? shortDriverName(model.depotRepresentativeName) : 'RESPONSABIL DEPOZIT')}</strong></div>
         </div>
         ${pageLabel}
       </div>
@@ -412,7 +412,7 @@ function pageTwoAviz({ model, depotEmail, depotPhone, beneficiarySignatureUrl, d
       <div class="doc-exp-cap"><div class="doc-box-title">Date privind expeditia</div><div class="doc-exp-et">Semnatura sofer</div></div>
       <div class="doc-divider"></div>
       <div class="doc-exp-grid">
-        <div><span class="doc-exp-et">Delegat</span><b>${esc(model.userName || '-')}</b></div>
+        <div><span class="doc-exp-et">Delegat</span><b>${esc(shortDriverName(model.userName))}</b></div>
         <div><span class="doc-exp-et">BI / CI</span><b>${esc(model.userCi || '-')}</b></div>
         <div><span class="doc-exp-et">Nr. Auto</span><b>${esc(model.carNumar || '-')}</b></div>
         <div><span class="doc-exp-et">Data</span><b>${esc(dt.short)}</b></div>
