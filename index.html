@@ -1364,7 +1364,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.21</span>
+  <span class="ver">v12.22</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -10791,10 +10791,11 @@ function cdPdfDoc(jsPDF, x, F, ci){
     f("R8", 16, NAV); let csz = 16; while(d.getTextWidth(nume) > bx - M - 6 && csz > 10.5){ csz -= 0.5; d.setFontSize(csz); }
     const NL = d.splitTextToSize(nume, bx - M - 6).slice(0, 2); d.text(NL, M, 52.5, { lineHeightFactor: 1.12 });
     let yc = 52.5 + (NL.length - 1) * csz * 0.3528 * 1.12 + 5.6;
-    const pill = T(CAT_ET[x.categorie] || x.categorie || "").toUpperCase() + (x.felul === "eveniment" ? "  ·  EVENIMENT" : "");
-    f("R7", 6.8); const pw = d.getTextWidth(pill) + 0.5 * pill.length + 6; d.setFillColor(253, 236, 220); d.roundedRect(M, yc - 3.6, pw, 5.2, 2.6, 2.6, "F");
-    f("R7", 6.8, [190, 88, 12]); sp(pill, M + 3, yc + 0.1, 0.5);
-    f("R4", 8.2, MUT); d.text("Completata online de client" + (compl ? " la " + compl : "") + "  ·  verificata la " + azi, M + pw + 4, yc + 0.1);
+    // v12.22 (cerut de Ovidiu, 19.12): fără eticheta categoriei (SOCIETATE…) — rămâne doar „EVENIMENT”, când e cazul
+    const pill = x.felul === "eveniment" ? "EVENIMENT" : "";
+    let pw = 0; if(pill){ f("R7", 6.8); pw = d.getTextWidth(pill) + 0.5 * pill.length + 6; d.setFillColor(253, 236, 220); d.roundedRect(M, yc - 3.6, pw, 5.2, 2.6, 2.6, "F");
+      f("R7", 6.8, [190, 88, 12]); sp(pill, M + 3, yc + 0.1, 0.5); pw += 4; }
+    f("R4", 8.2, MUT); d.text("Completata online de client" + (compl ? " la " + compl : "") + "  ·  verificata la " + azi, M + pw, yc + 0.1);
     const bh = 22; d.setFillColor(...SOFT); d.setDrawColor(...LIN); d.setLineWidth(0.3); d.roundedRect(bx, 41, 62, bh, 2.2, 2.2, "FD");
     d.setFillColor(...ACC); d.rect(bx, 44, 1, bh - 6, "F");
     f("R7", 6.6, MUT); sp("PRIMITA DE", bx + 5, 46.5, 0.8);
