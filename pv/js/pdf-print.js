@@ -40,12 +40,15 @@ function stampLayer(stamp, sig, where) {
   if (!stamp && !sig) return '';
   return `<div class="doc-stamp-layer doc-stamp-layer-${where}">${stamp ? '<img class="doc-stamp-layer-img" src="assets/docs/stampila_30mm.png" alt="" />' : ''}${sig ? `<img class="doc-stamp-layer-sig" src="${sig}" alt="" />` : ''}</div>`;
 }
+// v108 (cerut de Ovidiu, 19.12): siglele de certificare una cate una (nu o singura poza), ca distantele dintre ele si logo sa fie egale
+const SIGLE_PV = [['iso_9001_ring.png', 'iso_9001_cod.png'], ['iso_14001_ring.png', 'iso_14001_cod.png'], ['ohsas_18001_ring.png', 'ohsas_18001_cod.png'], ['sa_8000_ring.png', 'sa_8000_cod.png']];
 function headerHtml(model) {
   const C = categoriiPv(model || {});
   return `
     <div class="doc-header doc-header-v2">
       <div class="doc-header-top">
-        <img class="doc-header-cert" src="assets/docs/header_certificari.png" alt="" />
+        ${SIGLE_PV.map(([r, c]) => `<div class="doc-sigla"><img class="doc-sigla-rg" src="assets/docs/sigle/${r}" alt="" /><img class="doc-sigla-cd" src="assets/docs/sigle/${c}" alt="" /></div>`).join('')}
+        <div class="doc-sigla"><img class="doc-sigla-cp" src="assets/docs/sigle/certp.png" alt="" /></div>
         <div class="doc-header-logo"><img src="assets/docs/logo_ee.png" alt="Euro Ecologic" /><div class="doc-header-acoperire">ACOPERIRE NATIONALA</div></div>
       </div>
       <div class="doc-header-rule"></div>
@@ -404,43 +407,27 @@ function pageTwoAviz({ model, depotEmail, depotPhone, beneficiarySignatureUrl, d
 
     <div class="doc-box doc-location-bar">Locatia ceruta de <strong>${esc(processTypeUpper)}</strong> : <strong>${esc(model.field1 ? model.field1.toUpperCase() : '-')}</strong></div>
 
+    <!-- v108 (cerut de Ovidiu, 19.12): datele expeditiei intr-un chenar sub locatie; jos, PRESTATOR | BENEFICIAR ca la pagina 1 a PV-ului -->
+    <div class="doc-box doc-exp">
+      <div class="doc-exp-cap"><div class="doc-box-title">Date privind expeditia</div><div class="doc-exp-et">Semnatura sofer</div></div>
+      <div class="doc-divider"></div>
+      <div class="doc-exp-grid">
+        <div><span class="doc-exp-et">Delegat</span><b>${esc(model.userName || '-')}</b></div>
+        <div><span class="doc-exp-et">BI / CI</span><b>${esc(model.userCi || '-')}</b></div>
+        <div><span class="doc-exp-et">Nr. Auto</span><b>${esc(model.carNumar || '-')}</b></div>
+        <div><span class="doc-exp-et">Data</span><b>${esc(dt.short)}</b></div>
+        <div class="doc-exp-sig">${driverSignatureUrl ? `<img src="${driverSignatureUrl}" alt="" />` : '<span class="doc-sign-line"></span>'}</div>
+      </div>
+    </div>
+
     <div class="doc-aviz-spacer"></div>
 
-    <table class="doc-table doc-signature-table">
-      <thead>
-        <tr>
-          <th>Semnatura si stampila Prestator</th>
-          <th>Date Privind Expeditia</th>
-          <th>Semnatura si stampila Beneficiar</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>${esc(COMPANY_INFO.name)}</strong></td>
-          <td></td>
-          <td><strong>${esc(clientName)}</strong></td>
-        </tr>
-        <tr class="doc-signature-row">
-          <td class="center">
-            <div class="doc-stamp-slot">
-              ${stampAvailable ? stampLayer(true, driverSignatureUrl, 'p2') : '<div class="doc-stamp-missing">STAMPILA<br/>LIPSA</div>'}
-            </div>
-          </td>
-          <td>
-            <div class="doc-expeditie-grid">
-              <div>Delegat:</div><div>${esc(model.userName || '-')}</div>
-              <div>BI / CI</div><div>${esc(model.userCi || '-')}</div>
-              <div>Nr. Auto</div><div>${esc(model.carNumar || '-')}</div>
-              <div>Data:</div><div>${esc(dt.short)}</div>
-            </div>
-            <div class="doc-driver-sign-row">
-              <span>Semnatura SOFER</span>
-              ${driverSignatureUrl ? `<img src="${driverSignatureUrl}" alt="" />` : '<span class="doc-sign-line"></span>'}
-            </div>
-          </td>
-          <td></td>
-        </tr>
-      </tbody>
+    <table class="doc-table doc-parties-table">
+      <tr><td>PRESTATOR</td><td class="right">BENEFICIAR</td></tr>
+      <tr>
+        <td class="doc-stamp-anchor"><strong>${esc(COMPANY_INFO.name)}</strong>${stampAvailable ? stampLayer(true, driverSignatureUrl, 'p1') : '<span class="doc-stamp-missing doc-stamp-missing-mic">STAMPILA LIPSA</span>'}</td>
+        <td class="right"><strong>${esc(clientName)}</strong></td>
+      </tr>
     </table>
 
     ${runningFooter(model, depotEmail, depotPhone, pageIndex, pageTotal)}
