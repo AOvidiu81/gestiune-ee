@@ -1363,7 +1363,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.19</span>
+  <span class="ver">v12.20</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -10787,7 +10787,8 @@ function cdPdfDoc(jsPDF, x, F, ci){
   const pagNoua = () => { d.addPage(); antet(true); };
   // un câmp = etichetă mică (litere rare) + valoarea; „—” când e gol
   const PAD = 5, GAP = 7; let FV = 9.4, LHV = FV * 0.3528 * 1.28;   // v11.62: FV se alege mai jos (cât de mare încape pe o pagină)
-  const camp = (k, w) => { const v = T(cdVal(k, R[k])).trim();
+  // v12.20 (cerut de Ovidiu, 19.12): „Semneaza” pe un singur rând, ca la alti semnatari — „Nume — Functia”
+  const camp = (k, w) => { const v = T(k === "semneaza" ? [R.reprezentant, R.functie].map(q => String(q || "").trim()).filter(Boolean).join(" — ") : cdVal(k, R[k])).trim();
     f("R5", FV); const Lv = v ? d.splitTextToSize(v, w - 1) : ["—"];
     return { k, et: U(et[k] || k), v, Lv, h: 3.9 + Lv.length * LHV + 1.6 }; };
   const deseneazaCamp = (c, x0, y0) => { f("R7", 6.2, MUT); sp(c.et, x0, y0 + 2.5, 0.55);
@@ -10811,6 +10812,9 @@ function cdPdfDoc(jsPDF, x, F, ci){
   };
   antet(false);
   const S = CD_SECT.map(([t, chei]) => [t, chei.filter(k => et[k] && (!CD_OPT.test(k) || String(cdVal(k, R[k]) || "").trim()))]).filter(q => q[1].length);
+  et.semneaza = "Semneaza (nume — functia)";
+  S.forEach(q => { const i = q[1].indexOf("reprezentant"); if(i >= 0) q[1] = q[1].filter(k => k !== "reprezentant" && k !== "functie"), q[1].splice(i, 0, "semneaza");
+    else { const j = q[1].indexOf("functie"); if(j >= 0) q[1].splice(j, 1, "semneaza"); } });
   // v11.62 (cerut de Ovidiu, 10.12): valorile completate de client cât mai mari (12 → 9,4), cât timp fișa rămâne pe O pagină
   const inalt = () => { let yy = y;
     for(let i = 0; i < S.length; i++){ const [t, chei] = S[i];
