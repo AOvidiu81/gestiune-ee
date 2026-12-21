@@ -1364,7 +1364,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.26</span>
+  <span class="ver">v12.27</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -9275,6 +9275,13 @@ function incDesen(faraLista){
       const col = document.createElement("div");
       col.innerHTML = `<div class="sm" style="margin-bottom:3px">${pi === 1 ? `<button class="btn sec" style="padding:1px 7px;font-size:11.5px;margin-right:5px" onclick="incRemorca(${vi},false)" title="scoate remorca de la mașina asta">✕ Scoate remorca</button>` : ""}${esc(pn)} ${incF(pL)} × ${incF(pW)} m · <span class="${over ? "rau-t" : ""}">ocupat ${incF(r.len)} m${over ? " — nu încape" : " · liber " + incF(pL - r.len) + " m"}</span> · <span class="${greu ? "rau-t" : ""}">${Math.round(r.kg).toLocaleString("ro-RO")} / ${cap.toLocaleString("ro-RO")} kg</span>${r.lat ? ' · <span class="rau-t">prea lat</span>' : ""}${sus ? ' · <span class="rau-t">prea înalt</span>' : ""}</div>`;
       const pf = document.createElement("div"); pf.className = "pf" + (bad ? " rau" : ""); pf.style.cssText += `width:${Math.max(pL, r.len) * S}px;height:${pW * S}px;--s:${S}px`;
+      if(pi === 1){   // v12.26 (cerut de Ovidiu, 21.12): protapul remorcii văzut de sus — „<” la camioane, o bară simplă la remorca mică (3,5 t)
+        const mic = T0.cls === "MASINA 3,5 T" || pW < 2.3, lp = (mic ? 0.9 : 1.4) * S, Hh = pW * S, m = Hh / 2, c0 = "#7f8c8d";
+        pf.style.marginLeft = (lp - 6) + "px";
+        pf.insertAdjacentHTML("beforeend", `<svg style="position:absolute;left:${-lp}px;top:0;overflow:visible;pointer-events:none" width="${lp}" height="${Hh}" viewBox="0 0 ${lp} ${Hh}">`
+          + (mic ? `<line x1="${lp}" y1="${m}" x2="5" y2="${m}" stroke="${c0}" stroke-width="4" stroke-linecap="round"/>`
+                 : `<polyline points="${lp},${Hh * 0.2} 5,${m} ${lp},${Hh * 0.8}" fill="none" stroke="${c0}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`)
+          + `<circle cx="5" cy="${m}" r="4.5" fill="var(--card)" stroke="${c0}" stroke-width="2.5"/><title>${mic ? "bară de cuplare la cârlig" : "protap"}</title></svg>`); }
       if(r.len > pL) pf.insertAdjacentHTML("beforeend", `<div style="position:absolute;left:${pL * S}px;top:-3px;bottom:-3px;border-left:2px solid #C0392B"></div>`);
       pf.ondragover = ev => { if(INC.drag){ ev.preventDefault(); pf.classList.add("peste"); } }; pf.ondragleave = () => pf.classList.remove("peste");
       pf.ondrop = ev => { ev.preventDefault(); pf.classList.remove("peste"); const t = ev.target.closest(".it"), bb = pf.getBoundingClientRect();
@@ -9292,6 +9299,7 @@ function incDesen(faraLista){
         bx.innerHTML = selU ? `<span class="sm">＋ ${esc(faraDiac(selU.nume).split(/\s+/).slice(0, 2).join(" "))} · mai sunt ${rest}:</span>` : `<span class="sm">alege un produs din listă</span>`;
         if(selU) [["față", "în față (lângă cabină)"], ["spate", "în spate"]].forEach(([k, et]) => { const b = document.createElement("button"); b.className = "btn sec"; b.style.cssText = "padding:3px 9px;font-size:12px" + (rest ? "" : ";opacity:.45");
           b.textContent = "Pune " + et; b.onclick = () => incPune(vi, pi, k === "față"); bx.appendChild(b); }); }
+      col.style.width = Math.max(160, Math.max(pL, r.len) * S + (pi === 1 ? parseFloat(pf.style.marginLeft) || 0 : 0)) + "px";   // v12.27: remorca stă lângă mașină (butoanele se așază pe rânduri)
       col.appendChild(bx); row.appendChild(col); });
     if(T0.p.length > 1 && !v.rem){ const q = T0.p[1]; row.insertAdjacentHTML("beforeend", `<div style="align-self:center;margin-top:18px"><button class="btn sec" style="padding:8px 12px;font-size:13px;border-style:dashed" onclick="incRemorca(${vi},true)" title="adaugă remorca la mașina asta">＋ Remorcă<br><span class="sm">${incF(q[1])} × ${incF(q[2])} m · ${q[3].toLocaleString("ro-RO")} kg</span></button></div>`); }
     c.appendChild(row); const lt = incLateral(v, T, PL, S); if(lt.sus) susT = true;
