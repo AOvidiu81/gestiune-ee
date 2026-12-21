@@ -1364,7 +1364,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.25</span>
+  <span class="ver">v12.26</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -9111,16 +9111,20 @@ function ofCost(){
 let OFINC = null;
 // v12.24 (cerut de Ovidiu, 21.12): tipurile de mașini vin din tabelul `masini_tipuri` (⚙ Setări mașini); cele de aici sunt doar rezerva până se încarcă.
 // p: [nume platformă, lungime, lățime, kg, înălțimea platformei de la sol]; mac = are macara (descarcă singur containerele / cabinele)
-const INC_VEH_IMPL = {
-  c:  { n: "Camion cu macara", cls: "CAMION", mac: true, p: [["Camion", 7.2, 2.48, 10000, 1.25]] },
-  cr: { n: "Camion cu macara + remorcă", cls: "CAMION", mac: true, p: [["Camion", 7.2, 2.48, 10000, 1.25], ["Remorcă", 7.5, 2.48, 12000, 1.1]] },
-  tr: { n: "Camion + remorcă platformă (tren rutier)", cls: "CAMION", mac: false, p: [["Camion", 8.12, 2.48, 12000, 1.25], ["Remorcă", 8.12, 2.48, 12000, 1.1]] },
+const INC_VEH_IMPL = {   // v12.26 (cerut de Ovidiu, 21.12): tipul = mașina de bază; a doua platformă = remorca, opțională (se pune cu „＋ Remorcă”)
+  tr: { n: "Camion (fără macara)", cls: "CAMION", mac: false, p: [["Camion", 8.12, 2.48, 12000, 1.25], ["Remorcă", 8.12, 2.48, 12000, 1.1]] },
+  c:  { n: "Camion cu macara", cls: "CAMION", mac: true, p: [["Camion", 7.2, 2.48, 10000, 1.25], ["Remorcă", 7.5, 2.48, 12000, 1.1]] },
   tir:{ n: "TIR semiremorcă platformă (transportator)", cls: "CAMION", mac: false, p: [["Semiremorcă", 13.62, 2.48, 24000, 1.35]] },
-  u:  { n: "Mașină 3,5 t (platformă)", cls: "MASINA 3,5 T", mac: false, p: [["Platformă", 4.3, 2.2, 1200, 0.85]] },
-  ur: { n: "Mașină 3,5 t + remorcă", cls: "MASINA 3,5 T", mac: false, p: [["Platformă", 4.3, 2.2, 1200, 0.85], ["Remorcă", 3.0, 2.0, 750, 0.6]] } };
+  u:  { n: "Mașină 3,5 t", cls: "MASINA 3,5 T", mac: false, p: [["Platformă", 4.3, 2.2, 1200, 0.85], ["Remorcă", 3.0, 2.0, 750, 0.6]] } };
 let INC_VEH = JSON.parse(JSON.stringify(INC_VEH_IMPL)), INC_VEH_ORD = Object.keys(INC_VEH), INC_VEH_ACT = new Set(INC_VEH_ORD), INC_MT = [];
 const INC_H_MAX = 4.0;   // înălțimea maximă admisă, cu tot cu marfa (UE)
-const INC_SOLO = { cr: "c", ur: "u" };   // tipul fără remorcă, când remorca rămâne goală
+const INC_VECHI = { cr: "c", ur: "u" };   // v12.26: tipurile vechi „+ remorcă” devin mașina de bază cu remorca pusă
+const incNP = v => { const T = INC_VEH[v.t]; return T && T.p.length > 1 && v.rem ? 2 : 1; };   // câte platforme are mașina (cu / fără remorcă)
+const incNume = v => (INC_VEH[v.t] || { n: v.t }).n + (v.rem && (INC_VEH[v.t] || { p: [] }).p.length > 1 ? " + remorcă" : "");
+function incRemorca(vi, pune){ const v = INC.V[vi]; if(!v) return;
+  if(pune){ v.rem = true; while(v.pl.length < 2) v.pl.push([]); }
+  else { const n = (v.pl[1] || []).length; if(n && !confirm("Pe remorcă sunt " + n + " bucăți / unități — se scot de pe mașină (rămân de încărcat). Scoți remorca?")) return; v.rem = false; v.pl = [v.pl[0] || []]; if(v.or) v.or = v.or.slice(0, 1); }
+  incDesen(); }
 async function incVehLoad(){
   const r = await db.from("masini_tipuri").select("*").order("ordine"); if(r.error || !r.data || !r.data.length) return;
   INC_MT = r.data; const V = {}, ord = [], act = new Set();
@@ -9180,8 +9184,8 @@ async function ofInc(){
   if(!$("of-rd")) return; const k = ofCiteste(); if(!k.randuri.length){ toast("Pune întâi produsele în ofertă", true); return; }
   await incVehLoad();   // v12.24: tipurile de mașini din ⚙ Setări mașini
   INC.R = incRanduri(); INC.V = OFINC && OFINC.veh ? JSON.parse(JSON.stringify(OFINC.veh)) : []; INC.mc = !!(OFINC && OFINC.mc);
-  const rez = INC_VEH.cr ? "cr" : INC_VEH_ORD[0];
-  const ok = new Set(INC.R.filter(r => !r.fara).map(r => r.i)); INC.V.forEach(v => { if(!INC_VEH[v.t]) v.t = rez; v.pl = (v.pl || []).map(p => p.filter(ri => ok.has(ri))); });
+  const rez = INC_VEH.c ? "c" : INC_VEH_ORD[0];
+  const ok = new Set(INC.R.filter(r => !r.fara).map(r => r.i)); INC.V.forEach(v => { if(INC_VECHI[v.t] && INC_VEH[INC_VECHI[v.t]]){ v.t = INC_VECHI[v.t]; v.rem = true; } if(v.rem == null) v.rem = (v.pl || []).length > 1; if(!INC_VEH[v.t]) v.t = rez; v.pl = (v.pl || []).map(p => p.filter(ri => ok.has(ri))); });
   { const { pus } = incStare(); INC.V.forEach(v => v.pl.forEach((p, pi) => { v.pl[pi] = p.filter(ri => { const r = INC.R.find(x => x.i === ri); if(pus[ri] > r.n){ pus[ri]--; return false; } return true; }); })); }
   INC.sel = (INC.R.find(r => !r.fara && r.n) || {}).i ?? null;
   document.getElementById("mod-ofinc")?.remove();
@@ -9201,12 +9205,12 @@ async function ofInc(){
       <select id="inc-tip" class="vs">${incVehOpt("")}</select>
       <button class="btn sec" onclick="incAdauga()">＋ Adaugă mașina</button><button class="btn sec" onclick="incAuto()">⚡ Încarcă automat</button><button class="btn sec" onclick="INC.V=[];incDesen()">Golește</button><button class="btn sec" onclick="masSetari()" title="dimensiunile și capacitățile mașinilor">⚙ Setări mașini</button>
       <label class="sm" style="display:flex;align-items:center;gap:5px;cursor:pointer" title="containerele și cabinele pot pleca și pe mașini fără macara — se descarcă cu macaraua clientului"><input type="checkbox" id="inc-mc"${INC.mc ? " checked" : ""} onchange="INC.mc=this.checked;incDesen(true)" style="width:auto;height:auto"> Clientul are macara pe locație</label>
-      <span class="sm" style="flex-basis:100%">Încărcarea automată pune întâi produsele mari; la o mașină cu remorcă rămasă goală, remorca se scoate. 🏗 = mașină cu macara. Vederea laterală arată înălțimea, cu limita de ${incF(INC_H_MAX)} m.</span></div>
+      <span class="sm" style="flex-basis:100%">Încărcarea automată folosește și remorca (dacă mașina are); remorca rămasă goală se scoate. La fiecare mașină, „＋ Remorcă” o adaugă, „✕ Scoate remorca” o scoate. 🏗 = mașină cu macara. Vederea laterală arată înălțimea, cu limita de ${incF(INC_H_MAX)} m.</span></div>
     <div id="inc-v"></div>
     <div id="inc-rez" style="margin:6px 0 10px;font-size:14px"></div>
     <div class="of-foot"><button class="btn sec" onclick="this.closest('.modal').remove()">Renunță</button><button class="btn" onclick="incFolosit()">✓ Folosește în ofertă</button></div></div>`;
   document.body.appendChild(w); feFereastra(w);
-  { const t = $("inc-tip"), mare = INC.R.some(r => !r.fara && (Math.max(r.a, r.b) > 4.3 || r.kg > 1000)), pref = mare ? "cr" : "ur";
+  { const t = $("inc-tip"), mare = INC.R.some(r => !r.fara && (Math.max(r.a, r.b) > 4.3 || r.kg > 1000)), pref = mare ? "c" : "u";
     if(INC_VEH_ACT.has(pref)) t.value = pref; }
   incDesen();
 }
@@ -9249,11 +9253,11 @@ function incDesen(faraLista){
       <input value="${incF(r.a)} × ${incF(r.b)} × ${incF(r.h || 1)}" onchange="incDim(${r.i},'dim',this)" title="lungime × lățime pe sol × înălțime, în metri"><input value="${r.kg}" onchange="incDim(${r.i},'kg',this)" title="kg pe unitate (bucată / pachet / palet)"><input value="${r.pp}" onchange="incDim(${r.i},'pp',this)" title="câte bucăți intră într-o unitate (pachet / palet); 1 = bucată cu bucată"><b style="text-align:center">${r.n}</b><span id="inc-pus-${r.i}"></span></div>`).join("");
   INC.R.forEach(r => { const e = $("inc-pus-" + r.i); if(e) e.innerHTML = (pus[r.i] || 0) >= r.n ? `<span style="color:#2E8B3C;font-weight:600">✓ ${pus[r.i] || 0} / ${r.n}</span>` : `<span class="rau-t">${pus[r.i] || 0} / ${r.n}</span>`; });
   const V = $("inc-v"); if(!V) return;
-  const box = V.clientWidth || 980, maxL = Math.max(7.2, ...INC.V.map(v => INC_VEH[v.t].p.reduce((s, p) => s + p[1], 0) + 2.2)), S = Math.max(16, Math.min(46, (box - 40 - 30 - 30) / maxL));
+  const box = V.clientWidth || 980, maxL = Math.max(7.2, ...INC.V.map(v => INC_VEH[v.t].p.slice(0, incNP(v)).reduce((s, p) => s + p[1], 0) + 2.2 + (incNP(v) < INC_VEH[v.t].p.length ? 2 : 0))), S = Math.max(16, Math.min(46, (box - 40 - 30 - 30) / maxL));
   const selU = INC.sel != null && U[INC.sel], areMac = INC.V.some(v => INC_VEH[v.t].mac);
   V.innerHTML = INC.V.length ? "" : `<div class="sm" style="padding:10px;border:1px dashed var(--bd);border-radius:10px;text-align:center">Nicio mașină încă — „⚡ Încarcă automat” sau „＋ Adaugă mașina”.</div>`;
   let rau = false, susT = false, faraMac = false;
-  INC.V.forEach((v, vi) => { const T = INC_VEH[v.t]; while(v.pl.length < T.p.length) v.pl.push([]);
+  INC.V.forEach((v, vi) => { const T0 = INC_VEH[v.t], T = { ...T0, p: T0.p.slice(0, incNP(v)) }; while(v.pl.length < T.p.length) v.pl.push([]);
     if(v.pl.length > T.p.length){ v.pl[0] = v.pl[0].concat(...v.pl.slice(T.p.length)); v.pl = v.pl.slice(0, T.p.length); if(v.or) v.or = v.or.slice(0, 1); }
     const nm = !T.mac && v.pl.some(p => p.some(ri => incNevMac(U[ri]))), nmRau = nm && !INC.mc && !areMac; if(nmRau) faraMac = true;
     const c = document.createElement("div"); c.className = "iv";
@@ -9269,7 +9273,7 @@ function incDesen(faraLista){
       const inalt = r.out.reduce((m, o) => Math.max(m, (U[o.ri].h || 1)), 0), sus = r.out.length && pH + inalt > INC_H_MAX + 0.001, bad = over || greu || r.lat || sus; if(bad) rau = true; if(sus) susT = true;
       PL.push({ r, pL, pH, U });
       const col = document.createElement("div");
-      col.innerHTML = `<div class="sm" style="margin-bottom:3px">${esc(pn)} ${incF(pL)} × ${incF(pW)} m · <span class="${over ? "rau-t" : ""}">ocupat ${incF(r.len)} m${over ? " — nu încape" : " · liber " + incF(pL - r.len) + " m"}</span> · <span class="${greu ? "rau-t" : ""}">${Math.round(r.kg).toLocaleString("ro-RO")} / ${cap.toLocaleString("ro-RO")} kg</span>${r.lat ? ' · <span class="rau-t">prea lat</span>' : ""}${sus ? ' · <span class="rau-t">prea înalt</span>' : ""}</div>`;
+      col.innerHTML = `<div class="sm" style="margin-bottom:3px">${pi === 1 ? `<button class="btn sec" style="padding:1px 7px;font-size:11.5px;margin-right:5px" onclick="incRemorca(${vi},false)" title="scoate remorca de la mașina asta">✕ Scoate remorca</button>` : ""}${esc(pn)} ${incF(pL)} × ${incF(pW)} m · <span class="${over ? "rau-t" : ""}">ocupat ${incF(r.len)} m${over ? " — nu încape" : " · liber " + incF(pL - r.len) + " m"}</span> · <span class="${greu ? "rau-t" : ""}">${Math.round(r.kg).toLocaleString("ro-RO")} / ${cap.toLocaleString("ro-RO")} kg</span>${r.lat ? ' · <span class="rau-t">prea lat</span>' : ""}${sus ? ' · <span class="rau-t">prea înalt</span>' : ""}</div>`;
       const pf = document.createElement("div"); pf.className = "pf" + (bad ? " rau" : ""); pf.style.cssText += `width:${Math.max(pL, r.len) * S}px;height:${pW * S}px;--s:${S}px`;
       if(r.len > pL) pf.insertAdjacentHTML("beforeend", `<div style="position:absolute;left:${pL * S}px;top:-3px;bottom:-3px;border-left:2px solid #C0392B"></div>`);
       pf.ondragover = ev => { if(INC.drag){ ev.preventDefault(); pf.classList.add("peste"); } }; pf.ondragleave = () => pf.classList.remove("peste");
@@ -9289,12 +9293,13 @@ function incDesen(faraLista){
         if(selU) [["față", "în față (lângă cabină)"], ["spate", "în spate"]].forEach(([k, et]) => { const b = document.createElement("button"); b.className = "btn sec"; b.style.cssText = "padding:3px 9px;font-size:12px" + (rest ? "" : ";opacity:.45");
           b.textContent = "Pune " + et; b.onclick = () => incPune(vi, pi, k === "față"); bx.appendChild(b); }); }
       col.appendChild(bx); row.appendChild(col); });
+    if(T0.p.length > 1 && !v.rem){ const q = T0.p[1]; row.insertAdjacentHTML("beforeend", `<div style="align-self:center;margin-top:18px"><button class="btn sec" style="padding:8px 12px;font-size:13px;border-style:dashed" onclick="incRemorca(${vi},true)" title="adaugă remorca la mașina asta">＋ Remorcă<br><span class="sm">${incF(q[1])} × ${incF(q[2])} m · ${q[3].toLocaleString("ro-RO")} kg</span></button></div>`); }
     c.appendChild(row); const lt = incLateral(v, T, PL, S); if(lt.sus) susT = true;
     if(v._lat) c.appendChild(lt.el); else if(lt.sus) c.insertAdjacentHTML("beforeend", `<div class="sm rau-t" style="margin-top:6px">⚠ marfa trece de ${incF(INC_H_MAX)} m — apasă „👁 Vedere laterală”</div>`);
     V.appendChild(c); });
   const rest = INC.R.filter(r => !r.fara && (pus[r.i] || 0) < r.n).map(r => (r.n - (pus[r.i] || 0)) + " × " + r.nume + (r.pp > 1 ? " (unități)" : ""));
-  const nr = {}; INC.V.forEach(v => { nr[v.t] = (nr[v.t] || 0) + 1; });
-  $("inc-rez").innerHTML = `<b>${INC.V.length} ${INC.V.length === 1 ? "mașină" : "mașini"}</b>${INC.V.length ? " (" + Object.entries(nr).map(([t, n]) => n + " × " + esc(INC_VEH[t].n)).join(", ") + ")" : ""} · `
+  const nr = {}; INC.V.forEach(v => { const k = incNume(v); nr[k] = (nr[k] || 0) + 1; });
+  $("inc-rez").innerHTML = `<b>${INC.V.length} ${INC.V.length === 1 ? "mașină" : "mașini"}</b>${INC.V.length ? " (" + Object.entries(nr).map(([t, n]) => n + " × " + esc(t)).join(", ") + ")" : ""} · `
     + (rest.length ? `<span class="rau-t">neîncărcat: ${esc(rest.join(", "))}</span>` : `<span style="color:#2E8B3C;font-weight:600">toate produsele sunt pe mașini ✓</span>`)
     + (rau ? ` · <span class="rau-t">o platformă e prea plină / prea grea${susT ? " / prea înaltă (peste " + incF(INC_H_MAX) + " m)" : ""}</span>` : "")
     + (faraMac ? ` · <span class="rau-t">containere / cabine pe mașini fără macara — bifează „Clientul are macara pe locație” sau adaugă un camion cu macara</span>` : "");
@@ -9320,13 +9325,13 @@ function incMuta(vi, pi, tinta, fata){
 }
 function incAdauga(){
   const { pus } = incStare(), rest = INC.R.filter(r => !r.fara && (pus[r.i] || 0) < r.n).length, t0 = $("inc-tip").value;
-  if(rest){ if(!INC_VEH[t0]) return; INC.V.push({ t: t0, pl: INC_VEH[t0].p.map(() => []) }); incDesen(); return; }
+  if(rest){ if(!INC_VEH[t0]) return; INC.V.push({ t: t0, rem: false, pl: [[]] }); incDesen(); return; }
   document.getElementById("mod-incad")?.remove();   // toate produsele sunt deja pe mașini — întreabă și lasă alegerea mașinii
   const w = document.createElement("div"); w.className = "modal on"; w.id = "mod-incad"; w.style.zIndex = 75;
   w.innerHTML = `<div class="box" style="max-width:520px"><h3 class="lux-cap cap-mut">＋ Adaugă mașina</h3>
     <p style="margin:6px 0 10px">⚠ Toate produsele din ofertă sunt deja pe mașini. Adaugi totuși o mașină? (o poți încărca mutând produse cu mouse-ul de pe celelalte)</p>
     <label>Mașina</label><select id="incad-t" class="vs" style="height:auto;min-height:34px;padding:5px 8px;font-size:14px;width:100%">${incVehOpt(t0)}</select>
-    <div class="of-foot" style="margin-top:12px"><button class="btn sec" onclick="this.closest('.modal').remove()">Renunță</button><button class="btn" onclick="const t=$('incad-t').value;this.closest('.modal').remove();if(INC_VEH[t]){INC.V.push({t,pl:INC_VEH[t].p.map(()=>[])});incDesen();}">＋ Adaugă</button></div></div>`;
+    <div class="of-foot" style="margin-top:12px"><button class="btn sec" onclick="this.closest('.modal').remove()">Renunță</button><button class="btn" onclick="const t=$('incad-t').value;this.closest('.modal').remove();if(INC_VEH[t]){INC.V.push({t,rem:false,pl:[[]]});incDesen();}">＋ Adaugă</button></div></div>`;
   document.body.appendChild(w); feFereastra(w);
 }
 function incAuto(){
@@ -9338,19 +9343,19 @@ function incAuto(){
   const pune = (VV, ri, cond) => { for(const v of VV) for(let pi = 0; pi < v.pl.length; pi++) if(cond(v.pl[pi]) && intra(v.pl[pi].concat(ri), T.p[pi])){ v.pl[pi].push(ri); return true; } return false; };
   unit.forEach(ri => {
     if(pune(V, ri, p => p.includes(ri)) || pune(V, ri, p => !p.length)) return;
-    const nv = { t, pl: T.p.map(() => []) }, pi = T.p.findIndex(p => intra([ri], p)); if(pi < 0){ nu.push(ri); return; } nv.pl[pi].push(ri); V.push(nv); });
+    const nv = { t, rem: T.p.length > 1, pl: T.p.map(() => []) }, pi = T.p.findIndex(p => intra([ri], p)); if(pi < 0){ nu.push(ri); return; } nv.pl[pi].push(ri); V.push(nv); });
   // pasul 2: o mașină se desființează dacă tot ce are încape în locul rămas liber pe celelalte (abia aici se amestecă produsele)
   for(let vi = V.length - 1; vi >= 0; vi--){ const alte = JSON.parse(JSON.stringify(V.filter((_, j) => j !== vi))), lista = [].concat(...V[vi].pl);
     if(lista.every(ri => pune(alte, ri, p => p.includes(ri)) || pune(alte, ri, () => true))){ V.splice(0, V.length, ...alte); vi = V.length; } }
-  // pasul 3: dacă tot ce e pe remorcă încape pe camion / platformă, remorca se scoate (doar la tipurile care au varianta fără remorcă)
-  const solo = INC_SOLO[t] && INC_VEH[INC_SOLO[t]] ? INC_SOLO[t] : null;
-  if(solo){ V.forEach(v => { if(v.pl.length > 1 && intra(v.pl[0].concat(v.pl[1]), T.p[0])){ v.pl[0] = v.pl[0].concat(v.pl[1]); v.pl[1] = []; } });
-    V.forEach(v => { if(v.pl.length > 1 && !v.pl[1].length){ v.t = solo; v.pl = [v.pl[0]]; } }); }
+  // pasul 3: dacă tot ce e pe remorcă încape pe camion / platformă, remorca se scoate (v12.26: mașina rămâne, fără remorcă)
+  V.forEach(v => { if(v.pl.length > 1 && intra(v.pl[0].concat(v.pl[1]), T.p[0])){ v.pl[0] = v.pl[0].concat(v.pl[1]); v.pl[1] = []; } });
+  V.forEach(v => { if(v.pl.length > 1 && !v.pl[1].length){ v.rem = false; v.pl = [v.pl[0]]; } });
   INC.V = V; incDesen();
   if(nu.length) toast("N-au încăput pe „" + T.n + "”: " + [...new Set(nu)].map(ri => U[ri].nume).join(", ") + " — alege alt tip de mașină", true);
 }
-function incSumar(o){ if(!o || !o.veh || !o.veh.length) return ""; const nr = {}; o.veh.forEach(v => { nr[v.t] = (nr[v.t] || 0) + 1; });
-  return o.veh.length + " " + (o.veh.length === 1 ? "mașină" : "mașini") + ": " + Object.entries(nr).map(([t, n]) => n + " × " + (INC_VEH[t] || { n: t }).n).join(", "); }
+function incSumar(o){ if(!o || !o.veh || !o.veh.length) return ""; const nr = {};
+  o.veh.forEach(v0 => { const v = { ...v0 }; if(INC_VECHI[v.t] && INC_VEH[INC_VECHI[v.t]]){ v.t = INC_VECHI[v.t]; v.rem = true; } if(v.rem == null) v.rem = (v.pl || []).length > 1; const k = incNume(v); nr[k] = (nr[k] || 0) + 1; });
+  return o.veh.length + " " + (o.veh.length === 1 ? "mașină" : "mașini") + ": " + Object.entries(nr).map(([t, n]) => n + " × " + t).join(", "); }
 function incInfo(){ const e = $("of-inc-i"); if(e) e.textContent = OFINC && OFINC.veh && OFINC.veh.length ? incSumar(OFINC) + " — deschide ca să vezi sau să schimbi" : "Așază produsele ofertei pe mașini; câte mașini pleacă trece în „Nr. mașini”."; }
 function incFolosit(){
   const dim = {}; INC.R.forEach(r => { if(r.ed) dim[r.i] = { nume: r.nume, a: r.a, b: r.b, h: r.h, kg: r.kg, pp: r.pp }; });
@@ -9373,7 +9378,7 @@ async function masSetari(){
   w.innerHTML = `<div class="box" style="max-width:1000px"><h3 class="lux-cap cap-mut">⚙ Setări mașini</h3>
     <style>#mod-mast .mc{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:10px}#mod-mast input,#mod-mast select{height:30px;padding:2px 6px;font-size:13px}
       #mod-mast .pg{display:grid;grid-template-columns:minmax(90px,1fr) 80px 80px 90px 90px 34px;gap:6px;align-items:center;font-size:12.5px;margin-top:4px}#mod-mast .ph{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}</style>
-    <p class="muted" style="margin:6px 0 10px;font-size:12.5px">Tipurile de mașini pentru „🚚 Încărcare pe mașini” din ofertă. La fiecare platformă: lungime × lățime (m), cât încarcă (kg) și înălțimea platformei de la sol (m) — din ea se vede dacă marfa trece de ${incF(INC_H_MAX)} m. „Clasa” alege prețul pe km din „Preț de referință la transport”. Un tip pe care nu-l mai folosești îl debifezi la „Activ” (ofertele vechi îl păstrează). Doar administratorul poate salva.</p>
+    <p class="muted" style="margin:6px 0 10px;font-size:12.5px">Tipurile de mașini pentru „🚚 Încărcare pe mașini” din ofertă. Prima platformă = mașina; a doua (dacă există) = remorca, pe care o pui în ofertă cu „＋ Remorcă”. La fiecare platformă: lungime × lățime (m), cât încarcă (kg) și înălțimea platformei de la sol (m) — din ea se vede dacă marfa trece de ${incF(INC_H_MAX)} m. „Clasa” alege prețul pe km din „Preț de referință la transport”. Un tip pe care nu-l mai folosești îl debifezi la „Activ” (ofertele vechi îl păstrează). Doar administratorul poate salva.</p>
     <div id="mast-l"></div>
     <div class="row" style="margin-top:10px"><div style="flex:0"><button class="btn sec" onclick="masAdauga()">+ Tip nou</button></div><div style="flex:1"></div>
       <div style="flex:0;display:flex;gap:8px"><button class="btn sec" onclick="this.closest('.modal').remove()">Renunță</button><button class="btn" onclick="masSalv()">💾 Salvează</button></div></div></div>`;
