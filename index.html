@@ -1364,7 +1364,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.27</span>
+  <span class="ver">v12.28</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -18310,7 +18310,7 @@ function fpArata(x){
   const cel = (et, v) => `<div><span class="muted">${et}</span> <b>${esc(String(v))}</b></div>`;
   $("fpv-titlu").textContent = `Raport zilnic - Euro Ecologic · ${data}${s.zona ? " · Zona " + s.zona : ""}${fpTrSuf(s)}`;
   $("fpv-corp").innerHTML =
-    `<div style="display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:6px 18px;margin:0 0 12px;font-size:14px">` +
+    `<div style="display:grid;grid-template-columns:max-content repeat(3,minmax(130px,1fr));gap:6px 28px;margin:0 0 12px;font-size:14px;white-space:nowrap">` +   // v12.28: numele pe un rând
       cel("Mașina", x.masina || "-") + cel("Km start", s.km_start ?? "-") + cel("Km stop", s.km_end ?? "-") + cel("Total km", x.km === "" ? "-" : x.km) +
       cel("Șoferi", x.soferi || "-") + cel("Ora start", x.oraStart || "-") + cel("Ora stop", x.oraStop || "-") + cel("Total ore", x.ore || "-") +
     `</div><div class="tw"><table><thead><tr>${["#","Client","Localitate","Nr. toalete","Frecvența","Sosire","Plecare","Durata","Observație","Cod"].map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
@@ -18332,10 +18332,12 @@ async function fpFacePdf(x, doc){   // v12.13: cu `doc` dat, raportul se pune pe
     doc.setFontSize(16);
     doc.text(fpFaraDiac(`Raport zilnic - Euro Ecologic    ${data}${s.zona ? ", Zona " + s.zona : ""}${fpTrSuf(s)}`), 14, 16);
     doc.setFontSize(10);
-    const colX = [14, 106, 154, 202], pipeX = [100, 148, 196];
-    const rand = (y, t) => { t.forEach((v, k) => { doc.text(fpFaraDiac(v), colX[k], y); if(k < 3) doc.text("|", pipeX[k], y); }); };
-    rand(27, [x.masina || "-", `Km Start ${s.km_start ?? "-"}`, `Km Stop ${s.km_end ?? "-"}`, `Total Km ${x.km === "" ? "-" : x.km}`]);
-    rand(36, [x.soferi || "-", `Ora Start ${x.oraStart || "-"}`, `Ora Stop ${x.oraStop || "-"}`, `Total ${x.ore || "-"} Ore`]);
+    // v12.28 (cerut de Ovidiu, 22.12): coloanele se așază după lungimea numelor (doi șoferi cu nume lungi încap pe un rând), aliniate pe ambele rânduri
+    const R1 = [x.masina || "-", `Km Start ${s.km_start ?? "-"}`, `Km Stop ${s.km_end ?? "-"}`, `Total Km ${x.km === "" ? "-" : x.km}`].map(fpFaraDiac),
+      R2 = [x.soferi || "-", `Ora Start ${x.oraStart || "-"}`, `Ora Stop ${x.oraStop || "-"}`, `Total ${x.ore || "-"} Ore`].map(fpFaraDiac);
+    const { colX, pipeX } = fpColoane(doc, R1, R2);
+    const rand = (y, t) => { t.forEach((v, k) => { doc.text(v, colX[k], y); if(k < 3) doc.text("|", pipeX[k], y); }); };
+    rand(27, R1); rand(36, R2); doc.setFontSize(10);
     const linii = fpLiniiVizite(x).map(r => [String(r.nr), r.client, r.loc, String(r.toalete), r.frecv, r.sosire, r.plecare, r.dur, r.obs, r.cod].map(fpFaraDiac));
     doc.autoTable({ startY: 48,
       head: [["#","Client","Localitate","Nr. toalete","Frecventa","Sosire","Plecare","Durata","Observatie","Cod"]],
@@ -18344,6 +18346,15 @@ async function fpFacePdf(x, doc){   // v12.13: cu `doc` dat, raportul se pune pe
     doc.setFontSize(9);
     doc.text(`Total vizite: ${linii.length}`, 14, (doc.lastAutoTable ? doc.lastAutoTable.finalY : 48) + 8);
     return doc;
+}
+// v12.28: pozițiile coloanelor din antetul raportului zilnic — ca înainte (106 / 154 / 202 mm) când numele sunt scurte,
+// mai la dreapta când numele mașinii / șoferilor e lung; dacă tot nu încape pe A4 lat, scrisul se micșorează puțin (cel mult până la 7,5)
+function fpColoane(doc, R1, R2){
+  let fs = 10, L; const lat = () => { const w = k => Math.max(doc.getTextWidth(R1[k]), doc.getTextWidth(R2[k])); return { w0: w(0), wr: Math.max(w(1), w(2), w(3)) }; };
+  doc.setFontSize(fs); L = lat();
+  while(fs > 7.5 && Math.max(106, 14 + L.w0 + 10) + 2 * Math.max(48, L.wr + 10) + L.wr > 283){ fs -= 0.5; doc.setFontSize(fs); L = lat(); }
+  const x1 = Math.max(106, 14 + L.w0 + 10), pas = Math.max(48, L.wr + 10), colX = [14, x1, x1 + pas, x1 + 2 * pas];
+  return { colX, pipeX: colX.slice(1).map(c => c - 6), fs };
 }
 let FP_VIZ_PDF = {};
 async function fpDescarcaPdf(){

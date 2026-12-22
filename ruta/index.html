@@ -1116,7 +1116,7 @@ let dayStart = {}; // {brand, plate, kmStart, driver1, driver2, startTime}
 let lastRouteRows = [];
 
 // --- Șofer EE: aplicatia ruleaza in fila „Rută” (../sofer/), care trimite datele zilei ---
-const EE_RUTA_VERSION = 'v62'; // aceeasi cu VERSIUNE din sw.js; Șofer EE o arata langa rotita
+const EE_RUTA_VERSION = 'v63'; // aceeasi cu VERSIUNE din sw.js; Șofer EE o arata langa rotita
 const SOFER_MODE = new URLSearchParams(location.search).get('sofer') === '1';
 let multiZile = null;   // mai multe zile bifate (ruta complementara), altfel null
 let multiTrasee = null; // mai multe trasee bifate, altfel null
@@ -2631,10 +2631,15 @@ async function generateDailyPdf(kmEndEl){
   doc.text(titleLine, 14, 16);
   doc.setFontSize(10);
 
-  // Fixed column x-positions (4 equal columns) so the "|" separators stay aligned
-  // regardless of how long any individual field's text turns out to be.
-  const colX = [14, 106, 154, 202];
-  const pipeX = [100, 148, 196];
+  // v63 (cerut de Ovidiu, 22.12): coloanele se așază după lungimea numelor (doi șoferi cu nume lungi încap pe un rând),
+  // aliniate pe ambele rânduri — ca înainte (106 / 154 / 202 mm) când numele sunt scurte; la nevoie scrisul scade puțin (min. 7,5)
+  const R1 = [vehicleStr, kmStartStr, kmStopStr, totalKmStr], R2 = [driversStr, `Ora Start ${startTimeStr}`, `Ora Stop ${endTimeStr}`, `Total ${totalOreHHMM} Ore`];
+  let fsH = 10; const latH = () => { const w = k => Math.max(doc.getTextWidth(R1[k]), doc.getTextWidth(R2[k])); return { w0: w(0), wr: Math.max(w(1), w(2), w(3)) }; };
+  let LH = latH();
+  while(fsH > 7.5 && Math.max(106, 14 + LH.w0 + 10) + 2 * Math.max(48, LH.wr + 10) + LH.wr > 283){ fsH -= 0.5; doc.setFontSize(fsH); LH = latH(); }
+  const x1H = Math.max(106, 14 + LH.w0 + 10), pasH = Math.max(48, LH.wr + 10);
+  const colX = [14, x1H, x1H + pasH, x1H + 2 * pasH];
+  const pipeX = colX.slice(1).map(c => c - 6);
 
   let y = 27;
   doc.text(vehicleStr, colX[0], y);
@@ -2653,6 +2658,7 @@ async function generateDailyPdf(kmEndEl){
   doc.text(`Ora Stop ${endTimeStr}`, colX[2], y);
   doc.text('|', pipeX[2], y);
   doc.text(`Total ${totalOreHHMM} Ore`, colX[3], y);
+  doc.setFontSize(10);
   y += 12;
 
   const obsLabel = (v)=>{
