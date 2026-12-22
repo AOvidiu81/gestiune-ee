@@ -1364,7 +1364,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.28</span>
+  <span class="ver">v12.29</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -16919,6 +16919,10 @@ let RR = { cl:[], sess:[], vis:[], cw:[] }, RR_GATA = false, RR_ROWS = [], RR_WE
 const rrKey = r => [r.client, r.jud, r.localitate, r.locatie, r.ziua, r.status].map(v => String(v||"").trim().toUpperCase()).join("|");
 const rrNorm = z => String(z||"").normalize("NFD").replace(/[̀-ͯ]/g,"").trim().toUpperCase();
 const RR_ZILE = ["LUNI","MARTI","MIERCURI","JOI","VINERI","SAMBATA","DUMINICA"];
+// v12.29 (cerut de Ovidiu, 22.12): Traseu = „🧭 Rută liberă” → doar punctele vizitate pe rutele în care șoferii au ales în telefon „Rută liberă”
+// (route_sessions.last_masina); Ziua = ziua în care s-a mers (nu ziua din rută a punctului); Mașina / Șofer filtrează ruta
+const RR_LIB = "Rută liberă";
+const rrELib = s => String((s && s.last_masina) || "").split("+").map(x => x.trim()).includes(RR_LIB);
 async function rrToate(tabel){
   let tot = [], de = 0;
   for(;;){
@@ -16994,6 +16998,7 @@ function rrUmpleFiltre(){
   const zile = [...new Set(RR.cl.map(c => rrNorm(c.ziua)).filter(Boolean))].sort((a,b) => RR_ZILE.indexOf(a) - RR_ZILE.indexOf(b));
   rrOptiuni("rr-zi", zile, "toate");
   rrOptiuni("rr-traseu", [...new Set(RR.cl.map(c => c.masina).filter(Boolean))].sort(), "toate");
+  $("rr-traseu").insertAdjacentHTML("beforeend", `<option value="${RR_LIB}">🧭 ${RR_LIB}</option>`);   // v12.29: ruta liberă din telefon
   rrOptiuni("rr-masina", [...new Set(RR.sess.map(s => s.vehicle_plate).filter(Boolean))].sort(), "toate");
   rrOptiuni("rr-sofer", [...new Set([...(SOF || []).map(x => x.nume), ...RR.sess.flatMap(s => [s.driver1, s.driver2])].filter(Boolean))].sort(), "toți");   // v6.17: toți șoferii activi, și cei fără rută încă
   rrOptiuni("rr-status", [...new Set(RR.cl.map(c => c.status).filter(Boolean))].sort(), "toate");
@@ -17099,10 +17104,20 @@ function rrAfiseaza(){
     .sort((a,b) => String(b.arrive_time||b.updated_at||"").localeCompare(String(a.arrive_time||a.updated_at||"")));
   const sid = (RR_SID && RR.sess.some(x => x.id === RR_SID && rrSapt(x.session_date) === W)) ? RR_SID : null;   // v6.34: doar ruta aleasă
   const potrivesteVizita = v => (!sid || v.s.id === sid) && (!ms || v.s.vehicle_plate === ms) && (!sf || v.s.driver1 === sf || v.s.driver2 === sf);
-  const rows = [];
+  const rows = [], lib = tr === RR_LIB, ziR0 = d => RR_ZI_N[new Date(String(d).slice(0, 10) + "T12:00:00").getDay()];
   RR.cl.forEach(c => {
     const chei = [c.client_key, rrKey(c)].filter(Boolean);
     chei.forEach(k => folosite.add(k));
+    if(lib){   // v12.29: rută liberă — punctul apare doar dacă a fost vizitat pe o rută liberă (în ziua aleasă)
+      if(st && c.status !== st) return;
+      if(q && !rrNorm([c.client, c.localitate, c.locatie, c.jud].join(" ")).includes(q)) return;
+      const v = W ? viziteDe(chei, W).find(x => potrivesteVizita(x) && rrELib(x.s) && (!zi || ziR0(x.s.session_date) === zi)) : null;
+      if(!v || vz === "nu") return;
+      const coduri = RR_WEEKS.map(w => { const x = viziteDe(chei, w)[0];
+        for(const k of chei) if(cw[k] && cw[k][w]) return { k: cw[k][w], m: true, x };
+        return { k: x ? rrCod(x) : "", m: false, x }; });
+      rows.push({ c, v, coduri }); return;
+    }
     if(zi && rrNorm(c.ziua) !== zi) return;
     if(tr && c.masina !== tr) return;
     if(st && c.status !== st) return;
@@ -17117,9 +17132,9 @@ function rrAfiseaza(){
     rows.push({ c, v, coduri });
   });
   // vizite din saptamana aleasa care nu se mai potrivesc cu niciun punct (punct modificat/sters)
-  if(W && !zi && !tr && !st){
+  if(W && !zi && (!tr || lib) && !st){
     Object.keys(viz).filter(k => !folosite.has(k)).forEach(k => {
-      (viz[k][W] || []).filter(potrivesteVizita).forEach(v => {
+      (viz[k][W] || []).filter(x => potrivesteVizita(x) && (!lib || rrELib(x.s))).forEach(v => {
         if(vz === "nu") return;
         const nume = v.client_name || k.split("|")[0];
         if(q && !rrNorm(nume + " " + (v.localitate||"")).includes(q)) return;
@@ -17131,7 +17146,7 @@ function rrAfiseaza(){
   // v10.69b (cerut de Ovidiu, 29.11): în ruta zilei apar și punctele făcute ÎN AVANS în ea (ex. vineri 27.11: și cele 16 de luni) — cu ⏩,
   // ca să vezi ruta reală a șoferilor; nu intră în „puncte / vizitate / nevizitate” (acelea contează la săptămâna următoare) și codul nu se editează aici.
   const nPct = rows.length;
-  if(W && vz !== "nu"){
+  if(W && vz !== "nu" && !lib){   // v12.29: la rută liberă vizitele sunt deja toate în listă
     const ziR = d => RR_ZI_N[new Date(d + "T12:00:00").getDay()], deCl = {}; RR.cl.forEach(c => [c.client_key, rrKey(c)].filter(Boolean).forEach(k => deCl[k] ||= c));
     RR.vis.forEach(v0 => { if(!v0.in_avans) return; const s = ses[v0.session_id]; if(!s || s.w !== W) return; const v = { ...v0, s };
       if(!potrivesteVizita(v) || (zi && ziR(s.session_date) !== zi)) return;
@@ -17143,7 +17158,7 @@ function rrAfiseaza(){
   }
   const nAv0 = rows.length - nPct;
   // v11.07: în ruta zilei apar și punctele EXTRA din altă zi (puse de șofer sau ✎ admin) — ca la avans, nu intră în „puncte / vizitate”
-  if(W && vz !== "nu" && zi){
+  if(W && vz !== "nu" && zi && !lib){
     const ziR = d => RR_ZI_N[new Date(d + "T12:00:00").getDay()], deCl = {}; RR.cl.forEach(c => [c.client_key, rrKey(c)].filter(Boolean).forEach(k => deCl[k] ||= c));
     RR.vis.forEach(v0 => { if(!v0.extra || v0.in_avans) return; const s = ses[v0.session_id]; if(!s || s.w !== W) return; const v = { ...v0, s };
       if(!potrivesteVizita(v) || ziR(s.session_date) !== zi) return;
@@ -17185,7 +17200,7 @@ function rrAfiseaza(){
     const ord = v => v === "depot" ? "GPS optimizat" : v ? "Istoric W" + v : "Ordine normală";
     const Wp = sMuta(W, -1), avZile = rrAvansZile(), arePt = x => rrSapt(x.session_date) === Wp && (avZile[x.id] || []).some(d => !zi || d === zi);   // v10.69: și rutele din săptămâna trecută făcute în avans pentru aceasta
     const rute = RR.sess.filter(x => x.id === sid || (rrSapt(x.session_date) === W || arePt(x)) &&
-        (!zi || arePt(x) || parti(x.last_ziua).some(t => rrNorm(t) === zi || rrNorm(t) === "TOATE")) &&
+        (!zi || (lib ? ziR0(x.session_date) === zi : arePt(x) || parti(x.last_ziua).some(t => rrNorm(t) === zi || rrNorm(t) === "TOATE"))) && (!lib || ((!ms || x.vehicle_plate === ms) && (!sf || x.driver1 === sf || x.driver2 === sf))) &&
         (!tr || parti(x.last_masina).some(t => t === tr || rrNorm(t) === "TOATE")))
       .sort((a, b) => String(a.session_date).localeCompare(String(b.session_date)) || String(a.created_at || "").localeCompare(String(b.created_at || "")));
     RR_PR_RUTE = rute;   // v12.14: pentru tipărire (antetul fiecărei rute)
