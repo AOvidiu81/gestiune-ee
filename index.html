@@ -1364,7 +1364,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.30</span>
+  <span class="ver">v12.31</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -21223,6 +21223,9 @@ async function angSetariSalveaza(){
 // Coduri ca în Excel: P prezent · D depozit · W weekend lucrat · S sărbătoare lucrată · L liber · CO · CM · N · I. Culorile rândurilor = cele din pontajul model.
 // Plata estimativă = bază + mărire + W × spor + S × spor + zile cu depășire × diurnă + transport (proporțional). v8.65: + „Alte diurne” de la Salarizare (angajati_privat.alte_diurne), puse de Ovidiu la final de lună.
 const PNT_COD = ["", "P", "D", "L", "W", "S", "CO", "CM", "N", "I"];
+// v12.31 (cerut de Ovidiu, 23.12): în lista deschisă fiecare cod are și explicația („P [ PREZENT ]”); închisă, în pontaj se vede doar inițiala
+const PNT_DESC = { P: "PREZENT", D: "DEPOZIT", L: "LIBER", W: "WEEKEND LUCRAT", S: "SARBATOARE LUCRATA", CO: "CONCEDIU DE ODIHNA", CM: "CONCEDIU MEDICAL", N: "ABSENTA NEMOTIVATA", I: "INVOIRE" };
+function pntCodLung(el, lung){ [...el.options].forEach(o => { const c = o.value; o.textContent = lung && c && PNT_DESC[c] ? c + " [ " + PNT_DESC[c] + " ]" : c; }); }
 const PNT_ZI = ["DUMINICA", "LUNI", "MARTI", "MIERCURI", "JOI", "VINERI", "SAMBATA"];
 const PNT_FOND = { CO: "#FFF2CC", CM: "#FFF2CC", W: "#F8CBAD", S: "#E6B8B7", DEP: "#C6E0B4" };   // ca în pontajul model (formatare condiționată)
 const PNT_TXT = { W: "#C55A11", S: "#632423", CO: "#C55A11", CM: "#C55A11", N: "#CC0000", I: "#CC0000", DEP: "#006100" };
@@ -21469,7 +21472,7 @@ function pntRand(r, i, sb, azi){
   const w = dtz(r.zi).getDay(), s = sb.get(r.zi), o = pntOre(r), f = pntFond(r), we = w === 0 || w === 6, tc = PNT_TXT[r.cod] || (pntDep(r) ? PNT_TXT.DEP : "");
   const st = (f ? `background:${f};color:#16233c;` : we || s ? "background:rgba(127,127,127,.10);" : "") + (r.zi === azi ? "outline:2px solid var(--g);" : "") + (r.zi > azi ? "opacity:.6;" : "");
   return `<tr id="pnt-r-${i}" style="${st}"><td>${i + 1}</td><td style="white-space:nowrap">${fmtD(r.zi)}</td><td style="${we || s ? "color:#C00000;font-weight:700;" : ""}white-space:nowrap"${s ? ` title="${esc(s)}"` : ""}>${PNT_ZI[w]}${s ? " ★" : ""}</td>
-    <td><select onchange="pntSch(${i},'cod',this.value)" style="min-width:66px;font-weight:700${tc ? ";color:" + tc : ""}">${PNT_COD.map(c => `<option${c === (r.cod || "") ? " selected" : ""}>${c}</option>`).join("")}</select></td>
+    <td><select onmousedown="pntCodLung(this,true)" onfocus="pntCodLung(this,true)" onblur="pntCodLung(this,false)" onchange="pntCodLung(this,false);pntSch(${i},'cod',this.value)" title="${esc(r.cod && PNT_DESC[r.cod] ? r.cod + " = " + PNT_DESC[r.cod] : "")}" style="min-width:66px;font-weight:700${tc ? ";color:" + tc : ""}">${PNT_COD.map(c => `<option value="${c}"${c === (r.cod || "") ? " selected" : ""}>${c}</option>`).join("")}</select></td>
     <td><input list="pnt-dl" value="${esc(r.masina || "")}" onchange="pntSch(${i},'masina',this.value.toUpperCase())" style="min-width:120px"></td>
     <td><input type="time" value="${esc(r.ora_start || "")}" onchange="pntSch(${i},'ora_start',this.value)"></td><td><input type="time" value="${esc(r.ora_stop || "")}" onchange="pntSch(${i},'ora_stop',this.value)"></td>
     <td style="text-align:right;font-weight:700${tc ? ";color:" + tc : ""}">${pntOreT(o)}</td>
