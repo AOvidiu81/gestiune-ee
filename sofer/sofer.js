@@ -27,7 +27,7 @@ import { openHistoryScreen } from '../pv/js/screens-history.js';
 import { buildComenziActive } from '../pv/js/screens-comenzi.js';
 import { openSettingsScreen } from '../pv/js/screens-setup.js';
 
-export const SOFER_VERSION = 's82';
+export const SOFER_VERSION = 's83';
 
 const KEY_ZI = 'ee-sofer-zi'; // ziua deschisa: { zi, coleg, carId, km, trasee, zile, zona, ordine, ruta }
 const KEY_ULTIMA = 'ee-sofer-ultima'; // ultimele alegeri (masina, traseu, zona) — precompletare
@@ -152,20 +152,37 @@ function listeImplicite() {
   return { colegi: [], trasee: ['Traseu I', 'Traseu II', 'Traseu III', TRASEU_EV], traseeInfo: {}, zone: [], saptamani: [], ...(citeste(KEY_LISTE) || {}) };
 }
 
+// s83 (hotărât de Ovidiu, 24.12): mașina de sub traseu = ultima cu care s-a mers pe el. Mașina trecută pe alt traseu într-o ZI ULTERIOARĂ dispare
+// de pe cel vechi; pe două trasee în aceeași zi rămâne la amândouă. Ruta liberă și Traseu-EV nu schimbă nimic. Aceeași regulă e în GestiuneEE (trMasini).
+function masiniPeTrasee(rute) {   // rute = cea mai nouă prima
+  const ult = {}, zi = {};
+  rute.forEach((s) => {
+    const T = String(s.last_masina || '').split('+').map((x) => x.trim()).filter((x) => x && x !== 'TOATE' && x !== RUTA_LIBERA && x !== TRASEU_EV);
+    if (!T.length || !s.vehicle_plate) return;
+    T.forEach((t) => { if (!ult[t]) ult[t] = s; });
+    if (!zi[s.vehicle_plate] || s.session_date > zi[s.vehicle_plate]) zi[s.vehicle_plate] = s.session_date;
+  });
+  const out = {};
+  Object.entries(ult).forEach(([t, s]) => { if (zi[s.vehicle_plate] <= s.session_date) out[t] = s.vehicle_plate; });
+  return out;
+}
+
 async function incarcaListe() {
   const liste = listeImplicite();
   const cuLimita = (p) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((r) => setTimeout(() => r(null), 6000))]);
   try {
     const sb = await getSupabase();
-    const [colegi, clienti, sesiuni, tr] = await Promise.all([
+    const [colegi, clienti, sesiuni, tr, rute] = await Promise.all([
       cuLimita(listDriversForLogin()),
       cuLimita(sb.from('clients').select('masina')),
       cuLimita(sb.from('route_sessions').select('zona').not('zona', 'is', null).order('created_at', { ascending: false }).limit(300)),
-      cuLimita(sb.from('trasee').select('nume,nota,ordine,activ,masini(nr)')),   // s69: masina obisnuita pe traseu (doar informativ)
+      cuLimita(sb.from('trasee').select('nume,nota,ordine,activ')),
+      cuLimita(sb.from('route_sessions').select('session_date,vehicle_plate,last_masina,created_at').order('created_at', { ascending: false }).limit(200)),   // s83
     ]);
     if (tr?.data) {
+      const vechi = liste.traseeInfo || {}, mas = rute?.data ? masiniPeTrasee(rute.data) : null;   // fara raspuns: ramane ce se stia
       liste.traseeInfo = {};
-      tr.data.forEach((r) => { liste.traseeInfo[r.nume] = { masina: r.masini?.nr || '', nota: r.nota || '', ordine: r.ordine ?? 99, activ: r.activ !== false }; });
+      tr.data.forEach((r) => { liste.traseeInfo[r.nume] = { masina: (mas ? mas[r.nume] : vechi[r.nume]?.masina) || '', nota: r.nota || '', ordine: r.ordine ?? 99, activ: r.activ !== false }; });
     }
     if (colegi?.drivers?.length) liste.colegi = colegi.drivers.map((d) => d.full_name).filter(Boolean);
     if (clienti?.data?.length) {
@@ -321,7 +338,7 @@ function construiesteZiua({ initial, liste, gata, inapoi, cereColeg, nota }) {
   if (z.kmBlocat) { km.input.readOnly = true; km.input.style.opacity = '0.75'; }   // s54: ruta continuă pe alt telefon — km de dimineață
 
   // s69 (cerut de Ovidiu, 03.12): butoane cu colturi de 8px, alese = fundal verde (fara bifa), asezate egal pe latime;
-  // sub traseu scrie mic masina obisnuita (Nomenclatoare → Trasee din GestiuneEE) — doar informativ
+  // sub traseu scrie mic ultima masina cu care s-a mers pe el (s83) — doar informativ
   // s77: `singur` = valoarea care se alege SINGURĂ (Rută liberă): o bifezi → celelalte se debifează; bifezi alta → ea se debifează
   function bife(valori, alese, clsRand, laSchimbare, singur) {
     const rand = el('div', { class: 'sofer-bife ' + (clsRand || '') });
@@ -342,21 +359,41 @@ function construiesteZiua({ initial, liste, gata, inapoi, cereColeg, nota }) {
     return { nod: rand, valori: () => valori.map((x) => x.v).filter((v) => set.has(v)) };
   }
   const infoTr = liste.traseeInfo || {};
-  const subTr = (t) => infoTr[t]?.masina || infoTr[t]?.nota || (t === TRASEU_EV ? 'evenimente' : '');
+  const subTr = (t) => infoTr[t]?.masina || infoTr[t]?.nota || (t === TRASEU_EV ? 'evenimente' : '\u00a0');
   // s77 (cerut de Ovidiu, 18.12): „Rută liberă” — toți clienții activi, cei mai apropiați de mașină sus; oricare mașină, și două deodată
   const trLista = liste.trasee.map((t) => ({ v: t, t, sub: subTr(t) })).concat([{ v: RUTA_LIBERA, t: '🧭 ' + RUTA_LIBERA, sub: 'toți clienții · cei mai apropiați sus · oricare mașină', cls: 'sofer-bifa-lib' }]);
   const trasee = bife(trLista, z.trasee, liste.trasee.length <= 4 ? 'sofer-bife-tr4' : 'sofer-bife-tr3', () => arataInfoMasina(), RUTA_LIBERA);
   const zile = bife(ZILE, z.zile, 'sofer-bife-zile');
-  // informare (nu blocheaza nimic): masina aleasa azi difera de masina obisnuita a traseului bifat
+  // informare (nu blocheaza nimic): masina aleasa azi difera de ultima masina a traseului bifat
   const infoMasina = el('div', { class: 'sofer-info-masina' }, ['']);
   function arataInfoMasina() {
     const car = masinaDupaId(masina.sel.value);
     const l = car ? trasee.valori().filter((t) => infoTr[t]?.masina && infoTr[t].masina !== car.numar) : [];
-    infoMasina.textContent = l.length ? 'ℹ️ ' + l.map((t) => `De obicei ${t} merge cu ${infoTr[t].masina}`).join('; ') + `. Azi: ${car.numar}. Poți continua.` : '';
+    infoMasina.textContent = l.length ? 'ℹ️ ' + l.map((t) => `Ultima dată ${t} a mers cu ${infoTr[t].masina}`).join('; ') + `. Azi: ${car.numar}. Poți continua.` : '';
     infoMasina.style.display = l.length ? '' : 'none';
   }
   masina.sel.addEventListener('change', arataInfoMasina);
   arataInfoMasina();
+  // s83 (cerut de Ovidiu, 24.12): masina predata peste zi — ruta celuilalt sofer trebuie finalizata intai (altfel km si orele lui ies gresit). Nu blocheaza.
+  const infoRuta = el('div', { class: 'sofer-info-masina sofer-info-ruta' }, ['']);
+  let infoRutaNr = 0;
+  async function arataInfoRuta() {
+    const nr = ++infoRutaNr, car = masinaDupaId(masina.sel.value);
+    infoRuta.style.display = 'none';
+    if (!car) return;
+    try {
+      const sb = await getSupabase();
+      const { data } = await sb.from('route_sessions').select('driver1,session_date,created_at').eq('vehicle_plate', car.numar).eq('status', 'activa')
+        .neq('driver1', stare.driver?.name || '').order('created_at', { ascending: false }).limit(1);
+      const s = data && data[0];
+      if (nr !== infoRutaNr || !s) return;
+      const d = new Date(s.created_at), ora = d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }), azi = d.toDateString() === new Date().toDateString();
+      infoRuta.textContent = `⚠️ ${car.numar} are o rută nefinalizată: ${s.driver1}, pornită ${azi ? 'azi' : String(s.session_date).split('-').reverse().join('.')} la ${ora}. Roagă-l să apese „Finalizează ruta” cu km de la bord. Poți continua.`;
+      infoRuta.style.display = '';
+    } catch (e) { /* fara semnal: fara mesaj */ }
+  }
+  masina.sel.addEventListener('change', arataInfoRuta);
+  arataInfoRuta();
 
   const zona = el('input', { class: 'field-input', type: 'text', placeholder: 'ex. HUNEDOARA, DEVA', list: 'sofer-zone', autocapitalize: 'characters' });
   zona.value = z.zona || '';
@@ -396,6 +433,7 @@ function construiesteZiua({ initial, liste, gata, inapoi, cereColeg, nota }) {
     nota ? el('div', { style: 'background:rgba(46,139,60,.18);border:1px solid #2E8B3C;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:600;line-height:1.45' }, [nota]) : null,
     echipa,
     masina.nod,
+    infoRuta,
     km.nod,
     camp('Traseu', el('div', {}, [trasee.nod, infoMasina]), 'Poți bifa mai multe. Nimic bifat = toate traseele. Rută liberă = toți clienții, cei mai apropiați sus.'),
     camp('Ziua', zile.nod, 'Poți bifa mai multe zile (rută complementară).'),
