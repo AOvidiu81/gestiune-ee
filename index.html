@@ -1364,7 +1364,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.31</span>
+  <span class="ver">v12.32</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -15561,11 +15561,12 @@ async function loadAtentie(){
                               v: [a.anexa || "", numeClient(c), [a.loc, a.sat].filter(Boolean).join(", "), a.produs || "", a.cant || 0] }; }));
 
   // v6.50: perioade facturate în avans care se termină în ≤ 7 zile (sau s-au terminat de < 31 de zile) fără o perioadă următoare
-  { const FPx = fper.data || [], peste7 = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), inapoi = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 10);
+  // v12.32 (cerut de Ovidiu, 24.12): doar avans / proformă — perioadele NU FACTURAM (ex. sărbătorile) nu sunt avansuri și nici nu țin loc de factură nouă
+  { const FPx = (fper.data || []).filter(p => p.document !== "NU FACTURAM"), peste7 = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), inapoi = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 10);
     add("fact_avans", "Avansuri care se termină",
       "Perioade facturate în avans / proformă care se termină în cel mult 7 zile (sau s-au terminat, fără factură nouă). Întreabă clientul dacă mai dorește: perioadă nouă (Facturare → dublu clic pe dată) sau ridicare.",
       ["Client", "Anexă", "Locație", "Perioada", "Document", "Se termină în (zile)"],
-      FPx.filter(p => p.pana <= peste7 && p.pana >= inapoi && !FPx.some(q => q.anexa_id === p.anexa_id && q.de > p.pana))
+      FPx.filter(p => /AVANS|PROFORMA/.test(p.document || "") && p.pana <= peste7 && p.pana >= inapoi && !FPx.some(q => q.anexa_id === p.anexa_id && q.de > p.pana))
         .map(p => ({ p, a: ANX.find(x => x.id === p.anexa_id) })).filter(o => o.a && !stRid(o.a.status))
         .sort((x, y) => x.p.pana.localeCompare(y.p.pana))
         .map(({ p, a }) => { const c = CTR.find(x => x.id === a.contract_id) || {};
