@@ -1366,7 +1366,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.33</span>
+  <span class="ver">v12.34</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -2824,15 +2824,16 @@ function numeFisScurt(n, max){
         <div class="maf"><label>Frecvență servisare</label><select id="ma-frecv"></select></div>
         <div class="maf"><label>Zile servisare</label><input type="hidden" id="ma-zi"><div class="zile-bife" id="ma-zile"><label><input type="checkbox" value="LUNI" onchange="ziCiteste()">L</label><label><input type="checkbox" value="MARTI" onchange="ziCiteste()">Ma</label><label><input type="checkbox" value="MIERCURI" onchange="ziCiteste()">Mi</label><label><input type="checkbox" value="JOI" onchange="ziCiteste()">J</label><label><input type="checkbox" value="VINERI" onchange="ziCiteste()">V</label><label><input type="checkbox" value="SAMBATA" onchange="ziCiteste()">S</label><label><input type="checkbox" value="DUMINICA" onchange="ziCiteste()">D</label></div></div>
       </div>
-      <div class="ma-g c2">
+      <div class="ma-g c3">
         <div class="maf"><label>Persoană contact șantier</label><input id="ma-pers"></div>
         <div class="maf"><label>Telefon</label><input id="ma-tel"></div>
+        <div class="maf" title="Depozitul din care au plecat produsele (coloana „Livrat din depozit” din Raport lună). Stocul se socotește din comandă, nu de aici."><label>Livrat din depozit</label><select id="ma-dep"></select></div>
       </div>
     </div>
     <!-- v4.80: câmpuri care nu se mai arată (vin din comandă / nu se folosesc pe anexă); valorile se păstrează -->
     <div style="display:none">
       <input type="date" id="ma-dx"><input id="ma-xt">
-      <select id="ma-dep"></select><select id="ma-ctrdep"></select>
+      <select id="ma-ctrdep"></select>
       <input type="number" step="0.01" id="ma-transp" value="0">
     </div>
     <div class="row" style="margin-top:14px;justify-content:flex-end">
@@ -16995,17 +16996,18 @@ async function rrToate(tabel){
   }
   return tot;
 }
-// v6.18: săptămâni LUNI–DUMINICĂ; W1 = săptămâna în care cade 1 ianuarie. Cod = an*100 + W (ex. 202642), calculat, fără week_meta.
-// Săptămâna care prinde 1 ianuarie are codul anului nou (202701); în anul vechi apare ca ultima (W53).
+// v6.18: săptămâni LUNI–DUMINICĂ. Cod = an*100 + W (ex. 202642), calculat, fără week_meta.
+// 25.12.2026 (cerut de Ovidiu): ordinea calendarului, ca la „Week Nr.” de sus (ISO): 28.12.2026–03.01.2027 = W53 (202653), 04.01.2027 = W1 (202701).
+// W1 = săptămâna în care cade 4 ianuarie; o săptămână are un singur număr. (Până acum: săptămâna cu 1 ianuarie era W1 a anului nou.)
 function sIso(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-function sLuni1(an){ const d = new Date(an, 0, 1, 12); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
+function sLuni1(an){ const d = new Date(an, 0, 4, 12); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
 function sCod(iso){ const [a, l, z] = String(iso).slice(0, 10).split("-").map(Number), d = new Date(a, l - 1, z, 12);
-  if(d >= sLuni1(a + 1)) return (a + 1) * 100 + 1;
-  return a * 100 + Math.floor(Math.round((d - sLuni1(a)) / 864e5) / 7) + 1; }
+  const an = d >= sLuni1(a + 1) ? a + 1 : d < sLuni1(a) ? a - 1 : a;
+  return an * 100 + Math.floor(Math.round((d - sLuni1(an)) / 864e5) / 7) + 1; }
 function sStart(cod){ const d = sLuni1(Math.floor(cod / 100)); d.setDate(d.getDate() + 7 * (cod % 100 - 1)); return d; }
 function sInfo(cod){ const s = sStart(cod), e = new Date(s); e.setDate(e.getDate() + 6); return { num: cod, start: sIso(s), end: sIso(e) }; }
 function sMuta(cod, n){ const s = sStart(cod); s.setDate(s.getDate() + 7 * n); return sCod(sIso(s)); }
-function sAn(an){ const L = [], sf = sCod(an + "-12-31"); let c = an * 100 + 1; while(L.length < 60){ L.push(c); if(c === sf) break; c = sMuta(c, 1); } return L; }
+function sAn(an){ const L = [], sf = sCod(an + "-12-28"); let c = an * 100 + 1; while(L.length < 60){ L.push(c); if(c === sf) break; c = sMuta(c, 1); } return L; }
 function rrSapt(zi){ return zi ? sCod(zi) : null; } // zi = "aaaa-ll-zz" -> cod săptămână (202642)
 // eticheta săptămânii în anul ales: săptămâna comună cu anul următor apare ca W53 în anul vechi
 function rrEt(cod){ const an = +$("rr-an").value; if(an && Math.floor(cod / 100) !== an){ const i = sAn(an).indexOf(cod); if(i >= 0) return "W" + (i + 1); } return "W" + (cod % 100); }
@@ -17015,7 +17017,7 @@ function rrSaptOpt(){
   $("rr-sapt").innerHTML = [...L].reverse().map(c => { const w = sInfo(c), g = zo(w), t = g === "sa" ? " · săpt. asta" : g === "st" ? " · trecută" : g === "sv" ? " · viitoare" : "";
     const alt = Math.floor(c / 100) !== an ? ` (= W${c % 100} ${Math.floor(c / 100)})` : "";
     return `<option value="${c}"${g ? ` class="zo-${g}"` : ""}>${rrEt(c)} · ${fmtD(w.start)} – ${fmtD(w.end)}${alt}${t}</option>`; }).join("");
-  $("rr-sapt").value = String(L.includes(azi) ? azi : an < new Date().getFullYear() ? L[L.length - 1] : L[0]);
+  $("rr-sapt").value = String(L.includes(azi) ? azi : an < Math.floor(azi / 100) ? L[L.length - 1] : L[0]);
   rrSaptCul();
 }
 function rrCod(v){
@@ -17053,7 +17055,7 @@ function rrOptiuni(id, valori, toate){
 function rrSaptCul(){ const el = $("rr-sapt"), o = el.options[el.selectedIndex]; el.className = o ? o.className : ""; }
 function rrUmpleFiltre(){
   // v6.18: An (2026 … anul următor), apoi săptămânile anului, calculate; săptămâna asta / trecută / viitoare colorate ca în Comenzi
-  const an = new Date().getFullYear(), ani = []; for(let a = Math.min(2026, an); a <= an + 1; a++) ani.push(a);
+  const an = Math.floor(sCod(today()) / 100), ani = []; for(let a = Math.min(2026, an); a <= an + 1; a++) ani.push(a);   // v12.34: anul săptămânii de azi (1–3 ianuarie 2027 = încă W53 / 2026)
   $("rr-an").innerHTML = ani.map(a => `<option value="${a}">${a}</option>`).join(""); $("rr-an").value = String(an);
   rrSaptOpt();
   const zile = [...new Set(RR.cl.map(c => rrNorm(c.ziua)).filter(Boolean))].sort((a,b) => RR_ZILE.indexOf(a) - RR_ZILE.indexOf(b));
@@ -17133,7 +17135,7 @@ function rrAplicaCerut(){
   const pune = (id, v) => { $(id).value = [...$(id).options].some(o => o.value === v) ? v : ""; };
   const unul = x => { const l = String(x || "").split("+").map(t => t.trim()).filter(Boolean); return l.length === 1 && l[0].toUpperCase() !== "TOATE" ? l[0] : ""; };
   if(d.zi){
-    const w = sCod(d.zi), an = String(+d.zi.slice(0, 4));
+    const w = sCod(d.zi), an = String(Math.floor(w / 100));   // v12.34
     if([...$("rr-an").options].some(o => o.value === an)){ $("rr-an").value = an; rrSaptOpt(); }
     if(![...$("rr-sapt").options].some(o => o.value === String(w)) && [...$("rr-an").options].some(o => o.value === String(Math.floor(w / 100)))){ $("rr-an").value = String(Math.floor(w / 100)); rrSaptOpt(); }
     pune("rr-sapt", String(w)); rrSaptCul();

@@ -27,7 +27,7 @@ import { openHistoryScreen } from '../pv/js/screens-history.js';
 import { buildComenziActive } from '../pv/js/screens-comenzi.js';
 import { openSettingsScreen } from '../pv/js/screens-setup.js';
 
-export const SOFER_VERSION = 's84';
+export const SOFER_VERSION = 's85';
 
 const KEY_ZI = 'ee-sofer-zi'; // ziua deschisa: { zi, coleg, carId, km, trasee, zile, zona, ordine, ruta }
 const KEY_ULTIMA = 'ee-sofer-ultima'; // ultimele alegeri (masina, traseu, zona) — precompletare
@@ -200,17 +200,18 @@ async function incarcaListe() {
   return liste;
 }
 
-// v6.18: săptămâni LUNI–DUMINICĂ; W1 = săptămâna în care cade 1 ianuarie. Cod = an*100 + W (ex. 202642), calculat, fără week_meta.
-// Săptămâna care prinde 1 ianuarie are codul anului nou (202701); în anul vechi apare ca ultima (W53).
+// v6.18: săptămâni LUNI–DUMINICĂ. Cod = an*100 + W (ex. 202642), calculat, fără week_meta.
+// 25.12.2026 (cerut de Ovidiu): ordinea calendarului, ca la „Week Nr.” de sus (ISO): 28.12.2026–03.01.2027 = W53 (202653), 04.01.2027 = W1 (202701).
+// W1 = săptămâna în care cade 4 ianuarie; o săptămână are un singur număr. (Până acum: săptămâna cu 1 ianuarie era W1 a anului nou.)
 function sIso(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-function sLuni1(an){ const d = new Date(an, 0, 1, 12); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
+function sLuni1(an){ const d = new Date(an, 0, 4, 12); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
 function sCod(iso){ const [a, l, z] = String(iso).slice(0, 10).split("-").map(Number), d = new Date(a, l - 1, z, 12);
-  if(d >= sLuni1(a + 1)) return (a + 1) * 100 + 1;
-  return a * 100 + Math.floor(Math.round((d - sLuni1(a)) / 864e5) / 7) + 1; }
+  const an = d >= sLuni1(a + 1) ? a + 1 : d < sLuni1(a) ? a - 1 : a;
+  return an * 100 + Math.floor(Math.round((d - sLuni1(an)) / 864e5) / 7) + 1; }
 function sStart(cod){ const d = sLuni1(Math.floor(cod / 100)); d.setDate(d.getDate() + 7 * (cod % 100 - 1)); return d; }
 function sInfo(cod){ const s = sStart(cod), e = new Date(s); e.setDate(e.getDate() + 6); return { num: cod, start: sIso(s), end: sIso(e) }; }
 function sMuta(cod, n){ const s = sStart(cod); s.setDate(s.getDate() + 7 * n); return sCod(sIso(s)); }
-function sAn(an){ const L = [], sf = sCod(an + "-12-31"); let c = an * 100 + 1; while(L.length < 60){ L.push(c); if(c === sf) break; c = sMuta(c, 1); } return L; }
+function sAn(an){ const L = [], sf = sCod(an + "-12-28"); let c = an * 100 + 1; while(L.length < 60){ L.push(c); if(c === sf) break; c = sMuta(c, 1); } return L; }
 // Aceeasi regula ca in aplicatia de rute: saptamana in care cade ziua de azi (s47: calculata, cod 202642)
 function optiuniOrdine() {
   const opt = [
