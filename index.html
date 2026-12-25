@@ -1366,7 +1366,7 @@ function numeFisScurt(n, max){
   <button id="btn-instaleaza" class="btn sec" style="display:none;padding:5px 11px;font-size:12px;white-space:nowrap" onclick="instaleaza()">⬇ Instalează</button>
   <span id="rz-w"><button id="rz-reset" class="pictograma" title="Lățimi implicite — pune coloanele din tabelele acestei file înapoi cum erau">↺ Reset layout</button><i class="rz-sep">|</i></span>
   <button id="az-btn" class="pictograma az-btn" onclick="azComuta()">Auto</button><i class="rz-sep">|</i><span id="tz-w" title="Mărimea tabelului (doar tabelul, restul rămâne la fel), din 5 în 5%. Fiecare meniu își ține minte mărimea lui. Merge și cu Ctrl + rotița mausului, Ctrl + / Ctrl − / Ctrl 0. Dublu clic pe procent = scrii tu valoarea."><button class="pictograma" onclick="tzPas(-1)" aria-label="Micșorează tabelul">−</button><b id="tz-v" ondblclick="tzScrie()" title="Dublu clic = scrii mărimea (ex. 87), Enter">100%</b><input id="tz-in" type="number" min="30" max="300" step="5" style="display:none"><button class="pictograma" onclick="tzPas(1)" aria-label="Mărește tabelul">+</button></span>
-  <span class="ver">v12.34</span>
+  <span class="ver">v12.35</span>
   <button id="btn-tema" class="pictograma" title="Schimbă tema (închisă / deschisă)" onclick="schimbaTema()">☀</button>
   <span id="conn" class="ver">●</span>
 </header>
@@ -7931,6 +7931,17 @@ async function inchVerifica(anexaId){
   calendarActiveaza($("mod-inch"));   // v4.60: data ridicării zz-ll-aaaa
   $("mod-inch").classList.add("on");
 }
+// v12.35 (revizuirea din 23.12, OK Ovidiu 25.12): „totul sau nimic” — modificările unei închideri pleacă într-o singură cerere (funcția salveaza_tot din bază).
+// Dacă pică netul sau o regulă refuză un rând, nu rămâne nimic pe jumătate. Întoarce textul erorii sau null.
+async function salveazaTot(ops){
+  if(!ops.length) return null;
+  try{
+    const { error } = await db.rpc("salveaza_tot", { p_ops: ops.map(o => ({ ...o, ids: o.ids.map(String) })) });
+    if(!error) return null;
+    const net = /fetch|network|load failed/i.test(error.message || "");
+    return net ? "Fără răspuns de la server. Verifică internetul, reîncarcă pagina și vezi dacă ridicarea apare închisă, apoi încearcă din nou." : (error.message || String(error)) + " — nu s-a salvat nimic.";
+  }catch(e){ return "Fără răspuns de la server. Verifică internetul, reîncarcă pagina și vezi dacă ridicarea apare închisă, apoi încearcă din nou."; }
+}
 async function inchSalveaza(){
   const p=INCH; if(!p) return;
   const bif=id=>{ const e=$(id); return !!(e && e.checked && !e.disabled); };
@@ -7938,15 +7949,16 @@ async function inchSalveaza(){
   if(!vAnexa && !vPuncte && !vCtr && !vCli){ toast("Nu ai bifat nimic",true); return; }
   if(vCtr && !vAnexa && !p.anexaDeja){ toast("Contractul se finalizează doar împreună cu anexa",true); return; }
   if(vCli && !vCtr){ toast("Clientul trece pe inactiv doar împreună cu contractul",true); return; }
-  const facute=[];
+  const facute=[], ops=[];   // v12.35: toate modificările pleacă împreună (salveaza_tot) — ori se salvează toate, ori niciuna
   if(vAnexa){ const ev=/^EVENIMENT/i.test(String(p.a.status||"")) || String(p.a.forma||"").toUpperCase()==="EVENIMENT";   // v6.80
-    const {error}=await db.from("anexe").update({status:ev?"EVENIMENT-R":"RIDICARE",data_ridicarii:$("mi-zi").value||p.zi||today()}).in("id",p.anexeLoc.length?p.anexeLoc:[p.a.id]);  /* v4.98: toate anexele locației */ if(error){toast(error.message,true);return;} facute.push("anexa"); }
-  if(vPuncte){ const {error}=await db.from("clients").update({status:"INACTIV",updated_at:new Date().toISOString()}).in("id",p.puncte.map(x=>x.id)); if(error){toast(error.message,true);return;} facute.push(p.puncte.length+" puncte de rută"); }
+    ops.push({t:"anexe",ids:p.anexeLoc.length?p.anexeLoc:[p.a.id],set:{status:ev?"EVENIMENT-R":"RIDICARE",data_ridicarii:$("mi-zi").value||p.zi||today()}});  /* v4.98: toate anexele locației */ facute.push("anexa"); }
+  if(vPuncte){ ops.push({t:"clients",ids:p.puncte.map(x=>x.id),set:{status:"INACTIV",updated_at:new Date().toISOString()}}); facute.push(p.puncte.length+" puncte de rută"); }
   if(vCtr){
     if(!nomv("stare").includes("FINALIZAT")){ const {error}=await db.from("nomenclatoare").insert({tip:"stare",valoare:"FINALIZAT",ordine:(NOM.stare||[]).length}); if(error){toast(error.message,true);return;} await reloadNom(); }
-    const {error}=await db.from("contracte").update({stare:"FINALIZAT"}).eq("id",p.k.id); if(error){toast(error.message,true);return;} facute.push("contractul");
+    ops.push({t:"contracte",ids:[p.k.id],set:{stare:"FINALIZAT"}}); facute.push("contractul");
   }
-  if(vCli){ const {error}=await db.from("clienti").update({activ:false}).eq("id",p.c.id); if(error){toast(error.message,true);return;} facute.push("clientul"); }
+  if(vCli){ ops.push({t:"clienti",ids:[p.c.id],set:{activ:false}}); facute.push("clientul"); }
+  const eT=await salveazaTot(ops); if(eT){ toast(eT,true); return; }
   INCH=null; closeModal("mod-inch"); await reloadClienti(); toast("Închis: "+facute.join(", "));
 }
 // ================= v7.20 (cerut de Ovidiu, 28.10): „✓ Închide ridicarea” — un singur pas după PV =================
@@ -8264,15 +8276,15 @@ function riRender(){
 }
 async function riSalveaza(){
   riCiteste(); const P = RI; if(!P) return;
-  const m = P.m, facute = [];
+  const m = P.m, facute = [], ops = [], dupa = [];   // v12.35: ops = toate modificările, trimise împreună la sfârșit (salveaza_tot); dupa = ce se schimbă pe ecran după reușită
   const gres = e => { toast((e && e.message) || String(e), true); return false; };
   const pune = (id, f, v, grup) => [MISC, CMA, R_MIS].forEach(L => (L || []).forEach(x => { if(x.id === id || (grup && x.grup_id === id)) x[f] = v; }));
   const planuri = P.R.map(riPlan);
   const btn = $("ri-ok"); btn.disabled = true;
   try{
     if(!P.pvOk && P.pvSet){
-      const { error } = await db.from("miscari").update({ pv: "V" }).or(`id.eq.${m.id},grup_id.eq.${m.id}`); if(error) return gres(error);
-      pune(m.id, "pv", "V", true); facute.push("PV = V");
+      ops.push({ t: "miscari", ids: [m.id], grup: true, set: { pv: "V" } });
+      dupa.push(() => pune(m.id, "pv", "V", true)); facute.push("PV = V");
     }
     const ctrDone = new Set(), cliDone = new Set();
     for(let k = 0; k < P.R.length; k++){
@@ -8282,15 +8294,15 @@ async function riSalveaza(){
           const rec = {}; A_DEF.clients.campuri.forEach(f => { if(f.c in x.rec) rec[f.c] = x.rec[f.c]; });
           if(Array.isArray(x.rec.echipamente)) rec.echipamente = x.rec.echipamente;   // v7.30: marcajul sponsorizării
           ruteProgrameaza(rec, x); rec.updated_at = new Date().toISOString();
-          const { error } = await db.from("clients").update(rec).eq("id", x.id); if(error) return gres(error);
+          ops.push({ t: "clients", ids: [x.id], set: rec });
         }
-        const { error } = await db.from("miscari").update({ rt: "V" }).eq("id", r.id); if(error) return gres(error);
-        pune(r.id, "rt", "V"); facute.push(o.calc.coada.length + (o.calc.coada.length === 1 ? " punct de rută" : " puncte de rută") + " + RT");
+        ops.push({ t: "miscari", ids: [r.id], set: { rt: "V" } });
+        dupa.push(() => pune(r.id, "rt", "V")); facute.push(o.calc.coada.length + (o.calc.coada.length === 1 ? " punct de rută" : " puncte de rută") + " + RT");
       }
       if(o.calc.ev && o.ev && o.evPct.length && (o.calc.ext || (p && p.ultima))){
-        const { error } = await db.from("clients").update({ status: "INACTIV", updated_at: new Date().toISOString() }).in("id", o.evPct.map(x => x.id)); if(error) return gres(error);
+        ops.push({ t: "clients", ids: o.evPct.map(x => x.id), set: { status: "INACTIV", updated_at: new Date().toISOString() } });
         facute.push(o.evPct.length + " puncte eveniment → INACTIV");
-        if(o.calc.ext && r.rt !== "V"){ const { error: e3 } = await db.from("miscari").update({ rt: "V" }).eq("id", r.id); if(e3) return gres(e3); pune(r.id, "rt", "V"); }   // v8.10
+        if(o.calc.ext && r.rt !== "V"){ ops.push({ t: "miscari", ids: [r.id], set: { rt: "V" } }); dupa.push(() => pune(r.id, "rt", "V")); }   // v8.10
       }
       const de = o.ser.filter(x => o.bif.has(x.id) && x.stare === "LA CLIENT");
       if(de.length){
@@ -8304,30 +8316,33 @@ async function riSalveaza(){
           return n.length ? [String(x.observatii || "").trim(), ...n].filter(Boolean).join("; ") : null; };
         const baza = { stare: "RIDICATA", data_ridicarii: r.data || today(), miscare_ridicare_id: r.id, updated_at: new Date().toISOString() };
         const simple = de.filter(x => !nota(x)), cuNota = de.filter(x => nota(x));
-        if(simple.length){ const { error } = await db.from("serii").update(baza).in("id", simple.map(x => x.id)); if(error) return gres(error); }
-        for(const x of cuNota){ const { error } = await db.from("serii").update({ ...baza, observatii: nota(x) }).eq("id", x.id); if(error) return gres(error); }
+        if(simple.length) ops.push({ t: "serii", ids: simple.map(x => x.id), set: baza });
+        for(const x of cuNota) ops.push({ t: "serii", ids: [x.id], set: { ...baza, observatii: nota(x) } });
         facute.push(de.length + " serii ridicate" + (cuNota.length ? " (" + cuNota.length + " cu notă: confirmată / citită de șofer / model)" : ""));
       }
       if(p && p.ultima){
         if(o.anexa && !p.anexaDeja){
           const ev = /^EVENIMENT/i.test(String(p.a.status || "")) || String(p.a.forma || "").toUpperCase() === "EVENIMENT" || r.tip_miscare === "EVENIMENT-R";
-          const { error } = await db.from("anexe").update({ status: ev ? "EVENIMENT-R" : "RIDICARE", data_ridicarii: o.zi || r.data || today() }).in("id", p.anexeLoc); if(error) return gres(error);
+          ops.push({ t: "anexe", ids: p.anexeLoc, set: { status: ev ? "EVENIMENT-R" : "RIDICARE", data_ridicarii: o.zi || r.data || today() } });
           facute.push("anexa → " + (ev ? "EVENIMENT-R" : "RIDICARE"));
-          const { data: ra } = await db.from("clients").select("id,client_key,status,anexe_ids,echipamente").like("client_key", "A%");
-          const ramase = (ra || []).filter(x => x.status !== "INACTIV" && !spN(x) && (p.loc.some(i => punctAlAnexei(x.client_key, i)) || (x.anexe_ids || []).map(Number).some(i => p.loc.includes(i))));
-          if(ramase.length){ const { error: e2 } = await db.from("clients").update({ status: "INACTIV", updated_at: new Date().toISOString() }).in("id", ramase.map(x => x.id)); if(e2) return gres(e2); facute.push(ramase.length + " puncte rămase → INACTIV"); }
+          const { data: ra, error: eR } = await db.from("clients").select("id,client_key,status,anexe_ids,echipamente").like("client_key", "A%"); if(eR) return gres(eR);
+          const inch = new Set(ops.filter(q => q.t === "clients" && q.set.status === "INACTIV").flatMap(q => q.ids));   // v12.35: cele puse deja pe INACTIV mai sus, încă netrimise
+          const ramase = (ra || []).filter(x => x.status !== "INACTIV" && !inch.has(x.id) && !spN(x) && (p.loc.some(i => punctAlAnexei(x.client_key, i)) || (x.anexe_ids || []).map(Number).some(i => p.loc.includes(i))));
+          if(ramase.length){ ops.push({ t: "clients", ids: ramase.map(x => x.id), set: { status: "INACTIV", updated_at: new Date().toISOString() } }); facute.push(ramase.length + " puncte rămase → INACTIV"); }
         }
         if(o.ctr && p.k && !ctrDone.has(p.k.id)){
           if(!nomv("stare").includes("FINALIZAT")){ const { error } = await db.from("nomenclatoare").insert({ tip: "stare", valoare: "FINALIZAT", ordine: (NOM.stare || []).length }); if(error) return gres(error); await reloadNom(); }
-          const { error } = await db.from("contracte").update({ stare: "FINALIZAT" }).eq("id", p.k.id); if(error) return gres(error);
+          ops.push({ t: "contracte", ids: [p.k.id], set: { stare: "FINALIZAT" } });
           ctrDone.add(p.k.id); facute.push("contractul " + p.k.nr_ctr);
         }
         if(o.cli && o.ctr && p.c && !cliDone.has(p.c.id)){
-          const { error } = await db.from("clienti").update({ activ: false }).eq("id", p.c.id); if(error) return gres(error);
+          ops.push({ t: "clienti", ids: [p.c.id], set: { activ: false } });
           cliDone.add(p.c.id); facute.push("clientul");
         }
       }
     }
+    const eT = await salveazaTot(ops); if(eT) return gres(eT);
+    dupa.forEach(fn => fn());
   } finally { btn.disabled = false; }
   RI = null; closeModal("mod-ri");
   if($("mod-m").classList.contains("on") && +$("mm-id").value === m.id) closeModal("mod-m");   // formularul avea bifele vechi — să nu le salveze peste
