@@ -27,7 +27,7 @@ import { openHistoryScreen } from '../pv/js/screens-history.js';
 import { buildComenziActive } from '../pv/js/screens-comenzi.js';
 import { openSettingsScreen } from '../pv/js/screens-setup.js';
 
-export const SOFER_VERSION = 's83';
+export const SOFER_VERSION = 's84';
 
 const KEY_ZI = 'ee-sofer-zi'; // ziua deschisa: { zi, coleg, carId, km, trasee, zile, zona, ordine, ruta }
 const KEY_ULTIMA = 'ee-sofer-ultima'; // ultimele alegeri (masina, traseu, zona) — precompletare
@@ -1277,7 +1277,7 @@ function ecranFile() {
         const sb = await getSupabase();
         const [s, a] = await Promise.all([
           sb.from('serii').select('anexa_id,produs,tip,model,serie,punct').eq('stare', 'LA CLIENT').order('id'),
-          sb.from('anexe').select('id,contract_id,anexa,linie_id,jud,loc,sat,accesorii'),   // s31
+          sb.rpc('anexe_pentru_sofer'),   // s84: doar campurile pentru serii, fara pret (inainte: citea direct tabelul anexe)
         ]);
         if (s.error || a.error) return;
         const harta = hartaSerii(s.data || [], a.data || []);
