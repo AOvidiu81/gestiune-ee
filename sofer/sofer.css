@@ -1,0 +1,166 @@
+/* sofer.css — doar ce e nou in „Șofer EE”; restul vine din ../pv/css/styles.css */
+
+.sofer-root { transform: none; }
+.sofer-top { gap: 10px; padding-left: 14px; align-items: stretch; }
+.sofer-cine { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.sofer-nume {
+  font: inherit; font-weight: 800; font-size: 15.5px; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  text-align: left; max-width: 100%; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; /* numele pe cel mult doua randuri, fara „…” */
+}
+.sofer-masina {
+  font: inherit; font-size: 13px; font-weight: 700; color: var(--brand-primary);
+  background: #e7f1ff; border: 1px solid #c7d3e4; border-radius: 999px; padding: 3px 10px; cursor: pointer;
+}
+.sofer-masina:active { background: #d5e6fb; }
+
+.sofer-panouri { flex: 1; position: relative; min-height: 0; }
+.sofer-panou { position: absolute; inset: 0; display: none; flex-direction: column; }
+.sofer-panou.on { display: flex; }
+.sofer-panou > .screen-scroll { flex: 1; }
+.sofer-embedded { transform: none !important; transition: none; z-index: auto; }
+.sofer-iframe { flex: 1; width: 100%; border: 0; display: block; background: var(--surface); }
+
+.sofer-tiles { display: flex; flex-direction: column; gap: 12px; }
+
+.sofer-bara {
+  display: flex; flex-shrink: 0; background: var(--surface-card);
+  border-top: 1px solid var(--border); padding: 4px 6px calc(4px + var(--safe-bottom));
+}
+.sofer-fila {
+  flex: 1; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink-soft);
+  background: none; border: 0; border-radius: 12px; padding: 6px 4px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+}
+.sofer-fila-icon { font-size: 21px; line-height: 1.1; filter: grayscale(1); opacity: .65; }
+.sofer-fila.on { color: var(--brand-primary); background: #e7f1ff; }
+.sofer-fila.on .sofer-fila-icon { filter: none; opacity: 1; }
+/* s43: starea filei Comenzi — azi nepreluate: fundal verde; azi preluate: chenar verde; restul saptamanii: chenar portocaliu */
+.sofer-fila.fila-alerta { background: #d6f3dc; color: #1e6b2d; box-shadow: inset 0 0 0 2px #2E8B3C; }
+.sofer-fila.fila-alerta .sofer-fila-icon { filter: none; opacity: 1; }
+.sofer-fila.fila-verde { box-shadow: inset 0 0 0 2px #2E8B3C; }
+.sofer-fila.fila-portocaliu { box-shadow: inset 0 0 0 2px #D97706; }
+
+.ca-embed-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ca-embed-status .ca-status { margin: 0; }
+
+.sofer-intrebare { color: var(--ink-soft); font-size: 14px; margin-bottom: 14px; }
+.sofer-lista-masini { display: flex; flex-direction: column; gap: 10px; }
+.sofer-setari { display: flex; flex-direction: column; gap: 10px; }
+.sofer-info { color: var(--ink-soft); font-size: 13.5px; }
+
+/* s2 — deschiderea zilei: „Alege un coleg” + „Ziua de azi” */
+.sofer-colegi { display: flex; flex-direction: column; gap: 10px; }
+.sofer-coleg {
+  font: inherit; font-size: 15.5px; font-weight: 700; text-align: left; color: var(--ink, #1b2733);
+  background: #eef3fa; border: 2px solid #c7d3e4; border-radius: 14px; padding: 13px 14px; cursor: pointer;
+}
+.sofer-coleg.on { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; }
+.sofer-echipa {
+  display: block; width: 100%; font: inherit; font-size: 16px; font-weight: 800; text-align: left; color: var(--brand-primary);
+  background: #e7f1ff; border: 1px solid #c7d3e4; border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; cursor: pointer;
+}
+.sofer-bife { display: grid; gap: 6px; }
+.sofer-bife-tr4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 400px) { .sofer-bife-tr4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sofer-bife-tr3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sofer-bifa-lib { grid-column: 1 / -1; }   /* s77: Rută liberă pe rândul ei */
+.sofer-bife-zile { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.sofer-bife-zile .sofer-bifa { font-size: 12.5px; padding: 3px 0; letter-spacing: -0.2px; }
+@media (max-width: 350px) { .sofer-bife-zile { gap: 3px; } .sofer-bife-zile .sofer-bifa { font-size: 11.5px; } }
+.sofer-bifa {
+  font: inherit; font-size: 13px; font-weight: 700; color: var(--ink-soft); line-height: 1.1; min-width: 0; min-height: 36px;
+  background: #eef3fa; border: 1.5px solid #c7d3e4; border-radius: 8px; padding: 3px 2px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden;
+}
+.sofer-bifa-t, .sofer-bifa-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.sofer-bifa-sub { font-size: 11px; font-weight: 500; opacity: .85; margin-top: 1px; }
+.sofer-bifa.on { background: #2E7D46; border-color: #2E7D46; color: #fff; }
+.sofer-info-masina { font-size: 12px; font-weight: 600; color: #1e5a33; background: #eaf3de; border: 1px solid #c0dd97; border-radius: 8px; padding: 6px 9px; margin-top: 6px; line-height: 1.35; }
+.sofer-info-ruta { margin: -4px 0 12px; color: #7a4a00; background: #fff4dc; border-color: #f0c36d; }   /* s83 */
+.sofer-nota { color: var(--ink-soft); font-size: 12px; margin-top: 5px; }
+.sofer-eroare { font-size: 13.5px; font-weight: 700; min-height: 18px; margin-bottom: 8px; }
+
+/* s8 — documente care asteapta semnal */
+.sofer-coada {
+  width: 100%; font: inherit; font-size: 13.5px; font-weight: 700; text-align: left; color: #92400e;
+  background: #fef3c7; border: 1px solid #f0d58a; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; cursor: pointer;
+}
+.sofer-ver { font-size: 11px; font-weight: 700; opacity: .65; white-space: nowrap; }
+/* s23 — dreapta barei de sus: versiune + rotita, iar dedesubt norisorul si numarul de puncte ale rutei */
+.sofer-cine { justify-content: center; gap: 5px; }
+.sofer-dreapta { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; flex-shrink: 0; }
+.sofer-dreapta-sus { display: flex; align-items: center; gap: 8px; }
+.sofer-stare-ruta { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.sofer-nor { font-size: 15px; line-height: 1; }
+.sofer-coada { color: #b45309; }
+.sofer-coada:empty { display: none; }
+.sofer-puncte { color: var(--brand-primary); background: #e7f1ff; border: 1px solid #c7d3e4; border-radius: 999px; padding: 2px 9px; }
+.sofer-puncte:empty { display: none; }
+
+/* s49 — „Azi la depozit” */
+.sofer-coleg-ocupat { opacity: .5; cursor: default; }
+.sofer-coleg-motiv { display: block; font-size: 12px; font-weight: 600; color: var(--ink-soft); margin-top: 2px; }
+.sofer-dep-rand { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid #e3e9f2; }
+.sofer-dep-rand:last-child { border-bottom: 0; }
+.sofer-dep-txt { flex: 1; min-width: 0; }
+.sofer-dep-nume { font-weight: 800; font-size: 15px; }
+.sofer-dep-ore { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+.sofer-dep-rand.plecat .sofer-dep-nume { color: var(--ink-soft); }
+.sofer-dep-pleaca { width: auto; padding: 8px 16px; flex-shrink: 0; }
+
+/* ---------- s62 (cerut de Ovidiu, 26.11): antetul cu logo + cardul contului, Contul meu, legitimatia, datele firmei ---------- */
+.sofer-antet { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 12px; }
+.sofer-logo-btn { background: none; border: 0; padding: 4px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex-shrink: 0; }
+.sofer-logo-btn img { height: 40px; object-fit: contain; }
+.sofer-logo-btn:active { opacity: .6; }
+.sofer-antet-ver { font-size: 10.5px; font-weight: 600; color: var(--ink-soft); opacity: .75; }
+.sofer-cont-card { display: flex; align-items: center; gap: 9px; min-width: 0; max-width: 62%; font: inherit; text-align: left; cursor: pointer;
+  background: #eef3fa; border: 1.5px solid #c7d3e4; border-radius: 14px; padding: 7px 11px 7px 7px; color: var(--brand-primary); }
+.sofer-cont-card:active { background: #dbe7f7; }
+.sofer-cont-poza { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #fff; border: 1px solid #c7d3e4; }
+.sofer-cont-poza.gol { display: flex; align-items: center; justify-content: center; font-size: 19px; }
+.sofer-cont-text { min-width: 0; }
+.sofer-cont-nume { font-weight: 800; font-size: 13.5px; line-height: 1.2; overflow-wrap: anywhere; }
+.sofer-cont-functie { font-size: 11.5px; color: var(--ink-soft); font-weight: 600; }
+.sofer-cont-rand { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #d6dde8; font-size: 14px; }
+.sofer-cont-rand span { color: var(--ink-soft); }
+.sofer-cont-rand b { text-align: right; }
+.sofer-cont-pozarand { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.sofer-cont-pozamare { width: 90px; height: 120px; border-radius: 10px; overflow: hidden; border: 1px solid #c7d3e4; background: #fff; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.sofer-cont-pozamare img { width: 100%; height: 100%; object-fit: cover; }
+.sofer-cont-pozamare img.logo { object-fit: contain; padding: 8px; }
+.sofer-cont-semn { background: #fff; border: 1px solid #d6dde8; border-radius: 10px; padding: 8px; margin-bottom: 10px; text-align: center; }
+.sofer-cont-semn img { max-width: 100%; max-height: 90px; }
+
+/* legitimatia (aceeasi forma in GestiuneEE la tiparire): card 85,6 × 54 mm, totul in procente din latime (cqw) */
+.lg-ecran { background: #1f2a44; }
+/* v99 / s62: legitimatia pe tot ecranul, culcata (landscape). Aplicatia e blocata pe vertical, deci in portret cardul se roteste 90°. */
+.lg-plin { flex: 1; position: relative; overflow: hidden; background: #1f2a44; }
+.lg-rot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(calc(100vw - 24px), calc((100dvh - 80px) * 85.6 / 54)); }
+@media (orientation: portrait) {
+  .lg-rot { transform: translate(-50%, -50%) rotate(90deg); width: min(calc(100dvh - 90px), calc((100vw - 20px) * 85.6 / 54)); }
+}
+.lg-loc { container-type: inline-size; width: 100%; }
+.lg-card { aspect-ratio: 85.6 / 54; background: #fff; color: #141A2E; border-radius: 3.5cqw; overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 8px 28px rgba(0,0,0,.35); font-family: Arial, Helvetica, sans-serif; font-size: 3.2cqw; }
+.lg-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 3cqw; padding: 2.2cqw 3.5cqw 1.4cqw; border-bottom: .9cqw solid #17275A; }
+.lg-sediu { flex-basis: 100%; font-size: 2.4cqw; color: #4b5874; margin-top: .9cqw; padding-top: .8cqw; border-top: .2cqw solid #e3e8f0; }
+.lg-cap img { height: 7.5cqw; }
+.lg-titlu { font-weight: 800; font-size: 4.3cqw; color: #17275A; letter-spacing: .2cqw; }
+.lg-firma { font-size: 2.6cqw; color: #4b5874; }
+.lg-corp { flex: 1; display: flex; gap: 3cqw; padding: 3cqw 3.5cqw 1.5cqw; align-items: center; min-height: 0; }
+.lg-poza { width: 21cqw; height: 28cqw; object-fit: cover; border-radius: 1.5cqw; border: .3cqw solid #c7d3e4; flex-shrink: 0; }
+.lg-poza-logo { display: flex; align-items: center; justify-content: center; background: #f3f6fb; }
+.lg-poza-logo img { width: 85%; }
+.lg-date { flex: 1; min-width: 0; line-height: 1.45; }
+.lg-nume { font-weight: 800; font-size: 4.6cqw; color: #17275A; line-height: 1.15; margin-bottom: .6cqw; overflow-wrap: anywhere; }
+.lg-fn { font-weight: 700; color: #2E8B3C; margin-bottom: 1cqw; text-transform: uppercase; }
+.lg-qr { width: 20cqw; flex-shrink: 0; text-align: center; font-size: 2cqw; color: #4b5874; }
+.lg-instr{display:inline-block;margin-top:1cqw;border:.3cqw solid #17275A;color:#17275A;border-radius:5cqw;padding:.6cqw .9cqw;font-weight:800;font-size:1.6cqw;white-space:nowrap;cursor:pointer;background:#fff}
+.lg-qr svg { width: 100%; height: auto; display: block; margin-bottom: .8cqw; }
+.lg-faraqr { font-size: 2.2cqw; color: #9a3412; }
+.lg-jos { background: #17275A; color: #fff; font-size: 2.4cqw; text-align: center; padding: 1.3cqw 3cqw; }
+
+
