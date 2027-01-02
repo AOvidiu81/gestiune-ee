@@ -431,8 +431,6 @@
     background:var(--activ); color:#06140d; font-weight:700; font-size:0.78rem;
     padding:8px 14px; border-radius:8px; cursor:pointer; white-space:nowrap; flex:none;
   }
-  .excel-import-box{margin-top:10px; padding-top:10px; border-top:1px solid var(--border);}
-  .excel-import-box .tag-btn{background:var(--panel-2);}
 
   .history-item{
     background:var(--panel); border:1px solid var(--border); border-radius:12px;
@@ -518,7 +516,7 @@
   html.ee-deschis .tag-btn[data-val="INACTIV"].active,
   html.ee-deschis .route-bar .tag-btn.active{color:#fff;}
   html.ee-deschis .tag-btn[data-val="TOATE"].active{background:var(--accent); border-color:var(--accent);}
-  html.ee-deschis .route-bar .tag-btn, html.ee-deschis .import-bar .tag-btn, html.ee-deschis .excel-import-box .tag-btn{background:#fff;}
+  html.ee-deschis .route-bar .tag-btn, html.ee-deschis .import-bar .tag-btn{background:#fff;}
   html.ee-deschis .wizard-btn{color:#fff !important; box-shadow:none !important;}
   html.ee-deschis #btnGoHome.wizard-btn, html.ee-deschis #btnBackToRoute.wizard-btn, html.ee-deschis #manageToggle.wizard-btn{
     background:#fff !important; color:var(--accent) !important; border:1.5px solid #c7d3e4 !important;
@@ -685,14 +683,6 @@ html.ee-deschis .ctr-tag,html.ee-deschis .dep-tag{color:#111827}
       </div>
     </div>
 
-    <div class="manage-toggle" id="excelImportToggle" style="margin-top:10px;">📂 Actualizează lista de clienți (Excel)</div>
-    <div class="excel-import-box" id="excelImportBox" style="display:none;">
-      <div id="excelImportInfo" class="route-config-note"></div>
-      <input type="file" id="excelFileInput" accept=".xlsx,.xlsm,.xls" style="display:none;">
-      <div class="tag-btn" id="excelChooseBtn">📂 Alege fișierul Excel (Ruta HD)</div>
-      <div class="import-status" id="excelImportStatus"></div>
-    </div>
-
     <div class="manage-toggle" id="btnOpenHistory" style="margin-top:10px;">📜 Istoric rute (ultimele 30 zile)</div>
     <div style="text-align:center; margin-top:14px; font-size:0.68rem; color:var(--text-dim); opacity:0.6;">Build: 2 Octombrie 2026 (v7)</div>
   </div>
@@ -826,7 +816,6 @@ html.ee-deschis .ctr-tag,html.ee-deschis .dep-tag{color:#111827}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0"></script>
@@ -879,181 +868,6 @@ function rebuildDataById(){
   DATA.forEach(r=> dataById[r._id] = r);
 }
 rebuildDataById();
-
-function excelSerialToDate(n){
-  const utcDays = Math.floor(n - 25569);
-  return new Date(utcDays * 86400 * 1000);
-}
-function toISODate(v){
-  let d = null;
-  if(v instanceof Date && !isNaN(v)) d = v;
-  else if(typeof v === 'number') d = excelSerialToDate(v);
-  if(!d || isNaN(d)) return null;
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-}
-function normHdr(v){
-  return String(v).replace(/\s+/g,' ').trim().toUpperCase();
-}
-function findCol(headerRow, matchFn){
-  for(let i=0;i<headerRow.length;i++){
-    const v = headerRow[i];
-    if(v==null || v==='') continue;
-    if(matchFn(normHdr(v))) return i;
-  }
-  return -1;
-}
-function numOrZeroJs(v){
-  if(v==null || v==='') return 0;
-  const n = parseInt(v,10);
-  return isNaN(n) ? 0 : n;
-}
-function cleanCoordJs(v){
-  if(v==null || v==='') return null;
-  if(typeof v === 'string') v = v.replace(',', '.').trim();
-  const n = parseFloat(v);
-  return isNaN(n) ? null : n;
-}
-
-function mapMasinaToTraseu(raw){
-  const v = String(raw||'').trim().toUpperCase();
-  if(v === 'RENAULT') return 'Traseu I';
-  if(v === 'MERCEDES') return 'Traseu II';
-  return raw ? String(raw).trim() : '';
-}
-
-function isCartelaCell(ws, rowIdx, colIdx){
-  if(colIdx < 0) return false;
-  const ref = XLSX.utils.encode_cell({r: rowIdx, c: colIdx});
-  const cell = ws[ref];
-  if(!cell || !cell.s) return false;
-  const style = cell.s;
-
-  // Bold can show up in different places depending on the parsing library/version
-  const bold = !!(
-    style.bold ||
-    (style.font && style.font.bold) ||
-    (style.font && style.font.bld)
-  );
-  if(!bold) return false;
-
-  // Same for the fill color — try every plausible path
-  const fgCandidates = [
-    style.fgColor,
-    style.patternFill && style.patternFill.fgColor,
-    style.fill && style.fill.fgColor,
-    style.bgColor,
-  ].filter(Boolean);
-
-  for(const fg of fgCandidates){
-    if(fg.theme === 9) return true; // accent6 in the standard Office theme — the green used for "Cartelă"
-    if(fg.rgb){
-      const rgb = String(fg.rgb).replace('#','').toUpperCase();
-      if(rgb.length >= 6){
-        const rr = parseInt(rgb.slice(-6,-4),16), gg = parseInt(rgb.slice(-4,-2),16), bb = parseInt(rgb.slice(-2),16);
-        if(gg > rr + 20 && gg > bb + 40) return true; // clearly green-dominant fill
-      }
-    }
-  }
-  return false;
-}
-
-function parseWorkbookSheet(ws){
-  const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:null, raw:true});
-  const hdrRowIdx = rows.findIndex(r => r && r.some(c => c!=null && normHdr(c) === 'STATUS'));
-  if(hdrRowIdx < 0) throw new Error('Nu am găsit rândul de antet (coloana STATUS) în foaie.');
-  const headerRow = rows[hdrRowIdx];
-  const startDateRow = rows[hdrRowIdx-2] || [];
-  const endDateRow = rows[hdrRowIdx-1] || [];
-
-  const colStatus = findCol(headerRow, v=>v==='STATUS');
-  const colZiua = findCol(headerRow, v=>v==='ZIUA');
-  const colMasina = findCol(headerRow, v=>v==='MASINA' || v==='MAȘINA');
-  const colClient = findCol(headerRow, v=>v==='CLIENT');
-  const colJud = findCol(headerRow, v=>v==='JUD');
-  const colLocalitate = findCol(headerRow, v=>v.includes('LOCALITATE'));
-  const colLocatie = findCol(headerRow, v=>v.includes('LOCATIE') || v.includes('LOCAȚIE'));
-  const colT = findCol(headerRow, v=>v==='T');
-  const colL = findCol(headerRow, v=>v==='L');
-  const colP = findCol(headerRow, v=>v==='P');
-  const colFrecv = findCol(headerRow, v=>v.includes('FRECV'));
-  const colTelefon = findCol(headerRow, v=>v==='TELEFON');
-  const colLat = findCol(headerRow, v=>v.includes('LATITUDINE'));
-  const colLon = findCol(headerRow, v=>v.includes('LONGITUDINE'));
-  const colCartela = findCol(headerRow, v=>{
-    const stripped = v.replace(/\s+/g,'');
-    return stripped === 'CARTELA' || stripped === 'CARTELĂ';
-  });
-
-  if(colStatus<0 || colZiua<0 || colMasina<0 || colClient<0){
-    throw new Error('Structura foii nu conține coloanele de bază așteptate (STATUS/ZIUA/MASINA/CLIENT).');
-  }
-
-  const prodCols = [];
-  headerRow.forEach((v,i)=>{ if(v!=null && normHdr(v).startsWith('PROD-')) prodCols.push(i); });
-  const weekCols = [];
-  headerRow.forEach((v,i)=>{
-    if(v==null) return;
-    const m = /^W\s*(\d+)$/.exec(normHdr(v));
-    if(m) weekCols.push({idx:i, num:parseInt(m[1],10)});
-  });
-  // R22: W din Excel -> codul săptămânii (202642), după data de sfârșit (sau de început) din capul coloanei
-  weekCols.forEach(w=>{
-    const e = toISODate(endDateRow[w.idx]), s = toISODate(startDateRow[w.idx]);
-    w.cod = e && e > '2000' ? sCod(e) : (s && s > '2000' ? sCod(s) : null);
-  });
-
-  const dayMapJs = {'LUN':'Luni','MAR':'Marti','MIE':'Miercuri','JOI':'Joi','VIN':'Vineri'};
-  const records = [];
-  for(let r=hdrRowIdx+1; r<rows.length; r++){
-    const row = rows[r];
-    if(!row) continue;
-    const clientRaw = colClient>=0 ? row[colClient] : null;
-    if(clientRaw==null || String(clientRaw).trim()==='') continue;
-    const statusRaw = colStatus>=0 ? row[colStatus] : '';
-    const ziuaRaw = colZiua>=0 ? row[colZiua] : '';
-    const ziuaCode = ziuaRaw ? String(ziuaRaw).trim().toUpperCase() : '';
-    const ziua = dayMapJs[ziuaCode] || (ziuaRaw ? String(ziuaRaw).trim() : '');
-    const masina = colMasina>=0 && row[colMasina] ? mapMasinaToTraseu(row[colMasina]) : '';
-    const jud = colJud>=0 && row[colJud] ? String(row[colJud]).trim() : '';
-    const localitate = colLocalitate>=0 && row[colLocalitate] ? String(row[colLocalitate]).replace(/\n/g,' ').trim() : '';
-    const locatie = colLocatie>=0 && row[colLocatie] ? String(row[colLocatie]).replace(/\n/g,' ').trim() : '';
-    const toalete = colT>=0 ? numOrZeroJs(row[colT]) : 0;
-    const containere = colL>=0 ? numOrZeroJs(row[colL]) : 0;
-    const garduri = colP>=0 ? numOrZeroJs(row[colP]) : 0;
-    const frecventa = colFrecv>=0 && row[colFrecv] ? String(row[colFrecv]).trim() : '';
-    const telefon = colTelefon>=0 && row[colTelefon] ? String(row[colTelefon]).trim() : '';
-    const lat = colLat>=0 ? cleanCoordJs(row[colLat]) : null;
-    const lon = colLon>=0 ? cleanCoordJs(row[colLon]) : null;
-    const echipamente = prodCols.map(ci=>row[ci]).filter(v=>v!=null && String(v).trim()!=='').map(v=>String(v).trim());
-    const cartelaFromColumn = colCartela>=0 && row[colCartela]
-      ? ['DA','X','1','YES','TRUE','ADEVARAT'].includes(String(row[colCartela]).trim().toUpperCase())
-      : false;
-    const cartela = cartelaFromColumn || isCartelaCell(ws, r, colClient);
-    const weekData = {};
-    weekCols.forEach(w=>{
-      const v = row[w.idx];
-      if(w.cod && v!=null && String(v).trim()!=='') weekData[String(w.cod)] = String(v).trim();
-    });
-    records.push({
-      status: statusRaw ? String(statusRaw).trim() : '',
-      ziua, masina, client:String(clientRaw).trim(), jud, localitate, locatie,
-      toalete, containere, garduri, frecventa, telefon, lat, lon, echipamente, weekData, cartela
-    });
-  }
-
-  const weeks = []; weekCols.forEach(w=>{ if(w.cod && !weeks.some(x=>x.num === w.cod)) weeks.push({...sInfo(w.cod), col:w.idx}); });
-  const cartelaDebug = {
-    columnFound: colCartela >= 0,
-    headerTextRaw: colCartela >= 0 ? JSON.stringify(headerRow[colCartela]) : null,
-    sampleRawValues: colCartela >= 0
-      ? rows.slice(hdrRowIdx+1, hdrRowIdx+400)
-          .map(row=> row && row[colCartela])
-          .filter(v=> v!=null && String(v).trim()!=='')
-          .slice(0,5)
-      : [],
-  };
-  return {records, weeks, cartelaDebug};
-}
 
 function downloadBlob(content, filename, mime){
   const blob = new Blob([content], {type:mime});
@@ -1216,16 +1030,10 @@ const btnStartDay = document.getElementById('btnStartDay');
 const btnShareStart = document.getElementById('btnShareStart');
 const manageToggle = document.getElementById('manageToggle');
 const managePanel = document.getElementById('managePanel');
-const excelImportToggle = document.getElementById('excelImportToggle');
 const btnOpenHistory = document.getElementById('btnOpenHistory');
 const pageHistory = document.getElementById('pageHistory');
 const btnHistoryBack = document.getElementById('btnHistoryBack');
 const historyList = document.getElementById('historyList');
-const excelImportBox = document.getElementById('excelImportBox');
-const excelImportInfo = document.getElementById('excelImportInfo');
-const excelFileInput = document.getElementById('excelFileInput');
-const excelChooseBtn = document.getElementById('excelChooseBtn');
-const excelImportStatus = document.getElementById('excelImportStatus');
 const driverListEl = document.getElementById('driverList');
 const brandListEl = document.getElementById('brandList');
 const plateListEl = document.getElementById('plateList');
@@ -2285,105 +2093,7 @@ async function eeReincarcaLista(motiv){
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && Date.now() - eeLista.ultima > 60000) eeReincarcaLista('revenire'); });
 setInterval(() => { if(document.visibilityState === 'visible') eeReincarcaLista('5 min'); }, 5 * 60000);
 
-excelImportToggle.addEventListener('click', ()=>{
-  excelImportBox.style.display = excelImportBox.style.display === 'block' ? 'none' : 'block';
-});
-excelChooseBtn.addEventListener('click', ()=> excelFileInput.click());
-
-excelFileInput.addEventListener('change', async (e)=>{
-  const file = e.target.files[0];
-  if(!file) return;
-  excelImportStatus.className = 'import-status';
-  excelImportStatus.textContent = 'Se citește fișierul...';
-  try{
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf, {type:'array', cellDates:true, cellStyles:true});
-    const sheetName = wb.SheetNames.includes('Ruta_HD') ? 'Ruta_HD' : wb.SheetNames[0];
-    const ws = wb.Sheets[sheetName];
-    const {records, weeks, cartelaDebug} = parseWorkbookSheet(ws);
-
-    records.forEach(r=> r._id = makeClientKey(r));
-
-    // Detect duplicate client identities (same Client+Jud+Localitate+Locatie) BEFORE touching the database
-    const seenKeys = new Map();
-    const duplicates = [];
-    records.forEach(r=>{
-      if(seenKeys.has(r._id)) duplicates.push(r);
-      else seenKeys.set(r._id, r);
-    });
-    if(duplicates.length){
-      const list = duplicates.map(r =>
-        `• ${r.client} — ${r.jud || '?'}, ${r.localitate || '?'}${r.locatie ? ', '+r.locatie : ' (Locație goală)'}`
-      ).join('\n');
-      excelImportStatus.className = 'import-status err';
-      excelImportStatus.innerHTML = `❌ Excel-ul are ${duplicates.length} client(ți) cu date identice (Client+Județ+Localitate+Locație) — corectează-i în Excel (de obicei completând Locația) și reîncarcă fișierul:<br>`
-        + `<pre style="white-space:pre-wrap; margin:6px 0 0; font-size:0.72rem; color:inherit;">${escapeHtml(list)}</pre>`;
-      excelFileInput.value = '';
-      return;
-    }
-
-    if(sb){
-      excelImportStatus.textContent = 'Se actualizează baza de date (Supabase)...';
-
-      const clientRows = records.map(r=>({
-        client_key: r._id,
-        status: r.status, ziua: r.ziua, masina: r.masina, client: r.client,
-        jud: r.jud, localitate: r.localitate, locatie: r.locatie,
-        toalete: r.toalete, containere: r.containere, garduri: r.garduri,
-        frecventa: r.frecventa, telefon: r.telefon, lat: r.lat, lon: r.lon,
-        echipamente: r.echipamente, cartela: r.cartela || false,
-      }));
-      await sb.from('clients').delete().neq('client_key', '__never__');
-      for(let i=0;i<clientRows.length;i+=500){
-        const { error } = await sb.from('clients').insert(clientRows.slice(i,i+500));
-        if(error) throw error;
-      }
-
-      const weekMetaRows = weeks.map(w=>({week_num: w.num, start_date: w.start, end_date: w.end}));
-      await sb.from('week_meta').delete().neq('week_num', -1);
-      if(weekMetaRows.length){
-        const { error } = await sb.from('week_meta').insert(weekMetaRows);
-        if(error) throw error;
-      }
-
-      const clientWeekRows = [];
-      records.forEach(r=>{
-        Object.keys(r.weekData||{}).forEach(wn=>{
-          clientWeekRows.push({client_key: r._id, week_num: parseInt(wn,10), code: r.weekData[wn]});
-        });
-      });
-      await sb.from('client_weeks').delete().neq('client_key', '__never__');
-      for(let i=0;i<clientWeekRows.length;i+=500){
-        const { error } = await sb.from('client_weeks').insert(clientWeekRows.slice(i,i+500));
-        if(error) throw error;
-      }
-    }
-
-    DATA.length = 0; DATA.push(...records);
-    assignIds(DATA);
-    rebuildDataById();
-    populateHistorySel();
-    routeMode = 'depot';
-    historyWeekNum = null;
-
-    const cartelaCount = records.filter(r=>r.cartela).length;
-    excelImportStatus.className = 'import-status ok';
-    let statusMsg = `✅ Actualizat: ${records.length} clienți, ${weeks.length} săptămâni, ${cartelaCount} cu cartelă${sb ? ' — salvat în Supabase' : ' (doar local, fără conexiune)'}`;
-    if(cartelaCount === 0){
-      statusMsg += `\n🔍 Diagnostic: coloana CARTELA ${cartelaDebug.columnFound ? 'a fost găsită (titlu citit: ' + cartelaDebug.headerTextRaw + ')' : 'NU a fost găsită în antet'}.`;
-      if(cartelaDebug.columnFound){
-        statusMsg += ` Valori citite din ea: ${cartelaDebug.sampleRawValues.length ? cartelaDebug.sampleRawValues.map(v=>JSON.stringify(v)).join(', ') : '(nicio valoare completată pe primele 400 de rânduri)'}`;
-      }
-    }
-    excelImportStatus.textContent = statusMsg;
-    render();
-  }catch(err){
-    console.error(err);
-    excelImportStatus.className = 'import-status err';
-    excelImportStatus.textContent = '❌ Eroare la actualizare: ' + err.message;
-  }
-  excelFileInput.value = '';
-});
+// R68 (02.01.2027, cu acordul lui Ovidiu): importul vechi din Excel a fost scos — ștergea toate punctele și codurile înainte să scrie.
 
 manageToggle.addEventListener('click', ()=>{
   managePanel.style.display = managePanel.style.display === 'grid' ? 'none' : 'grid';
